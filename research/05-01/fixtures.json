@@ -1,18 +1,141 @@
 [
- {"id":"ls7","exhaust":145,"phase":7,"lambda":0.88},
- {"id":"lt1","head":105,"exhaust":140,"phase":7,"lambda":0.88},
- {"id":"lt1","cam":"sport","red":6900,"phase":7,"lambda":0.88},
- {"id":"lt1","cam":"race","head":130,"exhaust":140,"red":7100,"phase":7,"lambda":0.88,"injector":1050},
- {"id":"lt1","sys":"screw","rotor":3,"ratio":2.1,"ic":85,"injector":1050,"pump":550,"exhaust":140,"phase":8,"lambda":0.83},
- {"id":"lt1","sys":"large","target":12,"ic":82,"injector":1400,"pump":495,"exhaust":150,"phase":8,"lambda":0.83},
+ {
+  "id": "ls7",
+  "exhaust": 145,
+  "phase": 7,
+  "lambda": 0.88
+ },
+ {
+  "id": "lt1",
+  "head": 105,
+  "exhaust": 140,
+  "phase": 7,
+  "lambda": 0.88
+ },
+ {
+  "id": "lt1",
+  "cam": "sport",
+  "red": 6900,
+  "phase": 7,
+  "lambda": 0.88
+ },
+ {
+  "id": "lt1",
+  "cam": "race",
+  "head": 130,
+  "exhaust": 140,
+  "red": 7100,
+  "phase": 7,
+  "lambda": 0.88,
+  "injector": 1050
+ },
+ {
+  "id": "lt1",
+  "sys": "screw",
+  "rotor": 3,
+  "ratio": 1.79,
+  "ic": 85,
+  "injector": 1050,
+  "pump": 550,
+  "exhaust": 140,
+  "phase": 8,
+  "lambda": 0.83
+ },
+ {
+  "id": "lt1",
+  "sys": "large",
+  "target": 12,
+  "ic": 82,
+  "injector": 1400,
+  "pump": 495,
+  "exhaust": 150,
+  "phase": 8,
+  "lambda": 0.83
+ },
  null,
  null,
- {"id":"b58","target":21,"lambda":0.84,"phase":8},
- {"id":"b58","target":23,"fuel":"e50","head":105,"injector":1050,"pump":420,"exhaust":130,"lambda":0.84,"phase":8},
- {"id":"n54","target":18,"ic":82,"exhaust":130,"lambda":0.84,"phase":8},
- {"id":"jz","target":17,"ic":82,"injector":1050,"pump":420,"exhaust":140,"lambda":0.84,"phase":8},
- {"id":"jz","sys":"large","cam":"sport","red":7100,"target":25,"fuel":"e85","ic":85,"injector":1700,"pump":495,"exhaust":150,"phase":8,"lambda":0.84},
- {"id":"ej","target":21,"exhaust":130,"head":105,"ic":82,"injector":1050,"pump":420,"phase":8,"lambda":0.84},
- {"id":"ej","target":17.4,"head":105,"ic":82,"exhaust":140},
- {"id":"rb","target":16,"ic":82,"injector":1050,"pump":420,"exhaust":140,"phase":8,"lambda":0.84}
+ {
+  "id": "b58",
+  "target": 21,
+  "lambda": 0.84,
+  "phase": 8,
+  "taper": 0
+ },
+ {
+  "id": "b58",
+  "target": 23,
+  "fuel": "e50",
+  "head": 105,
+  "injector": 1050,
+  "pump": 420,
+  "exhaust": 130,
+  "lambda": 0.84,
+  "phase": 8,
+  "taper": 0
+ },
+ {
+  "id": "n54",
+  "target": 18,
+  "ic": 82,
+  "exhaust": 130,
+  "lambda": 0.84,
+  "phase": 8,
+  "taper": 0
+ },
+ {
+  "id": "jz",
+  "target": 17,
+  "ic": 82,
+  "injector": 1050,
+  "pump": 420,
+  "exhaust": 140,
+  "lambda": 0.84,
+  "phase": 8,
+  "taper": 0
+ },
+ {
+  "id": "jz",
+  "sys": "large",
+  "cam": "sport",
+  "red": 7100,
+  "target": 25,
+  "fuel": "e85",
+  "ic": 85,
+  "injector": 1700,
+  "pump": 495,
+  "exhaust": 150,
+  "phase": 8,
+  "lambda": 0.84,
+  "taper": 0
+ },
+ {
+  "id": "ej",
+  "target": 21,
+  "exhaust": 130,
+  "head": 105,
+  "ic": 82,
+  "injector": 1050,
+  "pump": 420,
+  "phase": 8,
+  "lambda": 0.84,
+  "taper": 0
+ },
+ {
+  "id": "ej",
+  "target": 17.4,
+  "head": 105,
+  "ic": 82,
+  "exhaust": 140
+ },
+ {
+  "id": "rb",
+  "target": 16,
+  "ic": 82,
+  "injector": 1050,
+  "pump": 420,
+  "exhaust": 140,
+  "phase": 8,
+  "lambda": 0.84,
+  "taper": 0
+ }
 ]

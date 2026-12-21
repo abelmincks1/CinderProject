@@ -1,6 +1,9 @@
 const E=require('./model.js'),assert=require('node:assert/strict'),B=require('./baseline.json'),fs=require('fs');
 const compare=[],fmt=x=>+x.toFixed(3);let rows=0,res=0,peak=0;
 function check(r){
+ assert(r.loads.every(Number.isFinite)&&r.exposureRates.every(Number.isFinite));
+ assert(r.releaseKW>=0&&r.releaseKW*.575+1e-8>=r.gross*.745699872);
+ assert(r.peakBar>=0&&r.energy>=0&&r.bypass>=0&&r.bypass<=1);
  for(const [k,v] of Object.entries(r)) if(typeof v==='number')assert(Number.isFinite(v),k);
  assert(Math.abs(r.hp-r.tq*r.n/(745.699872*30/(Math.PI*1.355817948)))<1e-8);
  assert(Math.abs(r.hp-r.gross+r.pumping+r.belt+r.friction)<1e-8);
@@ -30,5 +33,6 @@ const t=E.build({...p,sys:'large',target:26,injector:1800,pump:620}),hot=E.ramp(
 assert(hot.wear>0&&hot.state.core>p.ambient&&hot.state.coolant>88);
 assert(E.cool(t,hot.state,60).core<hot.state.core);assert(E.ramp(t,hot.state).peakHp<hot.peakHp);
 assert.throws(()=>E.build({...p,bore:NaN}));assert.throws(()=>E.point(t,0));
+assert(compare.filter(a=>a.oldHP!==null).every(a=>Math.abs(a.hpDelta)<5&&Math.abs(a.tqDelta)<5));
 console.table(compare);console.log({rows,res,peak});console.log('PASS • identities, finite output, rated-output independence, strength-only invariance, sessions, overload, limits, altitude, heat, cam and deterministic replay');
 fs.writeFileSync('validation.json',JSON.stringify({compare,rows,res},null,2));
