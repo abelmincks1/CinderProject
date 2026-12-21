@@ -1,17 +1,17 @@
 # Graph Report - b02_v046  (2026-12-21)
 
 ## Corpus Check
-- 52 files · ~144,936 words
+- 137 files · ~149,093 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 3, .in 1)
 
 ## Summary
-- 474 nodes · 693 edges · 20 communities (18 shown, 2 thin omitted)
+- 475 nodes · 694 edges · 20 communities (18 shown, 2 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `96a4d60a`
+- Built from commit: `a8fc6e8d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -43,22 +43,22 @@
 4. `sweep()` - 12 edges
 5. `clamp()` - 10 edges
 6. `sp()` - 9 edges
-7. `anchor()` - 7 edges
-8. `build()` - 7 edges
-9. `fit()` - 7 edges
+7. `main()` - 7 edges
+8. `anchor()` - 7 edges
+9. `build()` - 7 edges
 10. `visit()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `engines` --indirect_call--> `fit()`  [INFERRED]
   engine/calibrate-induction-v041.js → engine_studio/model.js
-- `engines` --indirect_call--> `fit()`  [INFERRED]
-  engine/calibrate-induction.js → engine_studio/model.js
 - `CinderEngine` --indirect_call--> `anchor()`  [INFERRED]
   engine/cinder-engine.js → engine_studio/model.js
 - `CinderEngine` --indirect_call--> `point()`  [INFERRED]
   engine/cinder-engine.js → engine_studio/model.js
 - `CinderEngine` --indirect_call--> `sweep()`  [INFERRED]
   engine/cinder-engine.js → engine_studio/model.js
+- `engines` --indirect_call--> `fit()`  [INFERRED]
+  engine/calibrate-induction.js → engine_studio/model.js
 
 ## Import Cycles
 - None detected.
@@ -118,8 +118,8 @@ Cohesion: 0.18
 Nodes (10): Changes from Engine Studio, CINDER shared engine, Build 02 v0.1 (2026-12-20), Engine data (v0.3): game/data/engine_specs.json, Files, Not done yet, PROPOSED values (need owner sign-off), Test results (v0.3), Turbo maps and knock (v0.3) (+2 more)
 
 ### Community 18 - "README.md"
-Cohesion: 0.05
-Nodes (37): Cross-checks without calibration changes, Dyno comparisons, Induction calibration • v0.4.1 candidate, Model changes, Reading the numbers, Decisions for you, Heat and durability: concept sim v0.3.1, How it plays (from the printout) (+29 more)
+Cohesion: 0.04
+Nodes (38): Cross-checks without calibration changes, Dyno comparisons, Induction calibration • v0.4.1 candidate, Model changes, Reading the numbers, Decisions for you, Heat and durability: concept sim v0.3.1, How it plays (from the printout) (+30 more)
 
 ### Community 19 - "Docs: review brief"
 Cohesion: 0.25
@@ -152,7 +152,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `Python sim: part fitment and loading` be split into smaller, more focused modules?**
   _Cohesion score 0.10160427807486631 - nodes in this community are weakly interconnected._
 - **Why does `fit()` connect `Induction calibration and drive comparison` to `Engine Studio model (JS)`, `Regression tests: induction, blower, turbo`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
 - **Should `Engine Studio model (JS)` be split into smaller, more focused modules?**
   _Cohesion score 0.07288135593220339 - nodes in this community are weakly interconnected._
 - **Should `Regression tests: induction, blower, turbo` be split into smaller, more focused modules?**

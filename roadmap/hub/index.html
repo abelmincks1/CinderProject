@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CINDER studio hub</title>
-<meta name="claude:search" content="A game studio progress hub drawn as nested, zoomable bubbles. Each branch of the game design holds feature bubbles, and each feature holds bubbles for its design, options, rules and notes. Click a bubble to zoom in, then edit its text, set its progress or design state, and add notes, rules, ideas or tasks. Works like a mind map or a circle-packing chart crossed with a project tracker.">
+<meta name="claude:search" content="A game studio progress hub drawn as nested, zoomable bubbles. A link can open it at one branch or feature. Each branch of the game design holds feature bubbles, and each feature holds bubbles for its design, options, rules and notes. Click a bubble to zoom in, then edit its text, set its progress or design state, and add notes, rules, ideas or tasks. Works like a mind map or a circle-packing chart crossed with a project tracker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -349,9 +349,18 @@ async function start(state) {
     if (!docs.has(selId)) selId = 'root';
     message(docs.size ? '' : (snapq.metadata?.fromCache ? 'Loading the hub…' : 'The hub is empty. Use Add branch to start.'));
     const typing = document.activeElement?.closest?.('#panel') && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if (!routed && docs.size) { routed = true; route() }
     draw(); if (!typing) panel();
   }, err => { clearTimeout(timer); message('Could not load the hub: ' + (err?.message || 'error')) });
 }
+let routed = false;
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id || !docs.has(id)) return;
+  selId = id; selField = null; const d = docs.get(id);
+  focusId = (d.kind === 'branch' || d.kind === 'group' || children(id).length || d.kind === 'feature') ? id : (d.parent || 'root');
+}
+addEventListener('hashchange', () => { route(); draw(); panel() });
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
 }
 </script>
