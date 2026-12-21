@@ -41,7 +41,9 @@ const entries=[
  ['f20','F20C · S2000',4,87,84,11,9000,2,36,12,284,64,216,38,'na',14,410,190,17,26,1,1.9],
  ['ls7','LS7 · Corvette Z06',8,104.8,101.6,11,7000,1,56,15,273,59,365,47,'na',12,535,270,17,25,2.65,2.1],
  ['ls','5.3 LS · Workshop',8,96,92,9.5,6400,1,48,11.5,254,49,412,40,'na',12,370,215,16,21,1.9,2.3],
- ['lsa','LSA · Workshop',8,103.25,92,9.1,6500,1,55,12.3,266,55,360,45,'pd',10,620,320,22,23,1.9,2.68]
+ ['lsa','LSA · Workshop',8,103.25,92,9.1,6500,1,55,12.3,266,55,360,45,'pd',10,620,320,22,23,1.9,2.68],
+ ['ej','EJ257 · STI GD',4,99.5,79,8.2,7000,2,36,9.7,252,51,362,39,'oe',15,600,230,24,23,1.3,2.1],
+ ['rb','RB26 · Skyline R34',6,86,73.7,8.5,8000,2,34.5,9,246,48,326,36,'small',14.5,475,225,23,23,1.3,2.1]
 ];
 const fields='id name cyl bore stroke cr red valves diameter lift duration close length port sys target injector pump rating speed rotor ratio'.split(' ');
 // Cam card offsets from the host head. Durations and phasing in crank degrees, lift in mm.
