@@ -35,3 +35,7 @@ for(let sys of ['pd','cent','screw']){
  assert(z.shaftRpm>a.shaftRpm&&z.psi>a.psi&&z.tOut>a.tOut);
 }
 console.log('PASS',count,'induction points. Worst shaft residual W',err);
+const choke=test({id:'ls7',sys:'mini'},7000);
+assert(choke.chokeDrop>0&&choke.psi<0&&choke.compressorW===0&&choke.limiter==='Inlet choke');
+assert(Math.abs(choke.corrected-300)<1e-6&&choke.residualFlow<.001);
+console.log('PASS • turbo choke uses intake depression at fixed corrected flow');

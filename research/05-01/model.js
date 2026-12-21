@@ -196,7 +196,7 @@ function airPath(b,n,m,x,dt){
  const use=rpmDrive/(mapSpeed*1000||1);
  const ratio=forced?corrected/(pd?flowLimit*c.rotor/2:flowLimit):0;
  const maxHead=maxPsi*psi/101325;
- const head=maxHead*Math.max(0,1-ratio**3);
+ const head=ratio>=1-1e-12?0:maxHead*(1-ratio**3);
  const surge=maxHead*sq(ratio/.31);
  const command=Math.max(0,c.target-c.taper*cap((n/c.red-.75)/.25,0,1));
  const req=turbo?command*psi/p0:0;
@@ -267,6 +267,22 @@ function point(b,n,state=null,dt=0){
    breath=breathe(b,n,m,air.pc,air.t,air.pe,air.te,air.exMass,loadP);
    if(m>breath.next)hi=m;else lo=m;
  }
+ // Beyond the turbo's zero-head corrected flow, boost is exhausted. Use
+ // pressure as the remaining unknown so engine demand equals choked supply.
+ let chokeDrop=0;
+ if(air.turbo&&air.ratio>1){
+   m=compressors[c.sys][1]*p0/101325/Math.sqrt(T0/288.15);
+   air=airPath(b,n,m,x,dt);
+   let low=.001,high=p0;
+   for(let j=0;j<34;j++){
+     const p=(low+high)/2;
+     breath=breathe(b,n,m,p,air.t,air.pe,air.te,air.exMass,loadP);
+     if(breath.next>m)high=p;else low=p;
+     air.pc=p;
+   }
+   chokeDrop=p0-air.pc;
+   air.bound='Inlet choke';
+ }
  const {pc,t,pe,eta,tOut,shaft,compressorW,pd,cent,turbo,req,ratio,feed}=air;
  const {inj,pump,need,fuel,lambda,fuelUse,chemical,release}=feed;
  const {pIn,ram:ramp,drop:runLoss,crit,next:massNext}=breath;
@@ -317,7 +333,7 @@ function point(b,n,state=null,dt=0){
   bte:brake/chemical,bsfc:brake>0?fuel*3.6e9/brake:null,ratio,boostCommand:req,chargeP:pIn/1000,exhaustP:pe/1000,
   drop:runLoss/1000,ram:ramp/1000,manifold:pc/1000,tOut:tOut-273.15,compressor:compressorW/hpW,
   fuelEnergy:chemical/1000,lag:dt,time:x.time+dt,residualFlow:Math.abs(massNext-m)*1000,
-  boostMap:(pc*loadP-p0)/psi,pressureRatio:pc/p0,mapP:pc*loadP/1000,exValveDrop:breath.exDrop/1000,reversion:breath.exchange,residual:breath.residual,trapped:breath.trapped,
+  chokeDrop:chokeDrop/1000,boostMap:(pc*loadP-p0)/psi,pressureRatio:pc/p0,mapP:pc*loadP/1000,exValveDrop:breath.exDrop/1000,reversion:breath.exchange,residual:breath.residual,trapped:breath.trapped,
   shaftRpm:air.driveRpm,driveUse:air.driveUse,drive:air.drive,energy:air.energy,exMass:air.exMass*1000,
   turbineW:air.turbineW,compressorW,storageW:air.storeW,bearingW:air.drag,reliefW:air.reject,
   bypass:turbo?1-air.fraction:0,turbineMaxW:air.maxWork,exTemp:air.te-273.15,tail:air.tail/1000,
