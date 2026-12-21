@@ -1,0 +1,242 @@
+[
+  [
+    "4",
+    "6",
+    "Intake and exhaust CFM ratings, header tier, turbo arrangement"
+  ],
+  [
+    "6",
+    "5",
+    "Delivered reference CFM, mass flow, restriction, VE"
+  ],
+  [
+    "6",
+    "7",
+    "CFM by RPM, mass flow, BOV margin, target shortfall"
+  ],
+  [
+    "6",
+    "8",
+    "Shared CFM model before and after a shift"
+  ],
+  [
+    "5",
+    "8",
+    "Shared build ID and full-load airflow sweep"
+  ],
+  [
+    "1",
+    "2",
+    "Selected car, tutorial step, active goal"
+  ],
+  [
+    "1",
+    "8",
+    "Event selection, race format, difficulty"
+  ],
+  [
+    "2",
+    "3",
+    "Installed part IDs, swap choices, preset revision"
+  ],
+  [
+    "3",
+    "4",
+    "Engine family, chassis, mounting slots"
+  ],
+  [
+    "4",
+    "2",
+    "Fitment verdict, missing hardware, purchased inventory"
+  ],
+  [
+    "3",
+    "5",
+    "Displacement, compression, engine ID"
+  ],
+  [
+    "3",
+    "8",
+    "Mass, drivetrain, gear ratios, final drive, tire radius"
+  ],
+  [
+    "3",
+    "12",
+    "Body ID, paint, wheels, visible modifications"
+  ],
+  [
+    "4",
+    "5",
+    "Cam profile, head flow, injector capacity, cooling capacity"
+  ],
+  [
+    "4",
+    "6",
+    "Turbo size, manifold, wastegate spring, intercooler, pulley"
+  ],
+  [
+    "4",
+    "8",
+    "Tire compound, suspension, transmission limits"
+  ],
+  [
+    "4",
+    "10",
+    "SKU, quantity, price, purchase request"
+  ],
+  [
+    "10",
+    "4",
+    "Cash balance, unlocks, transaction receipt"
+  ],
+  [
+    "2",
+    "7",
+    "Installed ECU, saved map, build revision"
+  ],
+  [
+    "7",
+    "6",
+    "Boost target (psi), duty cycle, boost by gear"
+  ],
+  [
+    "6",
+    "5",
+    "Actual boost (psi), charge temperature, parasitic load, nitrous flow"
+  ],
+  [
+    "5",
+    "6",
+    "Previous step RPM, exhaust flow, engine load"
+  ],
+  [
+    "7",
+    "5",
+    "Target lambda, spark advance, rev limit, protection thresholds"
+  ],
+  [
+    "5",
+    "7",
+    "Dyno curve, fuel pressure, knock, temperature, injector duty"
+  ],
+  [
+    "6",
+    "7",
+    "Spool time, boost error, overboost flag"
+  ],
+  [
+    "7",
+    "8",
+    "Launch RPM, shift RPM, shift delay, torque management"
+  ],
+  [
+    "5",
+    "8",
+    "Torque by RPM, limiter state, failure flag"
+  ],
+  [
+    "8",
+    "5",
+    "Next step RPM, throttle, load, elapsed time"
+  ],
+  [
+    "8",
+    "7",
+    "Wheel slip, gear, RPM trace, 60 ft split"
+  ],
+  [
+    "8",
+    "10",
+    "Offline result ID, finish order, elapsed time, entry class"
+  ],
+  [
+    "5",
+    "10",
+    "Wear and repair estimate"
+  ],
+  [
+    "8",
+    "11",
+    "Run ID, build snapshot, inputs, splits, trap speed"
+  ],
+  [
+    "11",
+    "8",
+    "Opponent, class rules, race seed, start signal"
+  ],
+  [
+    "11",
+    "10",
+    "Validated result ID, stakes, trade settlement"
+  ],
+  [
+    "10",
+    "11",
+    "Eligible inventory, escrow status, entry balance"
+  ],
+  [
+    "10",
+    "9",
+    "Reward grant ID, drop pool, ownership transfer"
+  ],
+  [
+    "9",
+    "10",
+    "Edition, scarcity, provenance for valuation"
+  ],
+  [
+    "9",
+    "2",
+    "Collection status, duplicates, badges"
+  ],
+  [
+    "9",
+    "1",
+    "Mastery milestones, collection objectives"
+  ],
+  [
+    "10",
+    "1",
+    "XP, balance, unlocked events"
+  ],
+  [
+    "8",
+    "1",
+    "Time slip, personal best, retry state"
+  ],
+  [
+    "4",
+    "12",
+    "Part ID, icon key, rarity border request"
+  ],
+  [
+    "9",
+    "12",
+    "Edition treatment, badge ID"
+  ],
+  [
+    "8",
+    "12",
+    "Speed, RPM, tire slip, finish state"
+  ],
+  [
+    "12",
+    "2",
+    "Sprites, icons, layout sizes, fallback art"
+  ],
+  [
+    "12",
+    "8",
+    "Track art, animation frames, HUD assets"
+  ],
+  [
+    "2",
+    "8",
+    "Locked build ID, selected preset"
+  ],
+  [
+    "11",
+    "1",
+    "Match status, rank update, dispute state"
+  ]
+]

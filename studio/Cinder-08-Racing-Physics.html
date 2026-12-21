@@ -1,0 +1,354 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cinder 08 • Racing & Physics</title>
+<style>
+*{box-sizing:border-box}body{background:#101215;color:#f4f4f2;font:16px/1.5 system-ui;margin:auto;max-width:1190px;padding:3vw}header,section,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}header{border-bottom:1px solid #393d43;padding-bottom:18px}strong{letter-spacing:3px;font-style:italic;font-size:21px;margin-right:auto}strong:before{content:'/// ';color:#ff7947}button,select,input,textarea{font:inherit;color:inherit;background:#202429;border:1px solid #393f46;border-radius:8px;padding:10px;max-width:100%}button,select{cursor:pointer;font-size:14px}button:hover,button.active{border-color:coral;background:#342620}h1{font-size:clamp(32px,5vw,58px);letter-spacing:-.05em;margin:4px 0 10px}small,label,b{font: bold 12px/1.6 monospace;color:#ff966c;letter-spacing:1px}small{color:#afb9c3}main{display:grid;grid-template-columns:285px 1fr;gap:24px;margin-top:24px}article,dialog{border:1px solid #343940;background:#191c20;padding:clamp(15px,3vw,32px);border-radius:16px;color:inherit;min-width:0}nav button,input,textarea,aside select{display:block;text-align:left;width:100%;margin:0 0 8px}nav button{padding:13px;font-weight:650}nav small{display:block}p{color:#c9cfd5;margin:6px 0 17px}h2{margin:4px 0 15px;line-height:1.2}textarea{resize:vertical;margin-top:6px}progress{accent-color:coral;max-width:100%;height:9px}hr{border:none;border-top:1px solid #373b40;margin:20px 0}dialog{width:620px;max-height:85vh;overflow-wrap:anywhere}dialog::backdrop{background:#000a}#apply{background:#ff8254;color:#151515;font-weight:bold}#apply:disabled{opacity:.45}#history{white-space:pre-wrap}#choices button{text-align:left;flex:1 1 220px;align-self:stretch}#choices small{margin-top:6px;display:block}footer{margin-top:12px}#mobile{display:none}@media(max-width:760px){main{display:block;margin-top:12px}nav{display:none}#mobile{display:block}aside{display:grid;grid-template-columns:1fr 135px;gap:4px}aside>*{min-width:0}#mobile{grid-column:1/-1}header strong{width:100%}body{padding:14px}header button{padding:8px}}
+</style>
+<header><strong>CINDER</strong><button id="logBtn">Decision log</button><button id="imp">Import</button><button id="exp">Export JSON</button><button id="report">Notes ↓</button><input type=file hidden style="display:none" id="file" accept=".json"></header>
+<br><b>DESIGN STUDIO　/　BRANCH 08</b><h1>Racing &amp; Physics</h1>
+<section><progress id="meter" max=6></progress><small id="stats"></small></section>
+<div id="cinder-shared"></div><main><aside><input type=search placeholder="Search features" aria-label="Search" id="query"><select id="filter" aria-label="Filter"></select><select id="mobile" aria-label="Feature"></select><nav></nav></aside><article></article></main>
+<footer><small id="notice">Local browser storage · Export JSON to move between devices.</small></footer>
+<dialog><button onclick="this.parentNode.close()">Close</button><h2>Decision log</h2><div id="history"></div></dialog>
+<script>
+const branch={"name": "Racing & physics", "features": [{"id": "08-01", "title": "Quarter-mile simulation", "state": "Documented", "detail": "Time-step acceleration uses power delivery, gearing, traction and shifts; existing brief reports optimistic 0\u201360 and trap speed.", "options": "Calibrate drag, rolling resistance, mass and launch against documented builds.", "test": "Frame-rate independent results and repeatable baseline runs."}, {"id": "08-02", "title": "Launch and shifting", "state": "Proposed", "detail": "Player controls throttle, launch and shifts; automatic/manual behavior follows installed transmission. Reaction time separate from elapsed time.", "options": "Choose staging controls, false starts and assists.", "test": "Driver skill affects results without changing dyno power."}, {"id": "08-03", "title": "Tires and suspension", "state": "Proposed", "detail": "Dynamic grip from compound, track, temperature, pressure, load transfer and suspension; tire radius affects gearing.", "options": "Choose burnout mechanic, tire wear, shock settings and wheelie control.", "test": "Grip and gearing tradeoffs are observable in 60-foot times."}, {"id": "08-04", "title": "Race formats", "state": "Proposed", "detail": "Open, N/A, single/twin turbo, supercharged, small tire, drivetrain, budget, stock block, bracket, index, roll and no-prep.", "options": "Select launch modes; no artificial PR restrictions proposed.", "test": "Eligibility follows actual installed configuration."}, {"id": "08-05", "title": "AI opponents", "state": "Proposed", "detail": "Opponents have valid builds, reaction times, shifting and tune behavior; difficulty scales through skill and equipment.", "options": "Choose rival personalities, adaptive difficulty and event progression.", "test": "AI obeys same physics and eligibility rules."}, {"id": "08-06", "title": "Time slips and records", "state": "Proposed", "detail": "Show reaction, 60 ft, 330 ft, eighth mile, 1000 ft, quarter ET and trap; save best passes and build snapshots.", "options": "Choose ghost replay and track-specific leaderboards.", "test": "Records distinguish track conditions and race format."}]},F=branch.features,D=['Unreviewed','Approved','Revise','Deferred','Rejected'],key='cinder.branch08.v1',$=s=>document.querySelector(s);
+const extra=[
+['Sample the torque curve at engine speed. Apply gear and final drive ratios, divide by loaded tire radius and limit drive force by available grip. Subtract air drag and rolling resistance before integrating speed and distance on a fixed clock. Interpolate timing beam crossings between steps.',
+'Measured inputs|Use recorded mass, gearing and coast-down data per build. More setup work, easier diagnosis.',
+'Class presets|Share resistance estimates across similar bodies. Faster to populate, less precise at high speed.',
+'Replay identical inputs at 30, 60 and 120 FPS. Compare 60 ft, 0–60, ET and trap against a reference slip. Investigate launch and top-end errors separately.'],
+['Arm the tree after both lanes stage. Measure reaction from green to beam exit and ET from beam exit to finish. Apply shift interruption and RPM drop for the installed gearbox. Log early departures separately.',
+'Manual staging|Creep into the beams and release on the tree. An early exit loses the race.',
+'Assisted staging|Auto-position at the beam and show shift cues. The driver still chooses release timing.',
+'Delay departure by 0.20 s while replaying the same post-launch inputs. ET should stay constant. Repeat with a late shift and check that only the pass changes.'],
+['Use slip speed near rest and slip ratio once moving. Adjust the grip curve for compound, pressure, heat and surface prep. Transfer load under acceleration and let damping control how quickly it settles. Limit front load at zero and flag wheel lift.',
+'Full setup|Burnout duration adds heat and wear. Tune shocks and wheelie control per build.',
+'Quick setup|Choose a warm-up and suspension preset. Reset tire condition each pass for easy comparisons.',
+'Hold torque and gearing fixed while varying prep. Compare slip traces and 60 ft. Then increase radius and verify lower RPM at equal road speed.'],
+['Check installed parts and event rules at entry and again after setup changes. Show the failing part or budget line. For bracket races compare dial-in margins and flag breakouts. For index use a shared target. Arm roll starts inside a speed window.',
+'Curated events|Pair each ruleset with a fixed start and surface. Easier to compare records.',
+'Configurable events|Mix class, surface and start rules. Separate records for each valid combination.',
+'Swap a legal single turbo for twins after entry. Recheck the class, then verify the same build can enter open competition. Check early roll starts and breakouts.'],
+['Validate each rival build through the event entry check. Feed throttle, launch and shift requests into the same drivetrain model as the player. Seed driver variation so a disputed pass can be reproduced.',
+'Fixed rivals|Give each rival a launch risk, shift accuracy and upgrade path. Players can learn their habits.',
+'Adaptive field|Select eligible rivals using recent clean passes before staging. Lock equipment and skill through the race.',
+'Replay both lanes with identical builds and commands. Compare splits, then vary only reaction delay. Verify no hidden acceleration bonus when trailing.'],
+['Store beam timestamps with the event, surface, weather, tune, installed parts and simulation version. Derive splits from beam exit and calculate trap from the final measured speed zone. Keep foul slips visible and exclude them from clean records.',
+'Personal ghosts|Save timed position samples with each best pass. Replay only under matching rules.',
+'Track boards|Rank validated slips by track, format and conditions. Requires verification and version separation.',
+'Change the tune after a personal best and reopen its slip. Verify the original build remains intact. Run no-prep and confirm it does not overwrite a prepared-track record.']
+];
+let data={reviews:{},log:[]},current=F[0],local=true;
+try{data=JSON.parse(localStorage.getItem(key))||data}catch{local=false}
+const get=f=>data.reviews[f.id]??={decision:D[0],notes:'',choice:'',draft:''};
+function save(){try{localStorage.setItem(key,JSON.stringify(data));local=true}catch{local=false}$('#notice').textContent=local?'Saved in this browser · Export JSON to transfer or back up.':'Storage unavailable · Export JSON before closing.'}
+function option(s,v,t=v){s.add(new Option(t,v))}
+function record(f,old,action){data.log.push({time:new Date().toISOString(),id:f.id,action,from:old,...get(f)})}
+function entries(){return data.log.slice().reverse().map(e=>[new Date(e.time).toLocaleString(),e.id+' · '+e.action,e.from+' → '+e.decision+' / '+(e.choice||'Master scope'),e.notes].join('\n')).join('\n\n')}
+function nav(reset=false){
+let list=F.filter((f,i)=>($('#filter').value==='All decisions'||get(f).decision===$('#filter').value)&&JSON.stringify([f,extra[i],get(f)]).toLowerCase().includes($('#query').value.toLowerCase()));
+let n=F.filter(f=>get(f).decision!==D[0]).length;$('#meter').value=n;$('#stats').textContent=n+' / 6 reviewed · '+F.filter(f=>get(f).decision===D[1]).length+' approved';
+$('nav').replaceChildren();$('#mobile').replaceChildren();
+if(reset&&!list.includes(current))current=list[0];
+for(let f of list){let btn=document.createElement('button');btn.innerHTML='<small>'+f.id+'　'+get(f).decision+'</small>'+f.title;btn.className=current===f?'active':'';btn.onclick=()=>{current=f;render()};$('nav').append(btn);option($('#mobile'),f.id,f.id+' · '+f.title+' / '+get(f).decision)}
+$('#mobile').value=current?.id||'';if(reset)panel()
+}
+function render(){nav();panel()}
+function panel(){
+let f=current,a=$('article');if(!f){a.textContent='No matching features. Try clearing your filters.';return}
+let r=get(f),[detail,x,y,test]=extra[F.indexOf(f)];
+a.innerHTML='<section><b>'+f.id+'</b><small>'+f.state+' · Master</small></section><h2>'+f.title+'</h2><p>'+f.detail+'</p><b>OPEN QUESTIONS</b><p>'+f.options+'</p><b>PROPOSED MECHANICS</b><p>'+detail+'</p><b>REVIEW ALTERNATIVES</b><section id="choices"></section><p><button id="clear">Use master scope</button></p><b>ACCEPTANCE CRITERIA</b><p>'+f.test+'</p><details><summary>Proposed test procedure</summary><p>'+test+'</p></details><hr><label for="notes">REVIEW NOTES</label><textarea rows=3 id="notes" placeholder="Changes, questions or reasons for your decision"></textarea><small id="saved"></small><footer><select id="decision" aria-label="Decision"></select><button id="apply">Record decision</button></footer><small>Review only · No game changes</small>';
+let sel=$('#decision');D.forEach(d=>option(sel,d));sel.value=r.decision;
+function refresh(){$('#saved').textContent='Recorded · '+r.decision+' / '+(r.choice||'Master scope')+(r.draft!==r.choice?' • Pending scope change':'');$('#apply').disabled=sel.value===r.decision&&r.draft===r.choice;for(let b of $('#choices').children)b.className=b.value===r.draft?'active':''}
+function pick(v){r.draft=v;sel.value=v===r.choice?r.decision:D[0];save();refresh()}
+for(let s of [x,y]){let [title,body]=s.split('|'),b=document.createElement('button');b.value=title;b.innerHTML=title+'<small>'+body+'</small>';b.onclick=()=>pick(title);$('#choices').append(b)}
+$('#clear').onclick=()=>pick('');sel.onchange=refresh;refresh();
+$('#notes').value=r.notes;$('#notes').oninput=e=>{r.notes=e.target.value;save()};
+$('#apply').onclick=()=>{let old=r.decision;r.decision=sel.value;r.choice=r.draft;record(f,old,'Review');save();nav(true)}
+}
+['All decisions',...D].forEach(d=>option($('#filter'),d));$('#query').oninput=$('#filter').onchange=()=>nav(true);$('#mobile').onchange=e=>{current=F.find(f=>f.id===e.target.value);render()};
+$('#logBtn').onclick=()=>{$('#history').textContent=entries()||'No decisions recorded.';$('dialog').showModal()};
+function download(ext,t){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.download='Cinder-08.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('#exp').onclick=()=>download('json',JSON.stringify({version:1,sections:[branch],...data,proposals:extra},null,2));
+$('#report').onclick=()=>download('txt',F.map(f=>[f.id+' '+f.title,get(f).decision+' / '+(get(f).choice||'Master scope'),get(f).notes].join('\n')).join('\n\n')+'\n\nDECISION LOG\n'+entries());
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{try{let j=JSON.parse(await e.target.files[0].text()),updates=[];
+if(j.version!==1)throw Error();
+F.forEach((f,i)=>{let v=j.reviews[f.id];if(!v)return;let valid=['',...extra[i].slice(1,3).map(s=>s.split('|')[0])];if(!D.includes(v.decision??D[0])||typeof(v.notes??'')!=='string'||!valid.includes(v.choice??'')||!valid.includes(v.draft??''))throw Error();updates.push([f,{decision:v.decision??D[0],notes:v.notes??'',choice:v.choice??'',draft:v.draft??v.choice??''}])});
+if(!updates.length)throw Error();
+let logs=(j.log||[]).filter(l=>F.some(f=>f.id===l.id)&&D.includes(l.decision)&&typeof l.notes==='string'&&isFinite(Date.parse(l.time)));
+if(confirm('Replace matching reviews and notes for '+updates.map(u=>u[0].id).join(', ')+' and merge history?')){
+for(let l of logs)if(!data.log.some(k=>k.time===l.time&&k.id===l.id))data.log.push(l);
+data.log.sort((a,b)=>Date.parse(a.time)-Date.parse(b.time));
+for(let [f,v] of updates){let old=get(f).decision;data.reviews[f.id]=v;record(f,old,'Import')}save();nav(true)}
+}catch{alert('Choose a version 1 Cinder review containing Branch 08.')}finally{e.target.value=''}};
+render();if(!local)save()
+</script>
+
+<script>
+;(()=>{
+'use strict'
+// ENGINE_START
+const round=Math.round;
+const families=['I4','I6','V6','V8','V10','Rotary'], liters=[2,3,3.5,6.2,5.2,1.3],
+headers=['Basic turbo header','Upgraded turbo header','Race header','Tubular race header'],
+pipes=['Cat Delete', 'Test Pipe', 'Race Downpipe', 'Custom Titanium Downpipe'];
+const defaults={filterCap:1150,intercooler:1250,charge:1350,tb:1000,plenum:1200,headCap:1050,turbine:920,tail:1350,exHeader:1200,frontPipe:1250,loss:2}
+function solvePath(x,na,ve,request,blower){
+ const turbo=x.mode===0,sc=x.mode===1,rot=x.family===5,front=sc&&x.kind===2
+ const path=[]
+ function row(key,name,cap,desc,edit='',factor=1,passive=true){
+   path.push({key,name,cap,desc,edit,factor,passive})
+ }
+ row('filterCap','Air filter',x.filterCap,'Filter media and housing','filterCap')
+ row('inlet','Intake tube',x.inlet,'Intake capacity selected above')
+ if(turbo)row('compressor','Turbo compressor',x.compressor*x.banks,x.banks+' × '+x.compressor+' CFM · shaft driven by the turbine','',1,false)
+ function drive(){row('blower','Supercharger',blower.supply,nameOfKind(x.kind)+' · '+round( blower.speed)+' RPM','',1,false)}
+ if(front)drive()
+ if(turbo||front){
+   row('intercooler','Intercooler',x.intercooler,'Core flow capacity','intercooler')
+   row('charge','Charge pipe',x.charge,'Bends and couplers','charge')
+ }
+ row('tb','Throttle body',x.tb,'Full throttle · effective bore','tb')
+ if(sc&&!front){drive();row('intercooler','Charge cooler',x.intercooler,'Integrated core','intercooler')}
+ row('plenum','Intake manifold',x.plenum,'Plenum and runners','plenum')
+ const f=x.head?1.2:1
+ row('headCap',rot?'Intake ports':'Cylinder heads',x.headCap*f,(x.head?'Ported · 1.20 × ':'Factory · 1.00 × ' )+'base rating across all '+(rot?'ports':'cylinders'),'headCap',f)
+ row('engine',rot?'Rotor chambers':'Engine',null,'Displacement × RPM × VE','',1,false)
+ if(turbo){
+   row('hdr','Turbo header',[540,800,1150,1600][x.hdr]*[.67,.87,.90,1,1.12,.64][x.family],headers[x.hdr]+' · '+families[x.family])
+   row('turbine','Turbine + wastegate',x.turbine*x.banks,'Combined exhaust route per turbo × '+x.banks+' · turbine drives the compressor','turbine',x.banks)
+   row('dp','Downpipe',[480,760,1080,1550][x.dp]*(x.banks===2?1.55:1),pipes[x.dp]+(x.banks===2?' · paired route × 1.55':''))
+ }else{
+   row('exHeader','Exhaust header',x.exHeader,'Naturally aspirated or blower layout','exHeader')
+   row('frontPipe','Collector and front pipe',x.frontPipe,'Combined outlet capacity','frontPipe')
+ }
+ row('tail','Exhaust system',x.tail,'Midpipe, muffler and tailpipe','tail')
+ const parts=path.filter(r=>r.cap!==null)
+ function solve(change=null){
+   let cap=Infinity,resistance=0
+   for(const r of parts){
+     const capacity=r.cap*(change===r?1.25:1)
+     cap=Math.min(cap,capacity)
+     if(r.passive)resistance+=x.loss/100/(capacity*capacity)
+   }
+   const potential=2*request/(1+Math.sqrt(1+4*request*request*resistance))
+   return {flow:Math.min(potential,cap),cap,potential,resistance}
+ }
+ const {flow,cap,potential,resistance}=solve()
+ let run=Infinity
+ for(const r of parts){
+   run=Math.min(run,r.cap);r.running=run
+   r.penalty=r.passive?x.loss/100*(flow/r.cap)**2:0
+   r.gain=solve(r).flow-flow
+   r.bound=cap<=potential&&r.cap===cap
+ }
+ const tight=parts.filter(r=>r.bound),lim=tight.map(r=>r.name).join(' + ')
+ const best=parts.slice().sort((a,b)=>b.gain-a.gain)[0]
+ const limit=lim||(resistance?'Combined resistance':'Demand met')
+ return {path,na,ve,flow,request,cap,potential,resistance,limit,tight:tight.length,best,margin:x.bov-flow,lift:turbo&&x.psi>0&&flow>na}
+}
+function nameOfKind(k){return ['Roots','Twin-screw','Centrifugal','Drag blower'][k]}
+function airCalc(x,na,ve){
+ if(x.mode===0)return solvePath(x,na,ve,na*(1+x.psi/14.7)*293/(293+x.psi*1.6))
+ if(x.mode===3)return solvePath(x,na,ve,na)
+ const cent=x.kind===2,speed=x.rpm*x.ratio*(cent?4:1),rating=[18000,20000,65000,15500][x.kind],
+ heat=(x.cooling?18:45)*Math.min(1,speed/rating),density=293/(293+heat),
+ supply=cent?Math.min(1350*speed/rating,na*(1+1.5*(speed/rating)**2)*density):x.size*speed*[.82,.91,0,.94][x.kind]/28.317
+ const result=solvePath(x,na,ve,supply,{speed,supply})
+ return {...result,speed,rating,supply,psi:14.7*(result.flow/(na*density)-1)}
+}
+function calc(x){
+x={...defaults,...x}
+if(x.mode===2){
+ const cap=Math.min(x.inj,x.pump),margin=cap-x.base,missing=Math.max(0,x.dose-margin),added=(!x.ready&&!missing)?x.dose:0
+ return {cap,margin,missing,added,total:x.base+added}
+}
+const rotary=x.family===5,high=Math.min(1,Math.max(0,(x.rpm-2500)/5000)),
+ve=(rotary ? .83 : .86)+[.02-.1*high,-.025+.105*high,-.16+.33*high][x.cam]+x.head*(.01+.08*high),
+na=x.lit*x.rpm*ve/(rotary?1:2)/28.317
+return airCalc(x,na,ve)
+}
+
+const version='Cinder.Airflow/1',initial={"mode": 0, "family": 3, "cam": 0, "head": 0, "inlet": 1100, "hdr": 0, "dp": 0, "banks": 1, "compressor": 950, "kind": 0, "cooling": 0, "ready": 0, "afr": 14.7, "gear": 3, "nextGear": 2, "lambda": 1, "lit": 6.2, "rpm": 5000.0, "psi": 14.0, "bov": 600.0, "ratio": 2.4, "size": 2.3, "base": 650.0, "dose": 100.0, "inj": 800.0, "pump": 725.0, "filterCap": 1150.0, "tb": 1000.0, "plenum": 1200.0, "headCap": 1050.0, "intercooler": 1250.0, "charge": 1350.0, "turbine": 920.0, "exHeader": 1200.0, "frontPipe": 1250.0, "tail": 1350.0, "loss": 2.0}
+const choices={
+ mode:[[0,'Turbo'],[1,'Supercharger'],[3,'Naturally aspirated']],
+ family:families,cam:['Factory','Street','High RPM'],head:['Factory','Ported'],hdr:headers,dp:pipes,
+ banks:[[1,'Single'],[2,'Parallel twins']],compressor:[500,950,1500].map(n=>[n,n+' CFM']),inlet:[650,1100,1650,2400].map(n=>[n,n+' CFM']),
+ kind:['Roots','Twin-screw','Centrifugal','Drag blower'],cooling:['Standard','Upgraded'],ready:['Filled','Empty','Incompatible','Outside window']
+}
+const ranges={"afr": [6, 20, 0.1], "gear": [0.1, 8, 0.01], "nextGear": [0.1, 8, 0.01], "lambda": [0.5, 1.5, 0.01], "lit": [0.6, 10.0, 0.1], "rpm": [1500.0, 10000.0, 100.0], "psi": [0.0, 35.0, 1.0], "bov": [100.0, 2400.0, 50.0], "ratio": [1.0, 3.0, 0.05], "size": [1.0, 6.0, 0.1], "base": [100.0, 2000.0, 25.0], "dose": [25.0, 400.0, 25.0], "inj": [100.0, 2500.0, 25.0], "pump": [100.0, 2500.0, 25.0], "filterCap": [100.0, 3000.0, 25.0], "tb": [100.0, 3000.0, 25.0], "plenum": [100.0, 3000.0, 25.0], "headCap": [100.0, 3000.0, 25.0], "intercooler": [100.0, 3000.0, 25.0], "charge": [100.0, 3000.0, 25.0], "turbine": [100.0, 3000.0, 5], "exHeader": [100.0, 3000.0, 25.0], "frontPipe": [100.0, 3000.0, 25.0], "tail": [100.0, 3000.0, 25.0], "loss": [0.0, 5.0, 0.5]}
+const options=k=>choices[k].map((v,i)=>Array.isArray(v)?v:[i,v])
+function validate(p){
+ if(!p||p.version!==version||!p.build)throw Error('Wrong build format')
+ const x={}
+ for(const k of Object.keys(initial)){
+   const v=p.build[k]
+   if(!Number.isFinite(v))throw Error(k)
+   if(choices[k]){if(!options(k).some(([a])=>a===v))throw Error(k)}
+   else{const [lo,hi,step]=ranges[k],n=(v-lo)/step;if(v<lo||v>hi||Math.abs(n-Math.round(n))>1e-6)throw Error(k)}
+   x[k]=v
+ }
+ return x
+}
+function fingerprint(x){
+ let h=2166136261
+ for(const c of JSON.stringify(Object.keys(initial).map(k=>x[k])))h=Math.imul(h^c.charCodeAt(0),16777619)
+ return 'CFM-'+(h>>>0).toString(16).toUpperCase().padStart(8,'0')
+}
+function point(x){
+ const y=calc(x),grams=y.flow*28.317*1.204/60
+ return {rpm:x.rpm,flow:y.flow,target:y.request,mass:grams,ve:y.ve,limit:y.limit,fuel:grams/(x.afr*x.lambda),bov:y.lift?y.margin:null,boost:y.psi,speed:y.speed,rating:y.rating,cap:y.cap,trace:y.path.filter(r=>r.cap!==null).map(r=>({part:r.name,capacity:r.cap,used:y.flow/r.cap,gain:r.gain,bound:r.bound}))}
+}
+function analyze(x){
+ const now=point(x),after=Math.round(x.rpm*x.nextGear/x.gear)
+ const sweep=[...new Set([1500,2000,2500,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500,8000,8500,9000,9500,10000,x.rpm])].sort((a,b)=>a-b).map(r=>point({...x,rpm:r}))
+ const shift=after>=1500&&after<=10000&&x.nextGear<x.gear?point({...x,rpm:after}):null
+ return {id:fingerprint(x),now,sweep,shift,shot:calc({...x,mode:2})}
+}
+const api={version,initial:{...initial},validate,analyze:x=>analyze(validate({version,build:x}))}
+// ENGINE_END
+window.CinderAirflow=api
+const branch=8, key='cinder.airflow.v1', root=document.getElementById('cinder-shared').attachShadow({mode:'open'})
+const id=k=>root.getElementById(k), n=v=>Math.round(v),fmt=v=>v.toFixed(1)
+let x={...initial},view=branch||5,loaded=false,local=true,updating=false
+try{const raw=localStorage.getItem(key);if(raw){x=validate(JSON.parse(raw));loaded=true}}catch{local=false}
+const labels={mode:'Induction',family:'Engine family',lit:'Displacement · L',rpm:'Operating RPM',head:'Heads / port flow',cam:'Cam / port timing',inlet:'Intake tube',hdr:'Header',dp:'Downpipe',banks:'Turbo layout',compressor:'Compressor · each',psi:'Boost target · psi',bov:'Total BOV · CFM',kind:'Blower type',size:'Blower · L/rev',ratio:'Drive ratio',cooling:'Charge cooling',filterCap:'Air filter',intercooler:'Charge cooler',charge:'Charge pipe',tb:'Throttle body',plenum:'Intake manifold',headCap:'Heads / ports · base',turbine:'Turbine + gate · each',tail:'Exhaust system',exHeader:'Exhaust header',frontPipe:'Collector pipe',loss:'Resistance · %',lambda:'Target lambda',afr:'Stoichiometric AFR',gear:'Current gear ratio',nextGear:'Next gear ratio',base:'Base HP',dose:'Shot HP',inj:'Injector support · HP',pump:'Pump support · HP',ready:'Kit and bottle'}
+const fields=ks=>ks.split(' ').map(k=>'<label id="box_'+k+'">'+labels[k]+(choices[k]?'<select id="'+k+'">'+options(k).map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join('')+'</select>':'<input id="'+k+'" type="number" min="'+ranges[k][0]+'" max="'+ranges[k][1]+'" step="'+ranges[k][2]+'">')+'</label>').join('')
+const buttons=['Torque & HP','Airflow (CFM)','Tuning','Racing','Airflow sweep','Nitrous']
+root.innerHTML=`<style>
+:host{display:block;max-width:1130px;margin:18px auto;color:#eef3f4;font:15px/1.5 system-ui;letter-spacing:normal}
+*{box-sizing:border-box}[hidden]{display:none!important}section{background:#161b20;border:1px solid #36424a;border-radius:14px;padding:clamp(12px,2vw,24px)}
+header,.tools,nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}header{justify-content:space-between}b,small,label{color:#ffa374;font:600 12px/1.5 monospace;letter-spacing:.4px}small{color:#89ddc6}h2{font-size:23px;letter-spacing:-.5px;margin:0}p{margin:8px 0;color:#bcc9d0}summary{cursor:pointer;color:#fac4a8;padding:10px 0}button,input,select{min-width:0;width:100%;padding:10px 9px;color:#f6f8f9;border-radius:7px;background:#232a32;border:1px solid #44515b;font:16px system-ui;color-scheme:dark}button{width:auto;cursor:pointer;font-size:14px}button[aria-pressed=true],button:hover{background:#ff9a63;color:#15191e;border-color:#ff9a63}.fields,.readings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px;margin:10px 0}label{display:flex;flex-direction:column;justify-content:flex-end}input,select{margin-top:4px}.readings{background:#0e1318;padding:14px;border-radius:10px}.readings span{display:block;font-size:23px;font-weight:650}#report{margin:14px 0;overflow-wrap:anywhere}#report strong{color:#92e4ce}#report p{color:#d2dbe1}nav{border-top:1px solid #36424a;padding-top:14px;margin-top:10px}.row{display:grid;grid-template-columns:1fr 2fr 1fr;gap:12px;align-items:center;margin:6px 0}.row>i{background:#25323a;height:9px;border-radius:4px;overflow:hidden}.row i i{display:block;background:#77d3bc;height:100%}.row>span:last-child{text-align:right}.selected{color:#ffa374;font-weight:700}.selected i i{background:#ff9a63}.tools{margin-top:16px}#message{font-size:13px}#note{color:#92e4ce}details{border-top:1px solid #36424a}.help{font-size:13px}
+@media(max-width:630px){.fields,.readings{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}nav{display:grid;grid-template-columns:repeat(3,1fr)}nav button{font-size:13px;padding:10px 3px}.row{grid-template-columns:1.4fr 1fr 1fr;gap:5px;font-size:13px}.readings span{font-size:19px}input,select{padding:9px 3px}label{font-size:11px}}@media(max-width:375px){nav{grid-template-columns:1fr 1fr}}
+.modelmap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}.modelmap>div{position:relative;padding:13px 9px;background:#202830;border-radius:8px;font-weight:650}.modelmap>div:last-child{border:1px solid #89ddc6;color:#a9e8d5}.modelmap>div small{font-size:11px}.modelmap>div:not(:last-child):after{content:'→';position:absolute;right:-12px;top:36%;color:#ffa374}#powerPanel{margin-top:18px}#powerEquation{font-family:monospace;color:#d6e7e6}@media(max-width:630px){.modelmap{grid-template-columns:repeat(2,minmax(0,1fr))}.modelmap>div:nth-child(2):after{content:''}}
+ </style>
+ <section>
+ <header><div><b>SHARED ENGINE MODEL</b><h2>Engine performance</h2></div><small id=stamp></small></header>
+<div class="modelmap"><div>Airflow / VE<br><small>06 · CFM → air mass</small></div><div>Fuel &amp; combustion<br><small>05 + 07 · energy &amp; tune</small></div><div>Losses &amp; protection<br><small>05 + 06 · net torque</small></div><div><strong>Torque → HP</strong><br><small>05 · dyno &amp; racing</small></div></div><p class=help>Airflow is one subsystem of the complete engine calculation. The reference CFM solver is unchanged.</p>
+<div class=fields>${fields('mode family lit rpm')}</div>
+<details><summary>Engine, induction and exhaust</summary><div class=fields>${fields('cam head inlet hdr dp banks compressor psi bov kind size ratio cooling')}</div>
+<b>PART CAPACITIES · REFERENCE CFM</b><div class=fields>${fields('filterCap tb plenum headCap intercooler charge turbine exHeader frontPipe tail loss')}</div>
+<p class=help>Assembly ratings apply to the complete engine unless marked per turbo. Set resistance to zero to test hard ceilings alone.</p></details>
+<nav>${buttons.map((t,j)=>'<button id="v'+(j+5)+'">'+t+'</button>').join('')}</nav>
+<div id=tune class=fields>${fields('lambda afr')}</div>
+<div id=race class=fields>${fields('gear nextGear')}</div>
+<div id=shot class=fields>${fields('base dose inj pump ready')}</div>
+<div id=powerPanel hidden>
+ <b>05-01 · PROPOSED OUTPUT EQUATION</b>
+ <p>For review only. Combustion efficiency represents compression, ignition, fuel and heat effects until separate curves are calibrated. Enter pumping, friction and accessory / blower losses together.</p>
+ <div class=fields>
+ <label>Fuel energy · MJ/kg<input id=energy type=number min=10 max=60 step=0.1 value=43></label>
+ <label>Indicated efficiency · %<input id=eff type=number min=0 max=60 step=1 value=34></label>
+ <label>Available fuel · g/s<input id=fuelMax type=number min=0 max=500 step=1 value=100></label>
+ <label>Total torque loss · lb-ft<input id=lossTorque type=number min=0 max=1000 step=1 value=35></label>
+ </div><div id=powerResult class=readings aria-live=polite></div><p id=powerEquation></p><p class=help>Sample values are local to this preview. A fuel shortage here reduces usable fuel in the illustration. The real protection / derate policy, stock torque calibration, RPM-dependent losses, thermal response and integrated nitrous still require approval. This preview does not supply race output.</p></div>
+ <div id=summary class=readings aria-live=polite></div>
+ <div id=report></div><p id=note></p>
+<details><summary>Model and decision log</summary><p>20 Dec 2026 · Owner direction: CFM is a small subsystem of the complete horsepower and torque equation. 05-01 owns net crank torque and HP. 06-02 supplies air mass, 05-04 supplies fuel availability, and 07 supplies tune and protection. Dyno and racing consume the same final torque curve. The energy-to-torque illustration is pending approval; no gameplay changes. Earlier: shared airflow requested across simulations. One input set and one solver feed 05, 06, 07 and 08. This preview does not approve any ratings or modify a game save.</p>
+<p>CFM is intake-equivalent volume at 20 °C and one atmosphere. Displacement × RPM × VE ÷ 28.317 gives the rotary baseline. Four-stroke engines use half that value. The turbo target corrects for pressure and temperature. Blower supply follows drive speed and type.</p>
+<p>For passive ratings C, K = Σ(resistance fraction ÷ C²). Solve Q + target × K × Q² = target, then cap Q at the smallest rating. Mass flow uses 1.204 kg/m³. Sample part limits and VE curves are provisional. This full-load model assumes shaft drive is available and skips spool, slip, heat soak and transient tuning.</p>
+<p>RPM sweep is a design check. The paid dyno session, ownership checks, vehicle torque calibration and race times remain separate. Nitrous uses the entered fuel and power limits without adding inlet airflow.</p></details>
+<div class=tools><button id=out>Export build</button><button id=load>Import build</button><button id=reset>Reset build</button><input type=file accept=".json" hidden id=file></div>
+<p id=message role=status></p></section>`
+const info=t=>id('message').textContent=t
+function status(){return local?'Saved in this browser. Open studios sharing this storage update together. Export for separate files or devices.':'Session only. Export your build before closing.'}
+const line=(a,v,b,active=false)=>'<div class="row'+(active?' selected':'')+'"><span>'+a+'</span><i><i style="width:'+Math.max(0,Math.min(100,v*100))+'%"></i></i><span>'+b+'</span></div>'
+const stat=(a,b)=>'<div><small>'+a+'</small><span>'+b+'</span></div>'
+function proposedOutput(p,a){
+ const fuel=Math.min(p.fuel,a.fuelMax), kw=fuel*a.energy*a.eff/100
+ const gross=kw/0.745699872*5252/p.rpm, net=Math.max(0,gross-a.lossTorque)
+ return {fuel,kw,gross,net,hp:net*p.rpm/5252,limited:fuel<p.fuel}
+ }
+ const powerInputs=['energy','eff','fuelMax','lossTorque']
+ function showPower(p){
+  const a=Object.fromEntries(powerInputs.map(k=>[k,Number(id(k).value)]))
+  if(powerInputs.some(k=>id(k).value===''||!id(k).validity.valid)){id('powerEquation').textContent='Enter valid model assumptions.';id('powerResult').innerHTML='';return}
+  const t=proposedOutput(p,a)
+  id('powerResult').innerHTML=stat('Net torque · lb-ft',fmt(t.net))+stat('Crank HP',fmt(t.hp))+stat('Fuel used · g/s',fmt(t.fuel))+stat('Gross torque · lb-ft',fmt(t.gross))
+  id('powerEquation').textContent=fmt(p.mass)+' g/s air → '+fmt(t.fuel)+' g/s usable fuel × '+a.energy+' MJ/kg × '+a.eff+'% = '+fmt(t.kw)+' kW indicated → '+fmt(t.gross)+' lb-ft − '+a.lossTorque+' lb-ft = '+fmt(t.net)+' lb-ft net. HP = '+fmt(t.net)+' × '+p.rpm+' ÷ 5252 = '+fmt(t.hp)+(t.limited?' · Fuel-limited illustration.':'')
+ }
+ function render(){
+ const data=analyze(x),p=data.now
+ id('powerPanel').hidden=view!==5;showPower(p);id('summary').hidden=view===5
+
+ id('stamp').textContent=data.id
+ id('summary').innerHTML=stat('Delivered CFM',fmt(p.flow))+stat('Target CFM',fmt(p.target))+stat('Air · g/s',fmt(p.mass))+stat('Restriction',p.limit)
+ for(const k of Object.keys(initial)){
+   if(root.activeElement!==id(k)||choices[k]||Number(id(k).value)!==x[k])id(k).value=x[k]
+   const turbo=x.mode===0,bl=x.mode===1
+   id('box_'+k).hidden=(['hdr','dp','banks','compressor','psi','bov','turbine'].includes(k)&&!turbo)||(['kind','size','ratio','cooling'].includes(k)&&!bl)||(k==='size'&&x.kind===2)||(['frontPipe','exHeader'].includes(k)&&turbo)||(k==='charge'&&!(turbo||bl&&x.kind===2))||(k==='intercooler'&&x.mode===3)
+ }
+ for(let i=5;i<=10;i++)id('v'+i).setAttribute('aria-pressed',String(view===i))
+ id('tune').hidden=view!==7&&view!==5;id('race').hidden=view!==8;id('shot').hidden=view!==10
+ let html=''
+ if(view===5)html='<b>06 · AIRFLOW CONTRIBUTION</b><p>'+families[x.family]+' · '+x.lit+' L at '+x.rpm+' RPM &nbsp; / &nbsp; <strong>'+fmt(p.ve*100)+'% VE</strong></p>'+line('Target',1,fmt(p.target))+line('Delivered',p.flow/p.target,fmt(p.flow),true)+'<p>'+fmt(p.target-p.flow)+' CFM below target. '+(x.mode===1?'Estimated boost '+fmt(Math.max(0,p.boost))+' psi. ':'')+'Use the air path to compare component ratings.</p>'
+ if(view===6)html='<b>06-02 · CAPACITY USED / RATED CFM</b>'+p.trace.map(r=>line(r.part,r.used,fmt(r.capacity),r.bound)).join('')+'<p>Highlighted components are at capacity. Exhaust ratings use intake-equivalent CFM. '+(p.bov===null?'':'BOV margin on lift · '+fmt(p.bov)+' CFM.')+'</p>'
+ if(view===7)html='<b>07-02 · FUEL REQUEST</b><p>'+fmt(p.mass)+' g/s air ÷ ('+x.afr+' × '+x.lambda+') = <strong>'+p.fuel.toFixed(2)+' g/s fuel</strong></p><p>Calculated demand at the selected lambda. Injector and pump delivery require separate calibration. No map is written.</p>'
+ if(view===8){
+  const s=data.shift
+  html='<b>08-02 · UPSHIFT AT CONSTANT ROAD SPEED</b>'+(s?'<p>'+x.rpm+' RPM × '+x.nextGear+' ÷ '+x.gear+' = <strong>'+s.rpm+' RPM</strong></p>'+line('Before',p.flow/Math.max(s.flow,p.flow),fmt(p.flow))+line('After',s.flow/Math.max(s.flow,p.flow),fmt(s.flow),true)+'<p>Change of '+fmt(s.flow-p.flow)+' CFM. After shift · '+s.limit+'. Both points use the same full-load model. Shift delay and turbo recovery are excluded.</p>':'<p>Choose a lower next ratio and a shift point that keeps the next gear between 1,500 and 10,000 RPM.</p>')
+ }
+ if(view===9){
+   const peak=Math.max(...data.sweep.map(a=>a.flow))
+   html='<b>05-07 / 07-05 · RPM → DELIVERED CFM</b><p>Design sweep · selected RPM highlighted. This is separate from a paid in-game session.</p>'+data.sweep.map(a=>line(a.rpm,a.flow/peak,fmt(a.flow),a.rpm===p.rpm)).join('')
+ }
+ if(view===10){
+   const s=data.shot
+   html='<b>06-07 · FUEL SUPPORT</b><p>Base '+x.base+' HP + '+s.added+' HP = <strong>'+s.total+' HP</strong></p><p>'+(s.margin<0?'Base exceeds fuel support. ':x.ready?'Kit or activation unavailable. ':s.missing?'Shot blocked. Short by '+s.missing+' HP of fuel support. ':'Full shot supported. ')+'Inlet flow stays at '+fmt(p.flow)+' CFM. Base power is entered separately.</p>'
+ }
+ id('report').innerHTML=html
+ id('note').textContent=p.speed>p.rating?'Blower overspeed · outside the sample rating.':''
+ window.dispatchEvent(new CustomEvent('cinder-preview',{detail:data}))
+}
+function syncNative(){
+ if(branch!==6)return
+ updating=true
+ try{window.cinderWrite(x,view===10)}finally{updating=false}
+}
+function persist(){
+ try{localStorage.setItem(key,JSON.stringify({version,build:x}));local=true}catch{local=false}
+ info(status())
+}
+function changed(){syncNative();render();persist()}
+for(const k of Object.keys(initial)){
+ const input=id(k)
+ input.oninput=()=>{
+   if(!input.value||!input.validity.valid){info('Check '+labels[k]+'. The last valid setting remains active.');return}
+   const next={...x,[k]:Number(input.value)}
+   if(k==='family')next.lit=liters[next.family]
+   try{x=validate({version,build:next})}catch{info('Value outside preview range.');return}
+   changed()
+ }
+ input.onchange=()=>{input.value=x[k]}
+}
+for(const k of powerInputs)id(k).oninput=()=>showPower(analyze(x).now)
+function switchView(j){view=j;syncNative();render()}
+for(let j=5;j<=10;j++)id('v'+j).onclick=()=>switchView(j)
+window.cinderView=j=>{if(j>=5&&j<=8)switchView(j)}
+window.cinderRead=b=>{
+ if(updating)return
+ const next={...x,...b,mode:b.mode===2?x.mode:b.mode}
+ try{x=validate({version,build:next})}catch{info('Check build settings.');return}
+ if(b.mode===2)view=10;else if(view===10)view=6
+ render();persist()
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==key||!e.newValue)return
+ try{x=validate(JSON.parse(e.newValue));syncNative();render();info('Updated from another open studio. '+status())}catch{info('Incompatible shared build ignored.')}
+})
+id('reset').onclick=()=>{if(confirm('Reset only the shared simulation settings in this browser?')){x={...initial};changed()}}
+id('out').onclick=()=>{
+ const data=analyze(x),a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([JSON.stringify({version,build:x,preview:data},null,2)],{type:'application/json'}))
+ a.download='Cinder-'+data.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+id('load').onclick=()=>id('file').click()
+id('file').onchange=async e=>{
+ try{
+ const next=validate(JSON.parse(await e.target.files[0].text()))
+ if(confirm('Load '+fingerprint(next)+' as the shared preview? Review notes remain unchanged.')){x=next;changed()}
+ }catch{info('Select a valid Cinder airflow build JSON. Review backups are separate.')}finally{e.target.value=''}
+}
+syncNative();render();info((loaded?'Shared build loaded. ':'')+status())
+})()
+
+</script></html>

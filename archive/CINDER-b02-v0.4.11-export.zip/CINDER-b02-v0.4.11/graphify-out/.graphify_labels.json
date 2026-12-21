@@ -1,0 +1,17 @@
+{
+  "0": "Python sim: build and power model",
+  "1": "Python sim: part fitment and loading",
+  "2": "Engine Studio model (JS)",
+  "4": "Induction calibration and drive comparison",
+  "6": "Main engine suite and calibration",
+  "7": "Lab and Engine Studio smoke tests",
+  "9": "Docs: sim math audit",
+  "10": "Docs: Build 02 changelog",
+  "11": "Docs: wear system proposal",
+  "12": "Docs: engine README",
+  "19": "Docs: review brief",
+  "21": "Docs: v0.3.1 review pack",
+  "22": "Docs: Engine Studio README",
+  "26": "Docs: v0.4.1 readme",
+  "37": "Lab build script"
+}

@@ -1,0 +1,20 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinder • Four-bay workshop</title><style>*{margin:0}body{display:grid;place-items:center;background:#080c14;min-height:100dvh}canvas{width:min(100vw,194.99dvh);height:auto}</style>
+<canvas width="1751" height="898" aria-label="Animated workshop with four empty service bays"></canvas>
+<script src="workshop.js"></script>
+<script>
+const base=new Image(),el=document.querySelector('canvas')
+base.onload=()=>{
+ const draw=createWorkshop(el.getContext('2d'),base)
+ let last=-1,paused=false,offset=0,start=performance.now()
+ function tick(time){
+   const seconds=offset+(time-start)/1000
+   const step=Math.floor(seconds*20)
+   if(!paused&&last!==step){draw(step/20);last=step}
+   requestAnimationFrame(tick)
+ }
+ function toggle(){if(paused)start=performance.now();else offset+=(performance.now()-start)/1000;paused=!paused}
+ el.onclick=toggle;document.addEventListener('keydown',e=>{if(e.code==='Space')toggle()})
+ draw(0);requestAnimationFrame(tick)
+}
+base.src='Cinder-Four-Bay.png'
+</script></html>

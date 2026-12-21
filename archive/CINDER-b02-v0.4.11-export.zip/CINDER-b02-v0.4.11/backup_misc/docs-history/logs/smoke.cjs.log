@@ -1,0 +1,11 @@
+turbo pull 441.5 At peak HP · 2.0 psi · 24 °C charge. The compressor has reached its flow limit. This turbo is rated around 450 hp against a 455 hp engine. Try a larger unit or compare the same turbo on a 2.0L. First 10 psi at 2130 RPM · 0.53 s. Run flags · Compressor flow limit
+turbo shift 441.5 At peak HP · 2.0 psi · 24 °C charge. The compressor has reached its flow limit. This turbo is rated around 450 hp against a 455 hp engine. Try a larger unit or compare the same turbo on a 2.0L. First 10 psi at 2130 RPM · 0.53 s. Run flags · Compressor flow limit
+cent pull 823.0 At peak HP · 20.7 psi · 44 °C charge · 45 hp belt load. Pin this run and try long tubes in Exhaust. First 10 psi at 4290 RPM · 2.32 s. No ECU interventions.
+cent shift 823.0 At peak HP · 20.7 psi · 44 °C charge · 45 hp belt load. Pin this run and try long tubes in Exhaust. First 10 psi at 4290 RPM · 2.32 s. No ECU interventions.
+pd pull 672.2 At peak HP · 13.3 psi · 38 °C charge · 66 hp belt load. Pin this run and try long tubes in Exhaust. First 10 psi at 1680 RPM · 0.15 s. No ECU interventions.
+pd shift 672.2 At peak HP · 13.3 psi · 38 °C charge · 66 hp belt load. Pin this run and try long tubes in Exhaust. First 10 psi at 1680 RPM · 0.15 s. No ECU interventions.
+nit pull 606.0 At peak HP · 0.0 psi · 20 °C charge.  Spray window opens at 3,000 RPM. Remaining bottle time is measured at full shot. No ECU interventions.
+nit shift 606.0 At peak HP · 0.0 psi · 20 °C charge.  Spray window opens at 3,000 RPM. Remaining bottle time is measured at full shot. No ECU interventions.
+PASS independent exhaust selection
+PASS all branch displays, linked time cursor, comparison sweeps, fitment switch and pinned changes
+PASS +14% switch and pulley table

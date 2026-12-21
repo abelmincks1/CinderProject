@@ -1,0 +1,1 @@
+{"parent": "gdec", "kind": "decision", "title": "D-CLUTCH Clutch caps (20% torque, 1.25 pts/session)", "status": "decided", "blocks": ["f05-06"], "order": 10, "body": "A worn clutch holds at most 20% less torque; the clutch loses at most 1.25 points per session. Approved by owner 2026-12-21."}

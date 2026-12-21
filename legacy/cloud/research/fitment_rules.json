@@ -1,0 +1,1019 @@
+{
+ "_note": "Cinder fitment research. groups map every car (by engine code) and swap engine (by id) to one engine group. rules key part families to allowed/excluded groups, aspiration, and needs. Proposed schema for parts: fit.groups (allow list) and fit.not_groups, with why; resolve a car or swap engine to its group via engine_groups.",
+ "engine_groups": {
+  "us_v8_pushrod": {
+   "cars": [
+    "cadillac_cts_v_3rd_gen_2016",
+    "chevrolet_camaro_ss_6th_gen_2016",
+    "chevrolet_camaro_z_28_1st_gen_1969",
+    "chevrolet_camaro_zl1_6th_gen_2017",
+    "chevrolet_chevelle_ss_454_ls6_1970",
+    "chevrolet_corvette_stingray_c8_2020",
+    "chevrolet_corvette_z06_c5_2001",
+    "chevrolet_corvette_z06_c6_2006",
+    "chevrolet_corvette_z06_c7_2015",
+    "dodge_challenger_srt_hellcat_lc_2015",
+    "dodge_charger_r_t_440_b_body_1969",
+    "ford_mustang_5_0_lx_fox_body_1987",
+    "ford_mustang_boss_302_1969_1969"
+   ],
+   "swaps": [
+    "eng_thunder_v8_6_2l_na",
+    "eng_thunder_v8_6_2l_sc",
+    "eng_thunder_v8_6_2l_sc_mk2",
+    "eng_godzilla",
+    "eng_sbc"
+   ],
+   "engine_codes": [
+    "LT1",
+    "302 Z/28",
+    "LT4",
+    "LS6 454",
+    "LT2",
+    "LS6",
+    "LS7",
+    "6.2 Hellcat",
+    "440 Magnum",
+    "5.0 HO",
+    "302 Boss"
+   ],
+   "count": 18
+  },
+  "us_v10_pushrod": {
+   "cars": [
+    "dodge_viper_srt_vx_i_2013"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "8.4 V10"
+   ],
+   "count": 1
+  },
+  "us_v8_dohc": {
+   "cars": [
+    "ford_gt_gen1_2005",
+    "ford_mustang_gt_s550_2018",
+    "ford_mustang_shelby_gt350_s550_2016",
+    "ford_mustang_shelby_gt500_s550_2020"
+   ],
+   "swaps": [
+    "eng_thunder_v8_5_0l_na",
+    "eng_thunder_v8_5_2l_na"
+   ],
+   "engine_codes": [
+    "Coyote Gen3",
+    "5.2 Voodoo",
+    "5.2 Predator",
+    "5.4 SC"
+   ],
+   "count": 6
+  },
+  "us_v6_pushrod_turbo": {
+   "cars": [
+    "buick_grand_national_gnx_g_body_1987"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "3.8 Turbo"
+   ],
+   "count": 1
+  },
+  "diesel": {
+   "cars": [],
+   "swaps": [
+    "eng_6bt"
+   ],
+   "engine_codes": [],
+   "count": 1
+  },
+  "ev": {
+   "cars": [
+    "tesla_model_s_plaid_gen1_2021"
+   ],
+   "swaps": [
+    "eng_thunder_dual_motor_motor_ev"
+   ],
+   "engine_codes": [
+    "Tri-motor"
+   ],
+   "count": 2
+  },
+  "rotary": {
+   "cars": [
+    "mazda_rx_7_fd3s_1993",
+    "mazda_rx_7_turbo_ii_fc3s_1986",
+    "mazda_rx_8_se3p_2004"
+   ],
+   "swaps": [
+    "eng_kaze_rotary_r2_1_3l_st",
+    "eng_26b"
+   ],
+   "engine_codes": [
+    "13B-REW",
+    "13B-T",
+    "13B-MSP Renesis"
+   ],
+   "count": 5
+  },
+  "subaru_turbo_boxer": {
+   "cars": [
+    "subaru_impreza_22b_sti_gc8_1998",
+    "subaru_wrx_sti_gd_2004",
+    "subaru_wrx_sti_va_2015"
+   ],
+   "swaps": [
+    "eng_kaze_flat_4_2_5l_t"
+   ],
+   "engine_codes": [
+    "EJ22G",
+    "EJ257"
+   ],
+   "count": 4
+  },
+  "eu_turbo": {
+   "cars": [
+    "alfa_romeo_giulia_quadrifoglio_952_2017",
+    "audi_rs3_8v_2017",
+    "audi_rs6_avant_c7_2014",
+    "audi_s4_b5_2000",
+    "audi_tt_rs_8s_2018",
+    "bmw_335i_e92_2007",
+    "bmw_m3_f80_2015",
+    "bmw_m3_competition_g80_2021",
+    "ferrari_f40_f40_1987",
+    "fiat_500_abarth_312_2012",
+    "ford_focus_rs_mk2_2010",
+    "mclaren_720s_p14_2018",
+    "mercedes_amg_a45_w176_2016",
+    "mercedes_amg_gt_s_c190_2016",
+    "porsche_911_turbo_993_1996",
+    "porsche_911_turbo_s_992_2021",
+    "porsche_944_turbo_951_1986",
+    "renault_megane_rs_275_trophy_mk3_2014",
+    "volkswagen_golf_gti_mk7_5_2018",
+    "volkswagen_golf_r_mk7_2015",
+    "volkswagen_golf_r_mk8_2022",
+    "toyota_gr_supra_3_0_a90_2020"
+   ],
+   "swaps": [
+    "eng_alpen_i6_3_0l_tt",
+    "eng_kaze_i6_3_0l_t",
+    "eng_w16"
+   ],
+   "engine_codes": [
+    "690T",
+    "DAZA 2.5 TFSI",
+    "4.0 TFSI",
+    "2.7T",
+    "N54B30",
+    "S55B30",
+    "S58B30",
+    "F120A",
+    "1.4 T-Jet",
+    "Duratec RS 2.5",
+    "M840T",
+    "M133",
+    "M178",
+    "M64/60",
+    "MA1.01",
+    "M44/51",
+    "F4Rt",
+    "EA888 Gen3",
+    "EA888 Gen4",
+    "B58B30"
+   ],
+   "count": 25
+  },
+  "jdm_turbo": {
+   "cars": [
+    "honda_civic_type_r_fk8_2017",
+    "honda_civic_type_r_fl5_2023",
+    "mazda_mazdaspeed3_bl_2010",
+    "mitsubishi_3000gt_vr_4_z16a_1991",
+    "mitsubishi_eclipse_gsx_2g_1995",
+    "mitsubishi_lancer_evolution_ix_mr_ct9a_2006",
+    "mitsubishi_lancer_evolution_x_gsr_cz4a_2008",
+    "nissan_240sx_silvia_s13_1989",
+    "nissan_gt_r_r35_2009",
+    "nissan_silvia_spec_r_s15_1999",
+    "nissan_skyline_gt_r_r32_1989",
+    "nissan_skyline_gt_r_r33_1995",
+    "nissan_skyline_gt_r_r34_1999",
+    "nissan_skyline_gt_t_r34_1998",
+    "nissan_z_rz34_2023",
+    "toyota_celica_gt_four_st205_1994",
+    "toyota_chaser_tourer_v_jzx100_1996",
+    "toyota_gr_yaris_gxpa16_2020",
+    "toyota_mr2_turbo_sw20_1991",
+    "toyota_supra_turbo_a80_1993"
+   ],
+   "swaps": [
+    "eng_kaze_i4_2_0l_t_mk2",
+    "eng_kaze_i4_2_0l_t_mk3",
+    "eng_kaze_i6_2_5l_t",
+    "eng_kaze_i6_2_6l_tt",
+    "eng_kaze_i6_3_0l_tt",
+    "eng_kaze_v6_3_8l_tt"
+   ],
+   "engine_codes": [
+    "K20C1",
+    "MZR DISI L3-VDT",
+    "6G72 TT",
+    "4G63T",
+    "4G63",
+    "4B11T",
+    "SR20DET",
+    "VR38DETT",
+    "RB26DETT",
+    "RB25DET",
+    "VR30DDTT",
+    "3S-GTE",
+    "1JZ-GTE",
+    "G16E-GTS",
+    "2JZ-GTE"
+   ],
+   "count": 26
+  },
+  "other_turbo": {
+   "cars": [
+    "ford_focus_rs_mk3_2016"
+   ],
+   "swaps": [
+    "eng_barra"
+   ],
+   "engine_codes": [
+    "EcoBoost 2.3"
+   ],
+   "count": 2
+  },
+  "sc_dohc_small": {
+   "cars": [
+    "lotus_exige_s_series_3_2012",
+    "mini_cooper_s_r53_2002"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "W11B16A",
+    "2GR-FE SC"
+   ],
+   "count": 2
+  },
+  "na_i4": {
+   "cars": [
+    "bmw_2002tii_e10_1971",
+    "bmw_m3_e30_1987",
+    "mercedes_benz_190e_2_5_16_evo_ii_w201_1990",
+    "peugeot_205_gti_1_9_205_1988",
+    "volkswagen_golf_gti_mk1_1983",
+    "honda_civic_si_hatch_eg_1992",
+    "honda_civic_type_r_ek9_1997",
+    "honda_integra_type_r_dc2_1997",
+    "honda_s2000_ap1_2000",
+    "mazda_mx_5_miata_na_1990",
+    "mazda_mx_5_miata_nd_2016",
+    "toyota_altezza_rs200_is300_sxe10_1998",
+    "toyota_sprinter_trueno_corolla_levin_ae86_1983"
+   ],
+   "swaps": [
+    "eng_kaze_i4_1_8l_na",
+    "eng_kaze_i4_2_4l_na",
+    "eng_f20c",
+    "eng_busa"
+   ],
+   "engine_codes": [
+    "M10",
+    "S14B23",
+    "M102 2.5-16",
+    "XU9JA",
+    "1.8 8V",
+    "B16A2",
+    "B16B",
+    "B18C5",
+    "F20C",
+    "B6ZE",
+    "PE-VPS",
+    "3S-GE",
+    "4A-GE"
+   ],
+   "count": 17
+  },
+  "na_boxer4": {
+   "cars": [
+    "subaru_brz_zd8_2022",
+    "toyota_gr86_zn8_2022"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "FA24D"
+   ],
+   "count": 2
+  },
+  "na_i6": {
+   "cars": [
+    "bmw_m3_e36_1995",
+    "bmw_m3_e46_2001",
+    "nissan_fairlady_z_240z_s30_1970",
+    "nissan_skyline_2000gt_r_kpgc10_1970"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "S50B30US",
+    "S54B32",
+    "L24",
+    "S20"
+   ],
+   "count": 4
+  },
+  "na_v6": {
+   "cars": [
+    "honda_nsx_na1_1991",
+    "nissan_350z_z33_2003",
+    "nissan_370z_z34_2009"
+   ],
+   "swaps": [
+    "eng_kaze_v6_3_5l_na"
+   ],
+   "engine_codes": [
+    "C30A",
+    "VQ35DE",
+    "VQ37VHR"
+   ],
+   "count": 4
+  },
+  "na_flat6": {
+   "cars": [
+    "porsche_718_cayman_gt4_982_2020",
+    "porsche_911_carrera_rs_2_7_classic_1973",
+    "porsche_911_gt3_997_2_2010",
+    "porsche_911_gt3_992_2022"
+   ],
+   "swaps": [],
+   "engine_codes": [
+    "MA1.75",
+    "911/83",
+    "M97/76",
+    "MA1.76"
+   ],
+   "count": 4
+  },
+  "na_exotic_v8_v10_v12": {
+   "cars": [
+    "audi_r8_v10_type_42_2010",
+    "bmw_m3_e92_2008",
+    "bmw_m5_e39_1999",
+    "ferrari_458_italia_f142_2010",
+    "lamborghini_gallardo_lp560_4_l140_2009",
+    "lamborghini_huracan_lp610_4_lp610_2015",
+    "mercedes_amg_c63_w204_2008",
+    "lexus_rc_f_usc10_2015"
+   ],
+   "swaps": [
+    "eng_1uz",
+    "eng_f1_v10",
+    "eng_cgt_v10",
+    "eng_l539"
+   ],
+   "engine_codes": [
+    "5.2 FSI",
+    "S65B40",
+    "S62B50",
+    "F136 FB",
+    "5.2 V10",
+    "M156",
+    "2UR-GSE"
+   ],
+   "count": 12
+  }
+ },
+ "rules": {
+  "header": {
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "rotary",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12"
+   ],
+   "aspiration": [
+    "NA",
+    "Supercharged"
+   ],
+   "also_if_group": [
+    "subaru_turbo_boxer"
+   ],
+   "blocked_when": "engine is turbocharged (factory or added turbo kit): the turbo manifold replaces the header",
+   "why": "Headers replace the exhaust manifold on NA and supercharged engines; turbo engines use a turbo manifold and downpipe instead",
+   "ladder": [
+    "Shorty headers",
+    "Mid-length headers",
+    "Long-tube headers",
+    "Stepped race headers"
+   ],
+   "notes": "Subaru EJ turbo exception: equal-length header + up-pipe sits before the turbo. Mid/rear-engine exotics mostly get shorty or equal-length."
+  },
+  "downpipe": {
+   "needs": "turbo",
+   "groups": [
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "subaru_turbo_boxer",
+    "us_v6_pushrod_turbo",
+    "diesel",
+    "rotary"
+   ],
+   "why": "Bolts to the turbo outlet; only exists on turbo engines (factory or added kit)",
+   "ladder": [
+    "High-flow catted downpipe",
+    "Catless downpipe",
+    "Big catless downpipe (4 in)"
+   ],
+   "size_by_engine": {
+    "3 in": "I3/I4/flat-4/rotary",
+    "3.5 in": "I5/I6/V6 single turbo",
+    "twin downpipes": "twin-turbo V6/V8/I6 (N54, VR38, RS6, AMG GT, 720S, 911 Turbo)",
+    "4 in": "big single conversions, diesel"
+   },
+   "flavor": "Headline exhaust mod for European turbo cars (BMW N54/B58/S55/S58, VW/Audi EA888 and 2.5 TFSI, AMG M133/M178)"
+  },
+  "turbo_manifold": {
+   "needs": "turbo",
+   "groups": [
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "subaru_turbo_boxer",
+    "us_v6_pushrod_turbo",
+    "diesel",
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12"
+   ],
+   "why": "Mounts the turbo; part of any turbo conversion",
+   "notes": "Twin-to-single conversion (2JZ, 1JZ, RB26, N54) uses a tubular single-turbo manifold"
+  },
+  "camshaft_stage": {
+   "parts": [
+    "Stage 1",
+    "Stage 2",
+    "Stage 3"
+   ],
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12",
+    "diesel"
+   ],
+   "why": "Every piston engine has stage cams; DOHC engines (Honda K/B, 2JZ, RB, EJ, BMW S) are sold this way",
+   "diesel_note": "Diesel gets one street/tow cam only"
+  },
+  "camshaft_purpose": {
+   "parts": [
+    "NA camshaft",
+    "Boost camshaft",
+    "Nitrous camshaft",
+    "Truck/torque camshaft"
+   ],
+   "groups": [
+    "us_v8_pushrod",
+    "us_v8_dohc",
+    "us_v10_pushrod",
+    "us_v6_pushrod_turbo"
+   ],
+   "why": "Purpose-ground cams (wide-LSA boost cams, NA cams, nitrous cams, truck cams) are an American V8 thing: LS/LT, SBC/BBC, Ford pushrod and Coyote/Voodoo/Predator, Gen III Hemi",
+   "per_part": {
+    "NA camshaft": {
+     "aspiration": [
+      "NA"
+     ]
+    },
+    "Boost camshaft": {
+     "needs": "boost",
+     "lsa": "112-118 deg, low overlap"
+    },
+    "Nitrous camshaft": {
+     "needs": "nitrous",
+     "note": "more exhaust duration, wide LSA"
+    },
+    "Truck/torque camshaft": {
+     "groups": [
+      "us_v8_pushrod"
+     ],
+     "note": "LS truck cam style, low-rpm torque"
+    }
+   },
+   "exception": "us_v6_pushrod_turbo (Buick GN) gets the Boost camshaft only"
+  },
+  "camshaft_solid_roller": {
+   "valvetrain": "ohv",
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod"
+   ],
+   "why": "Solid-roller race cams are a pushrod drag-engine part"
+  },
+  "cylinder_head": {
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12",
+    "diesel"
+   ],
+   "why": "Universal for piston engines (user rule)"
+  },
+  "valvetrain": {
+   "remove": true,
+   "why": "User: useless part, remove Race Lifters & Pushrods"
+  },
+  "rotary_only": {
+   "parts": [
+    "Apex seals (all tiers)",
+    "Street/bridge/peripheral port kits"
+   ],
+   "groups": [
+    "rotary"
+   ],
+   "shelf": "Piston",
+   "why": "Rotaries have no pistons, rods, cams or valves; apex seals take the piston slot and porting replaces cam/head work"
+  },
+  "piston_engine_only": {
+   "subcategories": [
+    "pistons",
+    "connecting_rods",
+    "crankshaft",
+    "camshaft",
+    "cylinder_head",
+    "block_upgrade"
+   ],
+   "excludes_groups": [
+    "rotary",
+    "ev"
+   ],
+   "diesel": "allowed except Forged NA Pistons"
+  },
+  "itb": {
+   "aspiration": [
+    "NA"
+   ],
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12",
+    "rotary"
+   ],
+   "why": "ITB kits exist for most NA engines (Honda B/K/F, Toyota 4A-GE/3S-GE, BMW, Nissan SR/RB/L, LS V8 stack kits)",
+   "factory_itb_cars": [
+    "bmw_m3_e30_1987",
+    "bmw_m3_e46_2001",
+    "bmw_m5_e39_1999",
+    "bmw_m3_e92_2008",
+    "nissan_skyline_gt_r_r32_1989",
+    "nissan_skyline_gt_r_r33_1995",
+    "nissan_skyline_gt_r_r34_1999",
+    "porsche_911_gt3_992_2022",
+    "nissan_skyline_2000gt_r_kpgc10_1970",
+    "porsche_911_carrera_rs_2_7_classic_1973"
+   ],
+   "factory_itb_rule": "Already on individual throttles: single throttle-body upgrades do not fit; offer the race ITB kit (bigger bores) as the upgrade",
+   "notes": "US E36 M3 S50B30US has a single throttle (Euro S50 had ITBs). RB26 cars are turbo but factory ITB: allow the race ITB kit there as an exception. KPGC10 S20 and 911 RS 2.7 count as factory individual throttles (triple carbs / mechanical injection stacks)."
+  },
+  "throttle_body": {
+   "ladder": {
+    "Stock throttle body": "baseline, all gasoline engines with a single throttle",
+    "Upgraded throttle body": "all gasoline single-throttle engines",
+    "Twin throttle bodies": "us_v8_dohc (Coyote/Voodoo dual-TB intakes) and V engines with two throttles",
+    "Twin-blade oval throttle body": "US V8s, mainly supercharged (Mustang 5.0/Coyote/Predator, LS/LT, Hemi): Kenne Bell-style oval twin-blade"
+   },
+   "excludes_groups": [
+    "ev",
+    "diesel"
+   ],
+   "excludes_cars_factory_itb": true,
+   "twin_blade_groups": [
+    "us_v8_pushrod",
+    "us_v8_dohc",
+    "us_v10_pushrod"
+   ]
+  },
+  "intercooler": {
+   "needs": "boost",
+   "why": "Only boosted engines; supports boost, adds no power (user rule)",
+   "top_mount_groups": [
+    "subaru_turbo_boxer",
+    "sc_dohc_small:mini_cooper_s_r53_2002",
+    "rotary:mazda_rx_7_turbo_ii_fc3s_1986"
+   ],
+   "air_to_water_typical": "factory supercharged V8s (LT4, Hellcat, Predator, Ford GT) and roots/twin-screw kits",
+   "front_mount": "everything else turbo"
+  },
+  "supercharger_pd": {
+   "types": [
+    "Roots",
+    "Twin-screw"
+   ],
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12"
+   ],
+   "aspiration": [
+    "NA",
+    "Supercharged"
+   ],
+   "why": "Positive-displacement kits sit on the intake; not for rotary, diesel or EV",
+   "common_platforms": "LS/LT, Coyote, Hemi, Miata, 86/BRZ, Honda K/S2000, Mini (factory), Lotus 2GR (factory)"
+  },
+  "supercharger_centrifugal": {
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12",
+    "rotary"
+   ],
+   "aspiration": [
+    "NA",
+    "Supercharged"
+   ],
+   "why": "Belt-driven compressor, fits almost anything with a front belt drive"
+  },
+  "drag_blower": {
+   "parts": [
+    "6-71",
+    "8-71",
+    "10-71",
+    "14-71",
+    "Billet 14-71"
+   ],
+   "groups": [
+    "us_v8_pushrod",
+    "us_v8_dohc",
+    "us_v10_pushrod"
+   ],
+   "displacement_l": [
+    4.5,
+    99
+   ],
+   "why": "GMC-style drag blowers on blower manifolds: American V8 drag cars"
+  },
+  "blower_pulley": {
+   "needs": "supercharger_pd_or_drag",
+   "why": "Smaller pulley spins the blower faster: boost multiplier"
+  },
+  "crank_pulley": {
+   "needs": "supercharger",
+   "why": "Overdrive crank pulley: boost multiplier with any belt-driven blower"
+  },
+  "step_up_gears": {
+   "needs": "centrifugal",
+   "why": "Gear ratio inside centrifugal head units"
+  },
+  "scoop_hat": {
+   "move_to": "Chassis",
+   "needs": "drag_blower",
+   "cosmetic": true,
+   "why": "User: cosmetic, no real power"
+  },
+  "wastegate": {
+   "needs": "turbo",
+   "groups": [
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "subaru_turbo_boxer",
+    "us_v6_pushrod_turbo",
+    "diesel",
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12"
+   ],
+   "why": "Controls boost on any turbo; external gates for turbo kits and single conversions"
+  },
+  "nitrous": {
+   "groups": [
+    "us_v8_pushrod",
+    "us_v10_pushrod",
+    "us_v8_dohc",
+    "us_v6_pushrod_turbo",
+    "rotary",
+    "subaru_turbo_boxer",
+    "eu_turbo",
+    "jdm_turbo",
+    "other_turbo",
+    "sc_dohc_small",
+    "na_i4",
+    "na_boxer4",
+    "na_i6",
+    "na_v6",
+    "na_flat6",
+    "na_exotic_v8_v10_v12"
+   ],
+   "why": "Spark-ignition gasoline engines (piston and rotary); most popular on NA V8s",
+   "dry_needs_port_injection": {
+    "optional": true,
+    "di_only_codes": [
+     "N54B30",
+     "S55B30",
+     "S58B30",
+     "B58B30",
+     "690T",
+     "4.0 TFSI",
+     "M133",
+     "M178",
+     "MA1.01",
+     "K20C1",
+     "MZR DISI L3-VDT",
+     "EcoBoost 2.3",
+     "VR30DDTT",
+     "LT1",
+     "LT2",
+     "LT4"
+    ],
+    "rule": "Direct-injection-only engines get wet kits only (dry kits rely on the port injectors for extra fuel)"
+   }
+  },
+  "nitrous_controller": {
+   "needs": "nitrous"
+  },
+  "ignition": {
+   "excludes_groups": [
+    "ev",
+    "diesel"
+   ],
+   "why": "Diesels have no spark"
+  },
+  "fuel_type_kit": {
+   "excludes_groups": [
+    "ev",
+    "diesel"
+   ],
+   "why": "E85, race gas and methanol are gasoline-engine conversions"
+  },
+  "injectors_fuel_pump": {
+   "excludes_groups": [
+    "ev"
+   ],
+   "diesel": "separate diesel injector + injection pump ladder (fuel plate, governor springs)"
+  },
+  "ecu": {
+   "excludes_groups": [
+    "ev"
+   ]
+  },
+  "exhaust_system_muffler": {
+   "excludes_groups": [
+    "ev"
+   ]
+  },
+  "cooling": {
+   "groups": "all",
+   "note": "EV keeps radiators (battery/inverter cooling)"
+  },
+  "clutch_flywheel_gearsets": {
+   "excludes_groups": [
+    "ev"
+   ],
+   "note": "already handled by fit.trans in the sim"
+  }
+ },
+ "exclusives": [
+  {
+   "name": "IS38 turbo upgrade",
+   "cars": [
+    "volkswagen_golf_gti_mk7_5_2018"
+   ],
+   "why": "Golf R turbo bolts onto the GTI EA888 Gen3"
+  },
+  {
+   "name": "Hybrid IS38 turbo",
+   "cars": [
+    "volkswagen_golf_r_mk7_2015"
+   ],
+   "why": "Upgraded-wheel IS38 for cars that already have one"
+  },
+  {
+   "name": "Single-turbo conversion",
+   "cars": [
+    "toyota_supra_turbo_a80_1993",
+    "toyota_chaser_tourer_v_jzx100_1996",
+    "nissan_skyline_gt_r_r32_1989",
+    "nissan_skyline_gt_r_r33_1995",
+    "nissan_skyline_gt_r_r34_1999",
+    "bmw_335i_e92_2007"
+   ],
+   "swaps": [
+    "eng_kaze_i6_3_0l_tt",
+    "eng_kaze_i6_2_6l_tt",
+    "eng_alpen_i6_3_0l_tt"
+   ],
+   "why": "Classic twin-to-single swap on 2JZ, RB26, N54"
+  },
+  {
+   "name": "Hybrid turbo upgrade",
+   "codes": [
+    "B58B30",
+    "S55B30",
+    "S58B30"
+   ],
+   "why": "Upgraded-wheel factory turbos for BMW turbo sixes"
+  },
+  {
+   "name": "Port injection kit",
+   "codes": [
+    "N54B30",
+    "B58B30",
+    "S55B30",
+    "S58B30"
+   ],
+   "why": "Adds port injectors to DI-only BMW engines for E85"
+  },
+  {
+   "name": "Equal-length header & up-pipe",
+   "groups": [
+    "subaru_turbo_boxer"
+   ],
+   "why": "Subaru EJ boxer rumble delete, spools faster"
+  },
+  {
+   "name": "Top-mount intercooler",
+   "groups": [
+    "subaru_turbo_boxer"
+   ],
+   "cars": [
+    "mini_cooper_s_r53_2002",
+    "mazda_rx_7_turbo_ii_fc3s_1986"
+   ],
+   "why": "Factory TMIC layout"
+  },
+  {
+   "name": "Supercharger pulley reduction",
+   "cars": [
+    "mini_cooper_s_r53_2002",
+    "lotus_exige_s_series_3_2012"
+   ],
+   "why": "Small factory blowers, cheapest boost"
+  },
+  {
+   "name": "Bigger factory blower",
+   "codes": [
+    "6.2 Hellcat",
+    "LT4",
+    "5.2 Predator",
+    "5.4 SC"
+   ],
+   "why": "Upgrade the factory supercharger to a larger one"
+  },
+  {
+   "name": "LS truck cam",
+   "groups": [
+    "us_v8_pushrod"
+   ],
+   "why": "Cheap junkyard-hero cam"
+  },
+  {
+   "name": "MDS/AFM delete",
+   "codes": [
+    "6.2 Hellcat",
+    "LT1",
+    "LT4",
+    "LT2"
+   ],
+   "swaps": [
+    "eng_thunder_v8_6_2l_sc_mk2"
+   ],
+   "why": "Removes cylinder deactivation for cams"
+  },
+  {
+   "name": "Dual throttle-body intake",
+   "groups": [
+    "us_v8_dohc"
+   ],
+   "why": "Coyote dual-TB conversion"
+  },
+  {
+   "name": "Fuel plate & governor springs",
+   "groups": [
+    "diesel"
+   ],
+   "why": "Classic 12-valve Cummins power mod"
+  },
+  {
+   "name": "Compound turbo kit",
+   "groups": [
+    "diesel"
+   ],
+   "why": "Two-stage turbo for diesels"
+  },
+  {
+   "name": "Bridge / peripheral port",
+   "groups": [
+    "rotary"
+   ],
+   "why": "Rotary-only porting"
+  }
+ ],
+ "data_flags": {
+  "sohc_in_reality_but_marked_dohc": [
+   "bmw_2002tii_e10_1971 (M10)",
+   "peugeot_205_gti_1_9_205_1988 (XU9JA 8v)",
+   "volkswagen_golf_gti_mk1_1983 (1.8 8V)",
+   "nissan_fairlady_z_240z_s30_1970 (L24)",
+   "porsche_911_carrera_rs_2_7_classic_1973 (911/83, SOHC per bank)"
+  ],
+  "note": "Car data says dohc for these; real engines are SOHC. Harmless for stage-cam rules."
+ }
+}

@@ -1,0 +1,7 @@
+Continue my existing Cinder mobile drag-racing and tuning game from the attached archive. Extract it, then read HANDOFF.md first and START_HERE.md second. They cover the current state, the data pipeline, my layout decisions, how I like to work and the open threads.
+
+Serve the project on 127.0.0.1 only and open /web/game/ in a landscape phone preview (844x390). Then click through these screens: main menu, garage, dealership (NA/EU/JDM tabs, paint swatches), parts store shelves and part carousels, dyno and drive.
+
+Run the sim tests (cd sim && GAME_DATA=../data python3 test_sim.py, which must end PROBLEMS: 0) and the parity check in web/sim_lab. Also open /web/editor/.
+
+Keep the project private. Don't copy Pixel Car Racer content, real car replicas or sound-alike real brands. Report briefly what you verified, then wait for my next request. The next thing I was deciding on is a code-driven pixel-art effects lab: tire smoke, exhaust flames, nitrous purge.

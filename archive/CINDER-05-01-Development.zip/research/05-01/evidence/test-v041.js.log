@@ -1,0 +1,3 @@
+PASS 116 kit and vehicle combinations, including unchanged turbo and nitrous traces
+PASS exhaust support still helps both drive families on both cars
+PASS no wider absolute errors at comparison pressures within 0.1 hp rounding

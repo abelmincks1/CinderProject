@@ -1,0 +1,21 @@
+External references | target | v0.4.1 | new | error % old -> new | measured sim max PSI
+Camaro P1 605.6 586.1 584.2 -3.2 -3.5 7.9
+Camaro LT1 proxy 648.6 572.6 571.1 -11.7 -11.9 7
+Mustang TVS 710.5 648.9 639.9 -8.7 -9.9 12
+Mustang Whipple 821 706.3 694.9 -14 -15.4 11.5
+Mustang P1X proxy (info only) 777.4 615.3 613.2 -20.9 -21.1 8.5
+Mustang P1X low (info only) 777.4 600.6 598.7 -22.7 -23 7.6
+chevrolet_camaro_ss_6th_gen_2016 | v0.4.1 | new | new + headers and cat-back | peak psi | drive hp | peak flags
+P-1SC-1 Centrifugal 632.5 624.3 644.5 11.6 26.9 Compressor flow limit
+F-1X Centrifugal 783.4 822.9 856.4 23.9 45.2 
+W185AX 3.0L Twin-Screw 677.7 672.2 705.2 13.3 66.1 
+TVS 2650 Roots 647 635.1 655.9 15.5 70.2 Compressor flow limit
+14-71 Drag Blower 634.2 694.5 717.5 28 183.5 
+Wet Nitrous 150 Shot 606 606 630.7 0 0 
+ford_mustang_gt_s550_2018 | v0.4.1 | new | new + headers and cat-back | peak psi | drive hp | peak flags
+P-1SC-1 Centrifugal 633.6 623.9 643.9 10.6 27.3 Compressor flow limit
+F-1X Centrifugal 790.3 841.7 875.7 23.9 48.8 
+W185AX 3.0L Twin-Screw 751.4 768.4 798.5 20 76.8 Compressor flow limit
+TVS 2650 Roots 647 633.2 653.5 22.7 65.1 Compressor flow limit|Blower pressure limit
+14-71 Drag Blower 637.4 693.1 715.2 28 167.7 
+Wet Nitrous 150 Shot 611.1 611.1 636 0 0 

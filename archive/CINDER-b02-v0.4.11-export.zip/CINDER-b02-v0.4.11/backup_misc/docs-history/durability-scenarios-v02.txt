@@ -1,0 +1,18 @@
+DYNO  770 hp build, no cooling parts, 20 pulls with no rest and no fan
+  peak hp pull 1 / 10 / 20: 773.9 773.9 773.9 | coolant 88 | piston condition 99.75
+ROAD  hot day (38 C), 40 mph, full throttle 2 min, stock radiator: coolant 120 C | hp 709 -> 545 | cooling system 95.5 pts
+ROAD  hot day (38 C), 40 mph, full throttle 2 min, dual radiator: coolant 106 C | hp 709 -> 670 | cooling system 100.0 pts
+
+RACE  770 hp build on stock internals, failed on pass 67 -> Pistons and rings
+  Overall ░░░░░░░░░░ 0/100 failed
+  Block and head             ███████░░░  65.4/100 worn
+  Pistons and rings          ░░░░░░░░░░     0/100 failed
+  Rods and bearings          ███████░░░  73.5/100 good
+  Crank and mains            ████████░░  83.1/100 good
+  Valvetrain                 ██████████  99.8/100 good
+  Cooling system             ██████████   100/100 good
+  Clutch and transmission    ██████████  95.7/100 good
+  Turbo or blower            ██████████  99.4/100 good
+  Shop quote: Pistons and rings $443 (failed), Block and head $225, Rods and bearings $63, Crank and mains $60, Clutch and transmission $64, Turbo or blower $50, Valvetrain $50 | all: $955
+  Repair all with $500: repaired Pistons and rings, Turbo or blower | spent $493 | still out of action: no
+  Then the rest (5 parts): $462 | engine out: no

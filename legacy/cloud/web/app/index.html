@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cinder wireframe</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1b1b1b;font:14px/1.35 system-ui,-apple-system,sans-serif;color:#222}
+.stage{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px}
+.phone{width:min(100%,844px);aspect-ratio:844/390;background:#f2f2f2;border:2px solid #555;border-radius:18px;overflow:hidden;position:relative;container-type:inline-size}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:2cqw}
+.bar{display:flex;align-items:center;gap:1.2cqw;min-height:5.2cqw}
+.bar h1{margin:0;font-size:2.3cqw;font-weight:600;flex:1}
+.box{border:1.5px dashed #999;border-radius:1cqw;background:#fff;display:flex;align-items:center;justify-content:center;text-align:center;color:#777;font-size:1.35cqw;padding:.7cqw}
+button{font:inherit;font-size:1.45cqw;border:1.5px solid #444;background:#fff;border-radius:.9cqw;padding:.5cqw 1.2cqw;min-height:4.4cqw;cursor:pointer;color:#222}
+button:active{background:#ddd}
+button:disabled{opacity:.45;cursor:default}
+button.big{font-size:1.9cqw;min-height:6cqw}
+button[aria-pressed=true]{background:#222;color:#fff}button[aria-pressed=true] small{color:#ccc}
+.grow{flex:1;min-height:0}
+.row{display:flex;gap:1.2cqw}
+.col{display:flex;flex-direction:column;gap:1cqw}
+.grid{display:grid;gap:1cqw;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;overflow:auto;align-content:start}
+.card{border:1.5px solid #bbb;border-radius:1cqw;background:#fff;padding:.8cqw;display:flex;flex-direction:column;gap:.35cqw;font-size:1.15cqw;text-align:left}
+.card img{width:100%;aspect-ratio:2/1;object-fit:contain;background:#eee;border-radius:.6cqw}
+.card b{font-size:1.3cqw}
+.card small{color:#666}
+.list{overflow:auto;display:flex;flex-direction:column;gap:.7cqw}
+.progress{width:40cqw;height:1.4cqw;border:1.5px solid #444;border-radius:1cqw;overflow:hidden;background:#fff}
+.progress i{display:block;height:100%;width:0;background:#444}
+.center{align-items:center;justify-content:center;text-align:center;gap:1.6cqw}
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.8cqw;overflow:auto}
+.map button{font-size:1.15cqw;min-height:3.8cqw;text-align:left}
+input[type=text]{font:inherit;font-size:1.6cqw;padding:.6cqw 1cqw;border:1.5px solid #444;border-radius:.8cqw;width:30cqw}
+.menu{width:24cqw;display:flex;flex-direction:column;gap:.9cqw;justify-content:center}
+.menu button{min-height:5.6cqw;font-size:1.9cqw;text-align:left;padding-left:1.8cqw}
+.room{position:relative;flex:1;min-height:0;margin-top:.8cqw;border:1.5px solid #bbb;border-radius:1cqw;background:#fafafa;display:flex;flex-direction:column;gap:.8cqw;padding:.8cqw}
+.wall{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1cqw;flex:1;min-height:0}
+.unit{border:1.5px solid #999;border-radius:.6cqw;display:flex;flex-direction:column;background:#fff;min-height:0}
+.unit>small{font-size:1cqw;color:#666;padding:.3cqw .6cqw;border-bottom:1.5px solid #ccc}
+.shelf{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:.5cqw;padding:.5cqw;align-content:center}
+.floor{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.8cqw}
+.item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1cqw;min-height:5.2cqw;background:#1b2230;color:#e8ecf0;border-color:#3a4558;padding:.3cqw;font-size:1.15cqw;border-style:dashed;line-height:1.1}
+.item small{font-size:.9cqw;color:#9aa6b8}
+.item.none{opacity:.5}
+.tabs{display:flex;gap:.6cqw;overflow-x:auto;margin:.6cqw 0;flex:none}
+.tabs button{white-space:nowrap;font-size:1.2cqw;min-height:3.6cqw;flex:none}
+.pill{display:inline-block;font-size:1cqw;padding:.1cqw .6cqw;border-radius:99px;border:1.5px solid}
+.pill.ok{border-color:#2a7a3d;color:#2a7a3d}.pill.idle{border-color:#a07400;color:#a07400}.pill.bad{border-color:#b33;color:#b33}
+.card.bad{opacity:.6}
+.ico{image-rendering:pixelated;display:block;flex:none}
+.item .ico{width:5.4cqw;height:5.4cqw}
+.pcard{flex-direction:row;gap:.8cqw;align-items:flex-start}.pcard>.ico{width:6.4cqw;height:6.4cqw;background:#1b2230;border-radius:.6cqw}.pcard>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:.35cqw}
+.tier{font-style:normal;font-size:.95cqw;color:#fff;border-radius:.4cqw;padding:.1cqw .45cqw;font-weight:600}
+.dock{width:min(100%,844px);display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.spec{flex:1;min-width:240px;background:#fffbe6;border:1.5px solid #d9b84a;border-radius:10px;padding:8px 12px;font-size:13px;color:#5a4a10;display:none}
+.spec.on{display:block}
+.spec b{display:block;margin-bottom:.3em}
+.spec ul{margin:0;padding-left:18px}
+.tools{display:flex;gap:6px;flex-wrap:wrap}
+.tools button{font-size:13px;min-height:36px;padding:4px 12px;background:#fffbe6;border-color:#d9b84a;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="stage"><div class="phone" id="phone"></div><div class="dock" id="dock"></div></div>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script>
+// Bare-bones wireframe: every screen is boxes and buttons only. Car pictures are the only art.
+const $=s=>document.querySelector(s),sim=Sim(db),cars=db.cars.filter(c=>pictures[c.id])
+const KEY='cinder.wire.v1'
+let save=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})()
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(save))}catch{}}
+const fresh=()=>({cash:25000,garage:[],name:'',owned:[],builds:{}})
+save={...fresh(),...save};save.builds||={};save.owned||=[]
+let showSpec=true,trail=[],shelfItem=null,shelfType=null
+const money=n=>'$'+Math.round(n).toLocaleString('en-US')
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const carById=id=>db.cars.find(c=>c.id===id)
+const carName=c=>c.year_start+' '+c.make+' '+c.model
+const current=()=>carById(save.current)||null
+const build=()=>save.current?(save.builds[save.current]||=[]):[]
+const TIERC={1:'#8C96A0',2:'#4CB85A',3:'#3C82DC',4:'#9A5BD8',5:'#E8A93A'},TIERN={1:'Gunmetal',2:'Green',3:'Blue',4:'Purple',5:'Gold'}
+const TYPE={};for(const g of db.tree)for(const s of g.sections)for(const t of s.types)TYPE[t.id]=t.label
+
+// Parts store room. One part sits on the shelf for each kind of part; tapping it opens that kind first, then the related kinds.
+const UNITS=[
+ ['Power adders',[['Turbo',['single_turbo','multi_turbo','turbo_manifold','wastegate','blow_off_valve','boost_controller']],['Supercharger',['supercharger_kit','blower_pulley','crank_pulley','impeller_turbine','drive_ratio_gears','sc_accessory']],['Nitrous bottle',['nitrous_system']],['Intercooler',['intercooler']]]],
+ ['Intake & fuel',[['Air filter',['air_filter','air_intake']],['Intake manifold',['intake_manifold','throttle_body']],['Injector',['injectors','fuel_pump','fuel_system']],['Fuel jug',['fuel_type_kit','methanol_system']]]],
+ ['Electronics & exhaust',[['ECU',['ecu','ecu_support']],['Ignition coil',['ignition']],['Muffler',['exhaust_system','muffler','catalytic']],['Header',['header','downpipe']]]],
+ ['Engine internals',[['Piston',['pistons','connecting_rods','overbore_kit']],['Crankshaft',['crankshaft','block_upgrade','bottom_end_support']],['Camshaft',['camshaft','valvetrain','cylinder_head']],['Apex seal',['rotary_port_apex']]]]]
+const FLOOR=[['Transmission',['transmission','clutch','flywheel','final_drive','differential','axles_driveshaft']],['Radiator',['radiator','oil_cooler','fan','cooling_support']],['Coilover',['suspension']],['Carbon hood',['weight_reduction']],['Wheel rack',['wheel']],['Tire stack',['tire']],['Engine stand',null]]
+// Icon shown on each shelf item: a typical part of that kind.
+const SHELF_ICON={'Turbo':'turbo_kt_45_big_single','Supercharger':'supercharger_rb_2_3_roots','Nitrous bottle':'nitrous_dry_75_shot','Intercooler':'intercooler_front_mount_3in_core','Air filter':'intake_oiled_cotton_gauze_filter','Intake manifold':'intake_single_plane_race_manifold','Injector':'fuel_550cc_injector_set','Fuel jug':'fuel_e85_flex_fuel_kit','ECU':'ecu_full_standalone_ecu','Ignition coil':'ignition_performance_coil_packs','Muffler':'exhaust_3in_cat_back','Header':'exhaust_long_tube_header_1_7_8in','Piston':'internals_forged_pistons','Crankshaft':'internals_forged_steel_crank','Camshaft':'internals_stage_2_cam','Apex seal':'rotary_street_port_housing','Transmission':'drivetrain_close_ratio_gear_set','Radiator':'cooling_aluminum_radiator_3_row','Coilover':'suspension_coilover_street_kit','Carbon hood':'weight_reduction_carbon_fiber_hood','Wheel rack':'wheels_forged_lightweight_set','Tire stack':'tires_drag_radial_275','Engine stand':'eng_thunder_v8_6_2l_na'}
+const icon=(id,size=64)=>`<img class="ico" alt="" src="art/${size}/${id}.png" onerror="this.style.visibility='hidden'">`
+const ITEMS=Object.fromEntries([...UNITS.flatMap(u=>u[1]),...FLOOR])
+const slotOf=p=>['single_turbo','multi_turbo'].includes(p.subcategory)?'turbo':p.subcategory
+// Fit check: try the part on the current car's build (replacing the part in the same slot) and compare against the build without it.
+function tryPart(p){const c=current();if(!c)return{st:'none'}
+ const b=build(),old=b.find(id=>{const q=sim.PARTS[id];return q&&slotOf(q)===slotOf(p)}),nb=b.filter(id=>id!==old).concat(p.id)
+ const t=new sim.Build(c.id,nb),bad=t.incompatible.find(v=>v[0]===p.name),idle=(t.unused||[]).find(v=>v[0]===p.name)
+ if(bad)return{st:'bad',why:bad[1]};if(idle)return{st:'idle',why:idle[1]}
+ const r0=sim.run(c.id,b),r1=sim.run(c.id,nb),dh=r1.peak_hp-r0.peak_hp,de=r1.et-r0.et
+ return{st:'ok',loss:dh<=-1||(Math.abs(dh)<1&&de>=0.01),gain:Math.abs(dh)>=1?(dh>0?'+':'')+dh+' hp':Math.abs(de)>=0.01?(de<0?'':'+')+de.toFixed(2)+' s':p.stats.durability_hp_limit?'holds '+p.stats.durability_hp_limit.toLocaleString('en-US')+' hp':'small change'}}
+const RANK={ok:0,none:0,idle:1,bad:2}
+
+const S={}
+S.device={title:'Phone home screen',spec:['Player taps the Cinder app icon','Only exists in this wireframe'],
+ html:()=>`<div class="screen center" style="background:#ddd"><button class="big" data-go="splash" style="width:12cqw;height:12cqw;border-radius:2.6cqw">Cinder</button><small>Tap the app icon</small></div>`}
+S.splash={title:'Splash',spec:['Studio logo, then game logo','About 1.5 s, skippable on tap','Plays the intro sound'],
+ html:()=>`<div class="screen center"><div class="box" style="width:30cqw;height:14cqw">Studio logo</div><small>Tap to skip</small></div>`,
+ enter:()=>{const t=setTimeout(()=>go('loading',true),1500);$('#phone').onclick=()=>{clearTimeout(t);$('#phone').onclick=null;go('loading',true)}}}
+S.loading={title:'Loading',spec:['Loads cars, parts, engines, save file','Rotating tips about tuning','Later: checks for updates and login'],
+ html:()=>`<div class="screen center"><div class="box" style="width:40cqw;height:12cqw">Game logo</div><div class="progress"><i id="pg"></i></div><small id="pgt">Loading cars…</small><div class="box" style="width:50cqw">Tip: tune AFR richer under boost</div></div>`,
+ enter:()=>{let p=0;const steps=['Loading cars…','Loading parts…','Loading engines…','Reading save…'];const t=setInterval(()=>{p+=5;const g=$('#pg');if(!g)return clearInterval(t);g.style.width=p+'%';$('#pgt').textContent=steps[Math.min(3,Math.floor(p/25))];if(p>=100){clearInterval(t);go('title',true)}},40)}}
+S.title={title:'Title',spec:['Tap anywhere to start','Settings and account buttons','Background: showroom art later'],
+ html:()=>`<div class="screen center"><div class="box" style="width:46cqw;height:16cqw">CINDER title art</div><button class="big" data-go="${save.name?'home':'firstrun'}">Tap to start</button><div class="row"><button data-go="settings">Settings</button><button data-go="profile">Account</button></div></div>`}
+S.firstrun={title:'First run: name and starter car',spec:['Only on the very first launch','Pick a driver name','Pick 1 of 3 cheap starter cars (goes to the garage)','Short tutorial prompt after'],
+ html:()=>{const starters=[...cars].sort((a,b)=>(a.shop_price||0)-(b.shop_price||0)).slice(0,3)
+  return `<div class="screen"><div class="bar"><h1>Welcome to Cinder</h1></div><div class="row" style="align-items:center"><label for="nm">Driver name</label><input type="text" id="nm" maxlength="16" value="${esc(save.name)}"></div><p style="margin:1cqw 0 .6cqw">Pick your starter car</p><div class="grid grow" style="grid-template-columns:repeat(3,minmax(0,1fr))">${starters.map(c=>`<button class="card" data-act="starter" data-id="${c.id}"><img alt="" src="${pictures[c.id]}"><b>${esc(carName(c))}</b><small>${c.factory_hp} hp</small></button>`).join('')}</div><small id="err" style="color:#b00"></small></div>`}}
+S.home={title:'Main menu',spec:['No car on this screen; cars live in the garage','Every menu button stacked on the right for one-thumb use','Order: Career, Online, Garage, Dealership, Parts store, Settings','Left side: logo, news or events (to decide)'],
+ html:()=>`<div class="screen"><div class="row grow">
+  <div class="col grow"><div class="row"><button data-go="profile">${esc(save.name||'Driver')}</button><div class="box">${money(save.cash)}</div></div><div class="box grow">Logo · news · events (to decide)</div></div>
+  <nav class="menu" aria-label="Main menu"><button data-go="career">Career</button><button data-go="online">Online</button><button data-go="garage">Garage</button><button data-go="dealer">Dealership</button><button data-go="parts">Parts store</button><button data-go="settings">Settings</button></nav></div></div>`}
+S.career={title:'Career',spec:['Event ladder, easy to hard','Each event: track, rules, payout','Picks an event, then Drive'],
+ html:()=>`<div class="screen">${topBar('Career')}<div class="list grow" style="margin-top:1cqw">${['Street · Tier 1','Street · Tier 2','Bracket · Tier 1','Heads-up · Tier 1','Boss race'].map((e,i)=>`<div class="card" style="flex-direction:row;align-items:center;gap:1cqw"><b style="flex:1">${e}</b><small>Track ${i%4+1} · payout ${money(1500*(i+1))}</small><button data-go="drivesetup">Race</button></div>`).join('')}</div></div>`}
+S.online={title:'Online',spec:['Later: matchmaking, lobbies, leaderboards','Needs an account'],
+ html:()=>`<div class="screen">${topBar('Online')}<div class="row grow" style="margin-top:1cqw"><div class="box grow">Quick match</div><div class="box grow">Lobbies</div><div class="box grow">Leaderboards</div></div></div>`}
+S.garage={title:'Garage',spec:['Owned cars live here, with the selected one shown big','Set the current car for driving and parts','Dyno & tune and Test drive from here','Later: sell, paint, stance'],
+ html:()=>{const c=current();return `<div class="screen">${topBar('Garage')}<div class="row grow" style="margin-top:1cqw"><div class="col grow"><div class="box grow" style="flex-direction:column">${c?`<img alt="" src="${pictures[c.id]}" style="max-height:15cqw;max-width:100%"><b style="color:#222">${esc(carName(c))}</b><small>${build().length} parts installed</small>`:'No car selected'}</div><div class="row"><button class="grow" data-go="dyno" ${c?'':'disabled'}>Dyno & tune</button><button class="grow" data-go="drivesetup" ${c?'':'disabled'}>Test drive</button><button class="grow" data-go="parts" ${c?'':'disabled'}>Upgrade</button></div></div>
+  <div class="grid" style="width:34cqw;grid-template-columns:repeat(2,minmax(0,1fr))">${save.garage.map(id=>`<button class="card" data-act="select" data-id="${id}" aria-pressed="${save.current===id}"><img alt="" src="${pictures[id]}"><small>${esc(carName(carById(id)))}</small></button>`).join('')||'<div class="box">No cars</div>'}</div></div></div>`}}
+S.dealer={title:'Dealership',spec:['Rotating cars for sale','Price tag and stats','Buy confirm popup'],
+ html:()=>`<div class="screen">${topBar('Dealership')}<div class="grid grow">${cars.slice(0,12).map(c=>`<div class="card"><img alt="" src="${pictures[c.id]}"><b>${esc(carName(c))}</b><small>${c.factory_hp} hp · ${money(c.shop_price||0)}</small><button data-act="buy" data-id="${c.id}" ${save.garage.includes(c.id)?'disabled':''}>${save.garage.includes(c.id)?'Owned':'Buy'}</button></div>`).join('')}</div></div>`}
+S.parts={title:'Parts store room',spec:['A room with one part on the shelf for each kind of part','Tap a part to see every part of that kind, then related kinds','Lists show what fits your current car first, then price','Engine stand opens engine swaps'],
+ html:()=>{const c=current(),cnt=types=>types?db.parts.filter(p=>types.includes(p.subcategory)).length:db.engines.length
+  const item=([n,types])=>`<button class="item ${cnt(types)?'':'none'}" data-act="shelf" data-id="${esc(n)}">${SHELF_ICON[n]?icon(SHELF_ICON[n],128):''}${esc(n)}<small>${cnt(types)} ${types?'parts':'engines'}</small></button>`
+  return `<div class="screen">${topBar('Parts store')}<small style="margin-top:.4cqw">${c?'Shopping for: '+esc(carName(c)):'No car selected in the garage; fit is not checked'}</small><div class="room"><div class="wall">${UNITS.map(([u,items])=>`<div class="unit"><small>${u}</small><div class="shelf">${items.map(item).join('')}</div></div>`).join('')}</div><div class="floor">${FLOOR.map(item).join('')}</div></div></div>`}}
+S.partlist={title:'Parts for one shelf item',spec:['Opens on the kind you tapped; tabs for related kinds','Fits first, then no effect, then won\'t fit, then cheapest','Each card: tier color, name, price, store description, gain on your car, why it doesn\'t fit'],
+ html:()=>{const types=ITEMS[shelfItem].filter(k=>db.parts.some(p=>p.subcategory===k)),t=shelfType||types[0],c=current()
+  const ps=db.parts.filter(p=>p.subcategory===t).map(p=>({p,...tryPart(p)})).sort((a,b)=>RANK[a.st]-RANK[b.st]||a.p.tier-b.p.tier||a.p.price-b.p.price),b=build()
+  return `<div class="screen">${topBar(esc(shelfItem))}<div class="tabs">${types.length>1?'':'<span></span>'}${types.length<2?'':types.map(k=>`<button data-act="ptype" data-id="${k}" aria-pressed="${k===t}">${esc(TYPE[k]||k)}</button>`).join('')}</div>
+  <div class="grid grow" style="grid-template-columns:repeat(3,minmax(0,1fr))">${ps.map(({p,st,why,gain,loss})=>{const inst=b.includes(p.id),own=save.owned.includes(p.id)
+   return `<div class="card pcard ${st==='bad'?'bad':''}">${icon(p.id)}<div><div style="display:flex;justify-content:space-between;gap:.6cqw;align-items:center"><span style="display:flex;gap:.5cqw;align-items:center"><i class="tier" style="background:${TIERC[p.tier]||'#ccc'}" title="Tier ${p.tier} · ${TIERN[p.tier]}">T${p.tier}</i><b>${esc(p.name)}</b></span><b>${money(p.price)}</b></div><small>${esc(p.description||'')}</small><div>${st==='ok'?`<span class="pill ${loss?'idle':'ok'}">Fits · ${esc(gain)}${loss?' (too big for this build)':''}</span>`:st==='idle'?'<span class="pill idle">No effect</span>':st==='bad'?'<span class="pill bad">Won\'t fit</span>':''}</div>${why?`<small>${esc(why)}</small>`:''}<button data-act="part" data-id="${p.id}" ${!c||st==='bad'||inst?'disabled':''}>${inst?'Installed':own?'Install':'Buy & install'}</button></div></div>`}).join('')||'<div class="box">None</div>'}</div></div>`}}
+S.swaps={title:'Engine stand: swaps and crates',spec:['31 engines, 12 transmissions and 3 mystery crates','Shows fit, cost and difficulty (later)','Later: dyno preview before buying'],
+ html:()=>{const row=(id,name,desc,price)=>`<div class="card" style="flex-direction:row;align-items:center;gap:1cqw">${icon(id)}<b style="width:9cqw">${esc(name)}</b><small style="flex:1">${esc(desc||'')}</small><b>${price?money(price):''}</b></div>`,h=t=>`<p style="margin:.6cqw 0 0;font-weight:600">${t}</p>`
+  return `<div class="screen">${topBar('Engine stand')}<div class="list grow">${h('Engines')}${db.engines.map(e=>row(e.id,e.item_name||e.game_name,e.description,e.price)).join('')}${h('Transmissions')}${swapExtras.trans.map(t=>row(t.id,t.name,t.description,t.price)).join('')}${h('Crates')}${swapExtras.crates.map(c=>row(c.id,c.name,c.description)).join('')}</div></div>`}}
+S.dyno={title:'Dyno',spec:['Power chart and run button','Tuning button opens the tuning bay','Reached from the garage'],
+ html:()=>{const c=current(),r=c?sim.run(c.id,build()):null;return `<div class="screen">${topBar('Dyno')}<div class="row grow" style="margin-top:1cqw"><div class="box grow">Dyno chart${r?`<br>${r.peak_hp} hp / ${r.peak_tq} lb-ft`:''}</div><div class="col" style="width:22cqw"><div class="box grow">Gauges</div><button class="big">Run dyno</button><button class="big" data-go="tuning">Tuning</button></div></div></div>`}}
+S.tuning={title:'Tuning bay',spec:['Left: chart, gauges, throttle','Middle: loads + live data, maps','Right: parameter sliders'],
+ html:()=>`<div class="screen">${topBar('Tuning')}<div class="row grow" style="margin-top:1cqw"><div class="col grow"><div class="box grow">Chart</div><div class="box grow">Gauges</div><div class="box">Throttle</div></div><div class="col grow"><div class="box">Fuel map · Spark map · Loads · Tunes</div><div class="box grow">Loads + live data</div></div><div class="box" style="width:24cqw">Parameter sliders</div></div></div>`}
+S.drivesetup={title:'Drive setup',spec:['Pick the track: 4 tracks with altitude and temperature','Prepped or unprepped surface','Then Drive'],
+ html:()=>`<div class="screen">${topBar('Drive')}<div class="row grow" style="margin-top:1cqw"><div class="col grow"><p style="margin:0">Track</p>${['Track 1 · sea level','Track 2 · hot','Track 3 · altitude','Track 4 · night'].map(t=>`<div class="box">${t}</div>`).join('')}</div><div class="col grow"><p style="margin:0">Surface</p><div class="box">Prepped</div><div class="box">Unprepped</div><button class="big" data-go="drive" style="margin-top:auto">Drive</button></div></div></div>`}
+S.drive={title:'Drive: staging and run',spec:['Burnout, stage, tree lights','Launch and shift buttons','Opponent lane'],
+ html:()=>`<div class="screen">${topBar('Drive')}<div class="row grow" style="margin-top:1cqw"><div class="col grow"><div class="box grow">Track view: your car vs opponent</div><div class="row"><button class="big grow">Launch</button><button class="big grow">Shift</button></div></div><div class="box" style="width:14cqw">Christmas tree</div></div><div class="row" style="margin-top:1cqw"><button data-go="results">Finish (wireframe)</button></div></div>`}
+S.results={title:'Results',spec:['ET, trap speed, reaction time','Win or loss, cash earned','Rematch, back to career or main menu'],
+ html:()=>`<div class="screen center"><div class="box" style="width:50cqw;height:16cqw">Results: ET · MPH · reaction time · cash</div><div class="row"><button data-go="drive">Rematch</button><button data-go="career">Career</button><button data-go="home">Main menu</button></div></div>`}
+S.settings={title:'Settings',spec:['Sound, music, units (mph/km/h)','Controls and vibration','Save and account'],
+ html:()=>`<div class="screen">${topBar('Settings')}<div class="col grow" style="margin-top:1cqw">${['Sound','Music','Units','Controls','Graphics quality'].map(n=>`<div class="box" style="justify-content:space-between">${n}<span>[ toggle ]</span></div>`).join('')}<button data-act="reset">Reset save (wireframe)</button></div></div>`}
+S.profile={title:'Profile',spec:['Driver name, level, stats','Best times per car','Later: online account'],
+ html:()=>`<div class="screen">${topBar('Profile')}<div class="row grow" style="margin-top:1cqw"><div class="box grow">${esc(save.name||'Driver')} · stats</div><div class="box grow">Best times</div></div></div>`}
+S.map={title:'Screen map',spec:['Every screen in the flow','Tap one to jump there'],
+ html:()=>`<div class="screen">${topBar('Screen map')}<div class="map grow">${Object.keys(S).filter(k=>k!=='map').map((k,i)=>`<button data-go="${k}">${i+1}. ${esc(S[k].title)}</button>`).join('')}</div></div>`}
+
+function topBar(t){return `<div class="bar"><button data-act="back">‹ Back</button><h1>${t}</h1><div class="box">${money(save.cash)}</div></div>`}
+let cur=null
+function go(k,replace){if(k==='partlist'&&!shelfItem)shelfItem='Turbo';if(!replace&&cur&&cur!==k)trail.push(cur);cur=k;render()}
+function render(){const s=S[cur];$('#phone').onclick=null
+ $('#phone').innerHTML=s.html()
+ $('#dock').innerHTML=`<div class="spec ${showSpec?'on':''}"><b>${esc(s.title)} · to spec</b><ul>${s.spec.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="tools"><button data-act="map">Screen map</button><button data-act="spec">${showSpec?'Hide':'Show'} notes</button><button data-act="restart">Restart app</button></div>`
+ s.enter&&s.enter()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-act]');if(!b||b.disabled)return;e.stopPropagation()
+ if(b.dataset.go)return go(b.dataset.go)
+ const a=b.dataset.act,id=b.dataset.id
+ if(a==='back')go(trail.pop()||'home',true)
+ else if(a==='map')go('map')
+ else if(a==='spec'){showSpec=!showSpec;render()}
+ else if(a==='restart'){trail=[];go('device',true)}
+ else if(a==='starter'){const n=$('#nm').value.trim();if(!n){$('#err').textContent='Enter a driver name first.';return}save.name=n;save.garage=[id];save.current=id;store();trail=[];go('home',true)}
+ else if(a==='select'){save.current=id;store();render()}
+ else if(a==='buy'){const c=carById(id);if(save.cash<(c.shop_price||0))return alert('Not enough cash');save.cash-=c.shop_price||0;save.garage.push(id);store();render()}
+ else if(a==='shelf'){shelfItem=id;shelfType=null;go(ITEMS[id]?'partlist':'swaps')}
+ else if(a==='ptype'){shelfType=id;render()}
+ else if(a==='part'){const p=sim.PARTS[id];if(!save.owned.includes(id)){if(save.cash<p.price)return alert('Not enough cash');save.cash-=p.price;save.owned.push(id)}
+  const b=build(),old=b.findIndex(x=>{const q=sim.PARTS[x];return q&&slotOf(q)===slotOf(p)});if(old>=0)b.splice(old,1);b.push(id);store();render()}
+ else if(a==='reset'){save=fresh();store();trail=[];go('device',true)}
+},true)
+document.addEventListener('input',e=>{if(e.target.id==='nm'&&$('#err'))$('#err').textContent=''})
+go('device',true)
+</script>
+</body>
+</html>

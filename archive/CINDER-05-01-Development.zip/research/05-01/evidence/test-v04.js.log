@@ -1,0 +1,8 @@
+PASS No positive pressure on lift, independent turbo energy, faster reapplication
+PASS Turbo size and RPM ramp change response
+PASS Same inputs converge across tick sizes, old state remains untouched
+PASS Boost by gear reaches different regulated pressures
+PASS Centrifugal speed squared, positive displacement low end, drive losses and gearing
+PASS Progressive time, bottle depletion, cutoff, re-arm, shared fuel budget
+PASS Every stock engine settles to the same full-load result as the dyno
+PASS 58 catalog kits on Camaro, no skipped installations, finite and consistent output

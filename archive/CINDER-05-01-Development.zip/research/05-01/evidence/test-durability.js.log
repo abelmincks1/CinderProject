@@ -1,0 +1,33 @@
+PASS fixtures exist (rotary, electric)
+PASS with no wear and no soak the layer reproduces the engine row exactly (cars, swaps, EV, rotary; dyno and road with factory temps)
+PASS durable parts only: components list and basis never include supporting mods
+PASS a loaded dyno session costs about 1 point per durable part, and nothing breaks on the dyno
+PASS dyno heat: no heat effect on power, repeat pulls identical, ambient and cooling parts do not matter
+PASS wear needs real load: an idle or parked session costs nothing, and a road drive costs nothing
+PASS losing a race costs less than winning; the loss modifier is the constant
+PASS constant overloading nudges decay up (capped), and one calm session resets it
+PASS a stock car never starts an overload streak, even when its parts are well worn
+PASS overheating adds a small wear bump to the session (heat mod), and only in road/race
+PASS heat soak is a small, capped efficiency modifier; the engine is not fed soak
+PASS a blower heats and rebounds to 21 F above ambient between pulls; its wear follows the unit condition
+PASS hot-day heat: stock radiator vs dual radiator on a 770 hp build, road mode
+PASS failure fails the engine: all output stops, state is kept, only a repair clears it; no failure on the dyno
+PASS a worn part that is overloaded fails sooner (hazard rises with wear)
+PASS no wear power debuff by default (rarity/collection branch owns it)
+PASS display: overall and every durable part show both a bar and points; failed parts show failed
+PASS shop: individual or all, cash-limited, worst first, price follows the installed part; supporting mods are never listed
+PASS refit: a changed durable part starts fresh, an unchanged one keeps its wear, a removed turbo drops its row
+PASS rotary and EV: own durable rows, finite output, wear and failure work
+PASS state is plain data: clone and JSON round trip give identical results
+PASS input errors are loud: bad mode, bad session kind, double begin, end without begin
+PASS summary reports sessions left per part from the last session
+PASS overload decay is gradual: +2% on the first overloaded race, +2% more each, capped at +20%; never on the dyno
+PASS factory turbos and blowers never wear; an aftermarket turbo or blower unit does
+PASS clutch is its own durable part: a worn clutch caps usable torque, a worn transmission does not
+PASS a transmission wears to failure like other parts and fails the car when it reaches 0
+PASS nitrous never wears: the kit has no condition row, the bottle is refilled for cash, the dyno has its own full bottle
+PASS repair is instant cash and costs 40% of the installed part base price at full wear (60% cheaper than buying it)
+PASS the dyno clutch cap is a switch: on by default, off keeps dyno power untouched by a worn clutch
+PASS clutch caps: worn torque loss at most 20%, clutch wear at most 1.25 points per session
+
+31 groups passed

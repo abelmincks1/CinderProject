@@ -1,0 +1,37 @@
+{
+  "stat_keys": {
+    "hp_pct": "% of engine hp",
+    "tq_pct": "% of engine torque",
+    "hp_add": "flat hp added",
+    "curve_bias": "low/mid/top rpm-band redistribution in % (low <40% redline, mid 40-75%, top >75%)",
+    "durability_hp_limit": "hp the part is rated for; build limit = min across installed engine parts",
+    "boost_psi_max": "max boost the unit can make",
+    "hp_ceiling": "hp the unit flows before choking",
+    "weight_lb": "vehicle weight delta (negative saves weight)",
+    "grip_mult": "traction multiplier",
+    "launch_pct": "launch/traction bonus %",
+    "cooling": "heat removed (0-14)",
+    "heat": "heat added (0-10)"
+  },
+  "rating_kinds": {
+    "gain": "hp added",
+    "strength": "hp it survives",
+    "torque": "lb-ft it holds",
+    "shot": "nitrous hp",
+    "cooling": "hp it can cool",
+    "fuel": "hp it can feed / fuel quality",
+    "boost": "boost control",
+    "traction": "grip or launch",
+    "weight": "lb saved",
+    "tune": "ECU access",
+    "feature": "utility"
+  },
+  "perk_keys": {
+    "shift_ms": "added to shift time (ms)",
+    "spool_pct": "turbo spool rpm %",
+    "rot_mass_lb": "rotating mass removed (lb)",
+    "knock_margin": "knock margin (deg)",
+    "fuel_cap_pct": "fuel capacity %",
+    "reliability_pct": "break risk reduced %"
+  }
+}

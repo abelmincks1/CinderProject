@@ -1,0 +1,17 @@
+ok   every stock car makes factory hp and torque (measured output where the rating is known to be low)  (worst 0.00% toyota_supra_turbo_a80_1993)
+ok   every swap engine makes factory hp  (worst 0.00% eng_kaze_i6_3_0l_tt)
+ok   no stock car overloads a part
+ok   no single part makes any curve NaN
+ok   no single part makes any curve negative
+cal ok   C6 Z06 headers and exhaust gain 3-10% (its factory intake is already as good)  (505 -> 537 hp)
+cal ok   NA cars: median bolt-on gain 4-12%  (median 6.4%, max 6.8%)
+     Camaro SS cams (tuned): Stage 1 21 hp @6000 | Stage 2 50 hp @6200 | Stage 3 81 hp @6500
+     Camaro SS blower chain: stock 455 | 14-71 Drag Blower 285 | Big-Bore Injectors 285 | Dual Race Fuel Pumps 439 | Dominator ECU 439 | Drag Intake Plenum 440 | Stepped Race Headers 450 | Titanium Race Exhaust 466 | Race Radiator 466 | Race Ice-Box Intercooler 822 | Billet Rods 822 | Billet Pro Mod Pistons 822 | Billet Race Block 822 | Billet Crankshaft 822
+ok   support parts never lower power on the blower chain
+cal MISS A90 Supra: Reflash at 23 psi gains 15-45% torque and 5-30% hp  (385 hp 420 lb-ft -> 420 hp 470 lb-ft, 23.0 psi)
+ok   stock ECU + manual controller: boost limited to stock + controller range  (22.0 psi)
+ok   billet internals lower bottom-end load on the blower build  (rod 129% -> 75%)
+ok   pulling timing reduces knock  (10.3 -> 4.3)
+ok   FD RX-7 takes a single turbo  (324 hp at 20.0 psi)
+ok   EV makes full torque from low rpm  (1050 lb-ft at 1000 rpm)
+PROBLEMS: 0 | calibration misses (step 3): 1

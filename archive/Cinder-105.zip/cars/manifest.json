@@ -1,0 +1,2145 @@
+{
+  "alfa_romeo_giulia_quadrifoglio_952_2017": {
+    "label": "2017 Alfa Romeo Giulia Quadrifoglio 952",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      95
+    ],
+    "front": [
+      264,
+      95
+    ],
+    "radius": 23
+  },
+  "audi_r8_v10_type_42_2010": {
+    "label": "2010 Audi R8 V10 Type 42",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      259,
+      95
+    ],
+    "radius": 23
+  },
+  "audi_rs3_8v_2017": {
+    "label": "2017 Audi RS3 8V",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      97
+    ],
+    "front": [
+      260,
+      97
+    ],
+    "radius": 21
+  },
+  "audi_rs6_avant_c7_2014": {
+    "label": "2014 Audi RS6 Avant C7",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      46,
+      96
+    ],
+    "front": [
+      261,
+      96
+    ],
+    "radius": 22
+  },
+  "audi_s4_b5_2000": {
+    "label": "2000 Audi S4 B5",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      59,
+      95
+    ],
+    "front": [
+      260,
+      95
+    ],
+    "radius": 23
+  },
+  "audi_tt_rs_8s_2018": {
+    "label": "2018 Audi TT RS 8S",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      95
+    ],
+    "front": [
+      252,
+      95
+    ],
+    "radius": 23
+  },
+  "bmw_2002tii_e10_1971": {
+    "label": "1971 BMW 2002tii E10",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      69,
+      100
+    ],
+    "front": [
+      257,
+      100
+    ],
+    "radius": 18
+  },
+  "bmw_335i_e92_2007": {
+    "label": "2007 BMW 335i E92",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      97
+    ],
+    "front": [
+      252,
+      97
+    ],
+    "radius": 21
+  },
+  "bmw_m3_e30_1987": {
+    "label": "1987 BMW M3 E30",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      99
+    ],
+    "front": [
+      258,
+      99
+    ],
+    "radius": 19
+  },
+  "bmw_m3_e36_1995": {
+    "label": "1995 BMW M3 E36",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      252,
+      96
+    ],
+    "radius": 22
+  },
+  "bmw_m3_e46_2001": {
+    "label": "2001 BMW M3 E46",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      254,
+      95
+    ],
+    "radius": 23
+  },
+  "bmw_m3_e92_2008": {
+    "label": "2008 BMW M3 E92",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      95
+    ],
+    "front": [
+      261,
+      95
+    ],
+    "radius": 23
+  },
+  "bmw_m3_f80_2015": {
+    "label": "2015 BMW M3 F80",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      97
+    ],
+    "front": [
+      256,
+      97
+    ],
+    "radius": 21
+  },
+  "bmw_m3_competition_g80_2021": {
+    "label": "2021 BMW M3 Competition G80",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      50,
+      96
+    ],
+    "front": [
+      263,
+      96
+    ],
+    "radius": 22
+  },
+  "bmw_m5_e39_1999": {
+    "label": "1999 BMW M5 E39",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      54,
+      95
+    ],
+    "front": [
+      266,
+      95
+    ],
+    "radius": 23
+  },
+  "ferrari_458_italia_f142_2010": {
+    "label": "2010 Ferrari 458 Italia F142",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      96
+    ],
+    "front": [
+      268,
+      96
+    ],
+    "radius": 22
+  },
+  "ferrari_f40_f40_1987": {
+    "label": "1987 Ferrari F40 F40",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      98
+    ],
+    "front": [
+      262,
+      98
+    ],
+    "radius": 20
+  },
+  "fiat_500_abarth_312_2012": {
+    "label": "2012 Fiat 500 Abarth 312",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      96
+    ],
+    "front": [
+      244,
+      96
+    ],
+    "radius": 22
+  },
+  "ford_focus_rs_mk2_2010": {
+    "label": "2010 Ford Focus RS Mk2",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      97
+    ],
+    "front": [
+      241,
+      97
+    ],
+    "radius": 21
+  },
+  "lamborghini_gallardo_lp560_4_l140_2009": {
+    "label": "2009 Lamborghini Gallardo LP560-4 L140",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      95
+    ],
+    "front": [
+      267,
+      95
+    ],
+    "radius": 23
+  },
+  "lamborghini_huracan_lp610_4_lp610_2015": {
+    "label": "2015 Lamborghini Huracan LP610-4 LP610",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      266,
+      96
+    ],
+    "radius": 22
+  },
+  "lotus_exige_s_series_3_2012": {
+    "label": "2012 Lotus Exige S Series 3",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      54,
+      97
+    ],
+    "front": [
+      270,
+      97
+    ],
+    "radius": 21
+  },
+  "mclaren_720s_p14_2018": {
+    "label": "2018 McLaren 720S P14",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      97
+    ],
+    "front": [
+      262,
+      97
+    ],
+    "radius": 21
+  },
+  "mercedes_amg_a45_w176_2016": {
+    "label": "2016 Mercedes-AMG A45 W176",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      74,
+      96
+    ],
+    "front": [
+      235,
+      96
+    ],
+    "radius": 22
+  },
+  "mercedes_amg_c63_w204_2008": {
+    "label": "2008 Mercedes-AMG C63 W204",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      96
+    ],
+    "front": [
+      270,
+      96
+    ],
+    "radius": 22
+  },
+  "mercedes_amg_gt_s_c190_2016": {
+    "label": "2016 Mercedes-AMG GT S C190",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      253,
+      96
+    ],
+    "radius": 22
+  },
+  "mercedes_benz_190e_2_5_16_evo_ii_w201_1990": {
+    "label": "1990 Mercedes-Benz 190E 2.5-16 Evo II W201",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      51,
+      99
+    ],
+    "front": [
+      265,
+      99
+    ],
+    "radius": 19
+  },
+  "mini_cooper_s_r53_2002": {
+    "label": "2002 Mini Cooper S R53",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      72,
+      95
+    ],
+    "front": [
+      238,
+      95
+    ],
+    "radius": 23
+  },
+  "peugeot_205_gti_1_9_205_1988": {
+    "label": "1988 Peugeot 205 GTI 1.9 205",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      98
+    ],
+    "front": [
+      246,
+      98
+    ],
+    "radius": 20
+  },
+  "porsche_718_cayman_gt4_982_2020": {
+    "label": "2020 Porsche 718 Cayman GT4 982",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      60,
+      96
+    ],
+    "front": [
+      262,
+      96
+    ],
+    "radius": 22
+  },
+  "porsche_911_carrera_rs_2_7_classic_1973": {
+    "label": "1973 Porsche 911 Carrera RS 2.7 Classic",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      100
+    ],
+    "front": [
+      260,
+      100
+    ],
+    "radius": 18
+  },
+  "porsche_911_gt3_997_2_2010": {
+    "label": "2010 Porsche 911 GT3 997.2",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      97
+    ],
+    "front": [
+      262,
+      97
+    ],
+    "radius": 21
+  },
+  "porsche_911_gt3_992_2022": {
+    "label": "2022 Porsche 911 GT3 992",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      96
+    ],
+    "front": [
+      255,
+      96
+    ],
+    "radius": 22
+  },
+  "porsche_911_turbo_993_1996": {
+    "label": "1996 Porsche 911 Turbo 993",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      68,
+      96
+    ],
+    "front": [
+      258,
+      96
+    ],
+    "radius": 22
+  },
+  "porsche_911_turbo_s_992_2021": {
+    "label": "2021 Porsche 911 Turbo S 992",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      96
+    ],
+    "front": [
+      260,
+      96
+    ],
+    "radius": 22
+  },
+  "porsche_944_turbo_951_1986": {
+    "label": "1986 Porsche 944 Turbo 951",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      98
+    ],
+    "front": [
+      260,
+      98
+    ],
+    "radius": 20
+  },
+  "renault_megane_rs_275_trophy_mk3_2014": {
+    "label": "2014 Renault Megane RS 275 Trophy Mk3",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      242,
+      95
+    ],
+    "radius": 23
+  },
+  "volkswagen_golf_gti_mk1_1983": {
+    "label": "1983 Volkswagen Golf GTI Mk1",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      68,
+      100
+    ],
+    "front": [
+      240,
+      100
+    ],
+    "radius": 18
+  },
+  "volkswagen_golf_gti_mk7_5_2018": {
+    "label": "2018 Volkswagen Golf GTI Mk7.5",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      70,
+      95
+    ],
+    "front": [
+      247,
+      95
+    ],
+    "radius": 23
+  },
+  "volkswagen_golf_r_mk7_2015": {
+    "label": "2015 Volkswagen Golf R Mk7",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      97
+    ],
+    "front": [
+      237,
+      97
+    ],
+    "radius": 21
+  },
+  "volkswagen_golf_r_mk8_2022": {
+    "label": "2022 Volkswagen Golf R Mk8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      69,
+      96
+    ],
+    "front": [
+      240,
+      96
+    ],
+    "radius": 22
+  },
+  "honda_civic_si_hatch_eg_1992": {
+    "label": "1992 Honda Civic Si Hatch EG",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      69,
+      97
+    ],
+    "front": [
+      236,
+      97
+    ],
+    "radius": 21
+  },
+  "honda_civic_type_r_ek9_1997": {
+    "label": "1997 Honda Civic Type R EK9",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      97
+    ],
+    "front": [
+      237,
+      97
+    ],
+    "radius": 21
+  },
+  "honda_civic_type_r_fk8_2017": {
+    "label": "2017 Honda Civic Type R FK8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      241,
+      95
+    ],
+    "radius": 23
+  },
+  "honda_civic_type_r_fl5_2023": {
+    "label": "2023 Honda Civic Type R FL5",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      71,
+      95
+    ],
+    "front": [
+      239,
+      95
+    ],
+    "radius": 23
+  },
+  "honda_integra_type_r_dc2_1997": {
+    "label": "1997 Honda Integra Type R DC2",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      95
+    ],
+    "front": [
+      256,
+      95
+    ],
+    "radius": 23
+  },
+  "honda_nsx_na1_1991": {
+    "label": "1991 Honda NSX NA1",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      100
+    ],
+    "front": [
+      266,
+      100
+    ],
+    "radius": 18
+  },
+  "honda_s2000_ap1_2000": {
+    "label": "2000 Honda S2000 AP1",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      78,
+      97
+    ],
+    "front": [
+      237,
+      97
+    ],
+    "radius": 21
+  },
+  "lexus_rc_f_usc10_2015": {
+    "label": "2015 Lexus RC F USC10",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      255,
+      95
+    ],
+    "radius": 23
+  },
+  "mazda_mx_5_miata_na_1990": {
+    "label": "1990 Mazda MX-5 Miata NA",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      79,
+      100
+    ],
+    "front": [
+      238,
+      100
+    ],
+    "radius": 18
+  },
+  "mazda_mx_5_miata_nd_2016": {
+    "label": "2016 Mazda MX-5 Miata ND",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      79,
+      95
+    ],
+    "front": [
+      245,
+      95
+    ],
+    "radius": 23
+  },
+  "mazda_mazdaspeed3_bl_2010": {
+    "label": "2010 Mazda Mazdaspeed3 BL",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      72,
+      97
+    ],
+    "front": [
+      238,
+      97
+    ],
+    "radius": 21
+  },
+  "mazda_rx_7_fd3s_1993": {
+    "label": "1993 Mazda RX-7 FD3S",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      97
+    ],
+    "front": [
+      253,
+      97
+    ],
+    "radius": 21
+  },
+  "mazda_rx_7_turbo_ii_fc3s_1986": {
+    "label": "1986 Mazda RX-7 Turbo II FC3S",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      60,
+      100
+    ],
+    "front": [
+      258,
+      100
+    ],
+    "radius": 18
+  },
+  "mazda_rx_8_se3p_2004": {
+    "label": "2004 Mazda RX-8 SE3P",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      96
+    ],
+    "front": [
+      250,
+      96
+    ],
+    "radius": 22
+  },
+  "mitsubishi_3000gt_vr_4_z16a_1991": {
+    "label": "1991 Mitsubishi 3000GT VR-4 Z16A",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      99
+    ],
+    "front": [
+      263,
+      99
+    ],
+    "radius": 19
+  },
+  "mitsubishi_eclipse_gsx_2g_1995": {
+    "label": "1995 Mitsubishi Eclipse GSX 2G",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      97
+    ],
+    "front": [
+      257,
+      97
+    ],
+    "radius": 21
+  },
+  "mitsubishi_lancer_evolution_ix_mr_ct9a_2006": {
+    "label": "2006 Mitsubishi Lancer Evolution IX MR CT9A",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      59,
+      97
+    ],
+    "front": [
+      263,
+      97
+    ],
+    "radius": 21
+  },
+  "mitsubishi_lancer_evolution_x_gsr_cz4a_2008": {
+    "label": "2008 Mitsubishi Lancer Evolution X GSR CZ4A",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      52,
+      96
+    ],
+    "front": [
+      267,
+      96
+    ],
+    "radius": 22
+  },
+  "nissan_240sx_silvia_s13_1989": {
+    "label": "1989 Nissan 240SX / Silvia S13",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      98
+    ],
+    "front": [
+      261,
+      98
+    ],
+    "radius": 20
+  },
+  "nissan_350z_z33_2003": {
+    "label": "2003 Nissan 350Z Z33",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      97
+    ],
+    "front": [
+      250,
+      97
+    ],
+    "radius": 21
+  },
+  "nissan_370z_z34_2009": {
+    "label": "2009 Nissan 370Z Z34",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      96
+    ],
+    "front": [
+      252,
+      96
+    ],
+    "radius": 22
+  },
+  "nissan_fairlady_z_240z_s30_1970": {
+    "label": "1970 Nissan Fairlady Z 240Z S30",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      100
+    ],
+    "front": [
+      252,
+      100
+    ],
+    "radius": 18
+  },
+  "nissan_gt_r_r35_2009": {
+    "label": "2009 Nissan GT-R R35",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      97
+    ],
+    "front": [
+      258,
+      97
+    ],
+    "radius": 21
+  },
+  "nissan_silvia_spec_r_s15_1999": {
+    "label": "1999 Nissan Silvia Spec-R S15",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      96
+    ],
+    "front": [
+      258,
+      96
+    ],
+    "radius": 22
+  },
+  "nissan_skyline_2000gt_r_kpgc10_1970": {
+    "label": "1970 Nissan Skyline 2000GT-R KPGC10",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      98
+    ],
+    "front": [
+      256,
+      98
+    ],
+    "radius": 20
+  },
+  "nissan_skyline_gt_r_r32_1989": {
+    "label": "1989 Nissan Skyline GT-R R32",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      98
+    ],
+    "front": [
+      252,
+      98
+    ],
+    "radius": 20
+  },
+  "nissan_skyline_gt_r_r33_1995": {
+    "label": "1995 Nissan Skyline GT-R R33",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      263,
+      96
+    ],
+    "radius": 22
+  },
+  "nissan_skyline_gt_r_r34_1999": {
+    "label": "1999 Nissan Skyline GT-R R34",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      95
+    ],
+    "front": [
+      255,
+      95
+    ],
+    "radius": 23
+  },
+  "nissan_skyline_gt_t_r34_1998": {
+    "label": "1998 Nissan Skyline GT-T R34",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      253,
+      96
+    ],
+    "radius": 22
+  },
+  "nissan_z_rz34_2023": {
+    "label": "2023 Nissan Z RZ34",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      60,
+      96
+    ],
+    "front": [
+      257,
+      96
+    ],
+    "radius": 22
+  },
+  "subaru_brz_zd8_2022": {
+    "label": "2022 Subaru BRZ ZD8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      258,
+      95
+    ],
+    "radius": 23
+  },
+  "subaru_impreza_22b_sti_gc8_1998": {
+    "label": "1998 Subaru Impreza 22B STI GC8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      97
+    ],
+    "front": [
+      253,
+      97
+    ],
+    "radius": 21
+  },
+  "subaru_wrx_sti_gd_2004": {
+    "label": "2004 Subaru WRX STI GD",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      55,
+      96
+    ],
+    "front": [
+      262,
+      96
+    ],
+    "radius": 22
+  },
+  "subaru_wrx_sti_va_2015": {
+    "label": "2015 Subaru WRX STI VA",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      97
+    ],
+    "front": [
+      258,
+      97
+    ],
+    "radius": 21
+  },
+  "toyota_altezza_rs200_is300_sxe10_1998": {
+    "label": "1998 Toyota Altezza RS200 / IS300 SXE10",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      97
+    ],
+    "front": [
+      264,
+      97
+    ],
+    "radius": 21
+  },
+  "toyota_celica_gt_four_st205_1994": {
+    "label": "1994 Toyota Celica GT-Four ST205",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      57,
+      97
+    ],
+    "front": [
+      255,
+      97
+    ],
+    "radius": 21
+  },
+  "toyota_chaser_tourer_v_jzx100_1996": {
+    "label": "1996 Toyota Chaser Tourer V JZX100",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      57,
+      95
+    ],
+    "front": [
+      259,
+      95
+    ],
+    "radius": 23
+  },
+  "toyota_gr_supra_3_0_a90_2020": {
+    "label": "2020 Toyota GR Supra 3.0 A90",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      68,
+      96
+    ],
+    "front": [
+      252,
+      96
+    ],
+    "radius": 22
+  },
+  "toyota_gr_yaris_gxpa16_2020": {
+    "label": "2020 Toyota GR Yaris GXPA16",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      64,
+      97
+    ],
+    "front": [
+      240,
+      97
+    ],
+    "radius": 21
+  },
+  "toyota_gr86_zn8_2022": {
+    "label": "2022 Toyota GR86 ZN8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      97
+    ],
+    "front": [
+      256,
+      97
+    ],
+    "radius": 21
+  },
+  "toyota_mr2_turbo_sw20_1991": {
+    "label": "1991 Toyota MR2 Turbo SW20",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      98
+    ],
+    "front": [
+      267,
+      98
+    ],
+    "radius": 20
+  },
+  "toyota_sprinter_trueno_corolla_levin_ae86_1983": {
+    "label": "1983 Toyota Sprinter Trueno / Corolla Levin AE86",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      60,
+      99
+    ],
+    "front": [
+      251,
+      99
+    ],
+    "radius": 19
+  },
+  "toyota_supra_turbo_a80_1993": {
+    "label": "1993 Toyota Supra Turbo A80",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      95
+    ],
+    "front": [
+      258,
+      95
+    ],
+    "radius": 23
+  },
+  "buick_grand_national_gnx_g_body_1987": {
+    "label": "1987 Buick Grand National GNX G-body",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      100
+    ],
+    "front": [
+      263,
+      100
+    ],
+    "radius": 18
+  },
+  "cadillac_cts_v_3rd_gen_2016": {
+    "label": "2016 Cadillac CTS-V 3rd gen",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      53,
+      95
+    ],
+    "front": [
+      265,
+      95
+    ],
+    "radius": 23
+  },
+  "chevrolet_camaro_ss_6th_gen_2016": {
+    "label": "2016 Chevrolet Camaro SS 6th gen",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      96
+    ],
+    "front": [
+      265,
+      96
+    ],
+    "radius": 22
+  },
+  "chevrolet_camaro_z_28_1st_gen_1969": {
+    "label": "1969 Chevrolet Camaro Z/28 1st gen",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      100
+    ],
+    "front": [
+      259,
+      100
+    ],
+    "radius": 18
+  },
+  "chevrolet_camaro_zl1_6th_gen_2017": {
+    "label": "2017 Chevrolet Camaro ZL1 6th gen",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      69,
+      96
+    ],
+    "front": [
+      262,
+      96
+    ],
+    "radius": 22
+  },
+  "chevrolet_chevelle_ss_454_ls6_1970": {
+    "label": "1970 Chevrolet Chevelle SS 454 LS6",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      100
+    ],
+    "front": [
+      263,
+      100
+    ],
+    "radius": 18
+  },
+  "chevrolet_corvette_stingray_c8_2020": {
+    "label": "2020 Chevrolet Corvette Stingray C8",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      69,
+      95
+    ],
+    "front": [
+      263,
+      95
+    ],
+    "radius": 23
+  },
+  "chevrolet_corvette_z06_c5_2001": {
+    "label": "2001 Chevrolet Corvette Z06 C5",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      61,
+      96
+    ],
+    "front": [
+      263,
+      96
+    ],
+    "radius": 22
+  },
+  "chevrolet_corvette_z06_c6_2006": {
+    "label": "2006 Chevrolet Corvette Z06 C6",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      97
+    ],
+    "front": [
+      259,
+      97
+    ],
+    "radius": 21
+  },
+  "chevrolet_corvette_z06_c7_2015": {
+    "label": "2015 Chevrolet Corvette Z06 C7",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      58,
+      95
+    ],
+    "front": [
+      263,
+      95
+    ],
+    "radius": 23
+  },
+  "dodge_challenger_srt_hellcat_lc_2015": {
+    "label": "2015 Dodge Challenger SRT Hellcat LC",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      96
+    ],
+    "front": [
+      257,
+      96
+    ],
+    "radius": 22
+  },
+  "dodge_charger_r_t_440_b_body_1969": {
+    "label": "1969 Dodge Charger R/T 440 B-body",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      67,
+      99
+    ],
+    "front": [
+      264,
+      99
+    ],
+    "radius": 19
+  },
+  "dodge_viper_srt_vx_i_2013": {
+    "label": "2013 Dodge Viper SRT VX I",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      65,
+      95
+    ],
+    "front": [
+      259,
+      95
+    ],
+    "radius": 23
+  },
+  "ford_focus_rs_mk3_2016": {
+    "label": "2016 Ford Focus RS Mk3",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      96
+    ],
+    "front": [
+      243,
+      96
+    ],
+    "radius": 22
+  },
+  "ford_gt_gen1_2005": {
+    "label": "2005 Ford GT Gen1",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      55,
+      95
+    ],
+    "front": [
+      272,
+      95
+    ],
+    "radius": 23
+  },
+  "ford_mustang_5_0_lx_fox_body_1987": {
+    "label": "1987 Ford Mustang 5.0 LX Fox Body",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      60,
+      100
+    ],
+    "front": [
+      263,
+      100
+    ],
+    "radius": 18
+  },
+  "ford_mustang_boss_302_1969_1969": {
+    "label": "1969 Ford Mustang Boss 302 1969",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      59,
+      99
+    ],
+    "front": [
+      266,
+      99
+    ],
+    "radius": 19
+  },
+  "ford_mustang_gt_s550_2018": {
+    "label": "2018 Ford Mustang GT S550",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      63,
+      96
+    ],
+    "front": [
+      256,
+      96
+    ],
+    "radius": 22
+  },
+  "ford_mustang_shelby_gt350_s550_2016": {
+    "label": "2016 Ford Mustang Shelby GT350 S550",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      62,
+      95
+    ],
+    "front": [
+      264,
+      95
+    ],
+    "radius": 23
+  },
+  "ford_mustang_shelby_gt500_s550_2020": {
+    "label": "2020 Ford Mustang Shelby GT500 S550",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "wing",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      66,
+      97
+    ],
+    "front": [
+      268,
+      97
+    ],
+    "radius": 21
+  },
+  "tesla_model_s_plaid_gen1_2021": {
+    "label": "2021 Tesla Model S Plaid Gen1",
+    "layers": [
+      "shell",
+      "glass",
+      "trim",
+      "lamps",
+      "rear",
+      "front"
+    ],
+    "rear": [
+      56,
+      95
+    ],
+    "front": [
+      258,
+      95
+    ],
+    "radius": 23
+  }
+}

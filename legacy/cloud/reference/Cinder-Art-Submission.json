@@ -1,0 +1,107 @@
+[
+  {
+    "id": "supercharger_14_71_style_drag_blower",
+    "name": "14-71 Drag Blower",
+    "brand": "Big Iron Blower Co.",
+    "category": "Supercharger",
+    "photo_url": "https://static.racingjunk.com/ui/7/07/40746077-887-XR1-Billet-Top-FuelAlcohol-1471-Race.jpg"
+  },
+  {
+    "id": "supercharger_ts_4_5_screw",
+    "name": "4.5L Race Twin-Screw",
+    "brand": "Wipple",
+    "category": "Supercharger",
+    "photo_url": "https://wegnerautomotive.com/assets/Product-Featured-Images/Supercharger2-v5.png"
+  },
+  {
+    "id": "supercharger_billet_14_71_pro_mod_blower",
+    "name": "Billet 14-71 Pro Mod Blower",
+    "brand": "Big Iron Blower Co.",
+    "category": "Supercharger",
+    "photo_url": "use regular 1741 but make it chrome."
+  },
+  {
+    "id": "supercharger_cf_4_drag_head_unit",
+    "name": "F-1X Centrifugal",
+    "brand": "ProCharge",
+    "category": "Supercharger",
+    "photo_url": "https://cdn.ecommercedns.uk/files/7/258187/1/37569571/p1sc.jpg"
+  },
+  {
+    "id": "supercharger_rb_2_9_big_roots",
+    "name": "2.9L Low-Profile Roots Blower",
+    "brand": "Roundhouse Blowers",
+    "category": "Supercharger",
+    "photo_url": "https://weaponxmotorsports.com/cdn/shop/products/whipple-supercharger-tuner-kit-intercooled-9psi-2011-14-ford-f150-5-0l-wk-2310tb-3__89095.1556187249_1024x1024.gif?v=1593841463"
+  },
+  {
+    "id": "supercharger_rb_2_65_roots",
+    "name": "TVS 2650 Roots",
+    "brand": "Magnusyn",
+    "category": "Supercharger",
+    "photo_url": "https://cdn11.bigcommerce.com/s-pvt39/product_images/uploaded_images/tvs2650-lsa-1000x1000.jpeg"
+  },
+  {
+    "id": "supercharger_rb_1_9_roots",
+    "name": "1.9L Factory-Style Roots Blower",
+    "brand": "Roundhouse Blowers",
+    "category": "Supercharger",
+    "photo_url": "https://www.gmperformancemotor.com/mm5/graphics/00000001/19244095.jpg"
+  },
+  {
+    "id": "turbo_kt_55_pro_mod_lite",
+    "name": "7675 Billet Turbo",
+    "brand": "Precizion",
+    "category": "Turbo",
+    "photo_url": "https://d2pwvhrpdvlye.cloudfront.net/media/catalog/product/cache/4c54125f062bf26160bb6e241a5e0899/p/r/precision-next-gen-7675-ball-bearing-turbo.jpg"
+  },
+  {
+    "id": "eng_kaze_i6_3_0l_tt",
+    "name": "2JZ",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://encrypted-tbn2.gstatic.com/images?q=tbn:ANd9GcSJSuWL2EefjTVGYIg9IUW2__l26Su1BI0zcrVfUbtClVnkVwI8"
+  },
+  {
+    "id": "eng_thunder_v8_6_2l_sc_mk2",
+    "name": "HEMI",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://s3.amazonaws.com/rp-part-images/assets/3f590fd19e5d17d63dbb50f7ea6128c1.webp"
+  },
+  {
+    "id": "eng_thunder_v8_6_2l_sc",
+    "name": "LT4",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://poweredsolutions.gm.com/content/dam/gmpoweredsolutions/na/us/en/shared-assets/engines/01-images/gmps-shared-engine-lt4-v2.png?imwidth=1200"
+  },
+  {
+    "id": "eng_thunder_v8_5_0l_na",
+    "name": "Coyote",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://www.motorbiscuit.com/wp-content/uploads/2022/05/Ford-5.0-liter-Coyote-V8-Ford-3.webp"
+  },
+  {
+    "id": "eng_thunder_v8_6_2l_na",
+    "name": "LS",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://hips.hearstapps.com/mtg-prod/65dd144b11cda90008761a1a/012-ls3-430hp-rec-port-gm-crate-pace-performance-7546.jpg"
+  },
+  {
+    "id": "eng_kaze_i4_2_4l_na",
+    "name": "K24",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSncXiZPndbxOE6pJ-5DEg1JnIwtmIuiXtFH_S5yt74a19EP2ueANobwmA&s=10"
+  },
+  {
+    "id": "eng_sbc",
+    "name": "SBC",
+    "brand": "",
+    "category": "Engines",
+    "photo_url": "https://media.hagerty.com/media/wp-content/uploads/uscamediasite/images/story-images/2020/03/24/little-engine_1970-350cid-v8-lt1-v8-220200323163818"
+  }
+]

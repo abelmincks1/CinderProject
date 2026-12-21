@@ -1,0 +1,123 @@
+GIMP Palette
+Name: Cinder Store
+Columns: 7
+#
+ 20  26  42	Gunmetal 1
+ 48  59  78	Gunmetal 2
+ 88 105 121	Gunmetal 3
+140 150 160	Gunmetal 4
+181 194 203	Gunmetal 5
+214 224 224	Gunmetal 6
+255 255 245	Gunmetal 7
+  9  32  41	Green 1
+ 16  80  55	Green 2
+ 38 128  71	Green 3
+ 76 184  90	Green 4
+129 220 109	Green 5
+184 247 135	Green 6
+233 255 204	Green 7
+ 16  24  56	Blue 1
+ 19  56 119	Blue 2
+ 32  86 173	Blue 3
+ 60 130 220	Blue 4
+ 81 177 255	Blue 5
+148 222 255	Blue 6
+235 255 255	Blue 7
+ 37  19  57	Purple 1
+ 79  35 111	Purple 2
+113  54 168	Purple 3
+154  91 216	Purple 4
+180 123 255	Purple 5
+225 172 255	Purple 6
+253 235 255	Purple 7
+ 44  24  34	Gold 1
+101  50  24	Gold 2
+169  98  32	Gold 3
+232 169  58	Gold 4
+255 202  85	Gold 5
+255 230 145	Gold 6
+255 255 216	Gold 7
+  8  10  20	steel 1
+ 16  19  32	steel 2
+ 27  32  49	steel 3
+ 39  47  66	steel 4
+ 55  65  85	steel 5
+ 73  85 108	steel 6
+ 95 109 131	steel 7
+121 136 158	steel 8
+144 158 178	steel 9
+169 183 201	steel 10
+194 205 219	steel 11
+221 229 234	steel 12
+242 245 243	steel 13
+255 255 246	steel 14
+  7   9  21	rubber 1
+ 17  18  33	rubber 2
+ 27  29  44	rubber 3
+ 41  43  61	rubber 4
+ 56  57  77	rubber 5
+ 76  77 101	rubber 6
+ 98 100 126	rubber 7
+124 128 155	rubber 8
+154 158 184	rubber 9
+188 191 209	rubber 10
+215 222 236	rubber 11
+242 243 255	rubber 12
+255 255 255	rubber 13
+ 11  10  22	warm 1
+ 33  25  40	warm 2
+ 54  38  52	warm 3
+ 77  57  64	warm 4
+105  82  76	warm 5
+136 112 103	warm 6
+166 143 128	warm 7
+191 171 151	warm 8
+214 191 159	warm 9
+235 212 179	warm 10
+246 228 202	warm 11
+255 244 223	warm 12
+255 255 241	warm 13
+ 38  15  34	red 1
+ 99  17  39	red 2
+168  37  49	red 3
+237  52  57	red 4
+255  98  69	red 5
+255 153 113	red 6
+255 248 213	red 7
+ 51  20  33	amber 1
+124  41  32	amber 2
+186  75  23	amber 3
+244 119  34	amber 4
+255 165  56	amber 5
+255 214 128	amber 6
+255 255 225	amber 7
+  7  26  54	cyan 1
+  0  67 104	cyan 2
+  0 119 172	cyan 3
+  0 184 219	cyan 4
+ 59 225 250	cyan 5
+163 245 255	cyan 6
+242 255 255	cyan 7
+ 10  18  49	cobalt 1
+ 16  35 114	cobalt 2
+ 17  64 188	cobalt 3
+ 16 107 242	cobalt 4
+ 71 172 255	cobalt 5
+142 228 255	cobalt 6
+237 255 255	cobalt 7
+ 42  14  47	pink 1
+100  27  99	pink 2
+153  54 130	pink 3
+222  80 155	pink 4
+255 127 184	pink 5
+247 177 202	pink 6
+255 255 246	pink 7
+ 37  18  26	wood 1
+ 60  29  28	wood 2
+ 86  45  30	wood 3
+122  64  37	wood 4
+153  81  41	wood 5
+183 112  54	wood 6
+212 145  82	wood 7
+240 186 118	wood 8
+255 230 173	wood 9

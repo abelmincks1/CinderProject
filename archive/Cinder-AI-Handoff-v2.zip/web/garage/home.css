@@ -1,0 +1,36 @@
+#home{position:absolute;inset:0;z-index:1;background:#0b1017;overflow:hidden;transition:opacity .32s ease,transform .48s cubic-bezier(.45,0,.15,1);isolation:isolate}
+#home[inert]{pointer-events:none}
+#screen.inGarage #home{opacity:0;transform:scale(1.85)}
+#world,#stage{transition:opacity .3s ease,transform .4s ease}
+#screen:not(.inGarage) :is(#stage,#world){opacity:0;transform:scale(.94);pointer-events:none}
+#wall{position:absolute;inset:0 0 15.9%;overflow:hidden;background:#101823}
+#ambient{width:100%;height:122.2%;top:-14.8%;position:absolute;background:center/100% 100% url(Cinder-Four-Bay.png);pointer-events:none}
+#wall:after{content:"";position:absolute;inset:0;background:linear-gradient(#05081299,transparent 28%,transparent 83%,#070c1829);pointer-events:none}
+#home button{padding:0;min-height:0;color:#f4f7fc;outline-offset:-3px;display:flex;align-items:center;justify-content:center;font-family:inherit}
+#home button:focus-visible{outline:2px solid #ffbc80}
+#bays{position:absolute;inset:0;z-index:1}
+#bays .bay{position:absolute;transform:translate(-50%,-100%);border:0;border-radius:0;background:none;display:block;outline-offset:1px}
+.bay img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;position:relative;pointer-events:none;filter:drop-shadow(0 .2cqw .15cqw #0007)}
+.bay:before{content:'';position:absolute;bottom:-5%;left:0;width:100%;height:13%;background:radial-gradient(ellipse,#020408 18%,#03050ae0 54%,transparent 72%)}
+.bay[aria-pressed=true]:before{background:radial-gradient(ellipse,#ffb85a,#ff6a0c99 47%,transparent 71%);height:20%;bottom:-9%}
+.bay[aria-pressed=true]:after{content:'';position:absolute;top:-15%;left:calc(50% - 1cqw);width:2cqw;height:1.25cqw;clip-path:polygon(0 0,100% 0,50% 100%);background:#ff782f;filter:drop-shadow(0 2px 0 #151519)}
+.bay:hover img{filter:brightness(1.12)}
+#driver,#funds{display:flex;align-items:center;height:5.25cqw;background:#0b1019f5;position:absolute;top:0;z-index:2;gap:1cqw}
+#driver{left:0;clip-path:polygon(0 0,100% 0,91% 100%,0 100%);padding:0 3.5cqw 0 2.6cqw;font-size:1.97cqw;letter-spacing:.045em}
+#driver strong{border:1px solid #ff7a3d;color:#ff874a;border-radius:.5cqw;width:3.25cqw;line-height:3.1cqw;text-align:center;font-size:1.85cqw}
+#funds{right:0;clip-path:polygon(9% 0,100% 0,100% 100%,0 100%);padding:0 1.4cqw 0 3cqw;font-size:2.2cqw}
+#home svg{width:2.7cqw;height:2.7cqw}
+#funds button{color:white;background:none;border:none;border-left:1px solid #394350;width:5cqw;height:3.5cqw;border-radius:0}
+#funds button svg{width:2.1cqw}
+#homeNav{position:absolute;bottom:0;left:0;right:0;height:16%;display:grid;grid-template-columns:1.42fr 1fr 1.1fr 1.06fr;gap:.9cqw;padding:1cqw 1.55cqw 1cqw 1.4cqw;background:#090e16;border-top:1px solid #455062}
+#homeNav button{background:linear-gradient(#293441,#1e2530);border:1px solid #3a4654;border-radius:.6cqw;font-size:2.25cqw;letter-spacing:.02em;gap:1.15cqw}
+#homeNav button:hover{filter:brightness(1.18)}
+#homeNav #goRace{font-size:2.7cqw;background:#ff7839;border-color:#ff924b;color:#100e0a}
+#homeNav #lineup{justify-content:flex-start;text-align:left;border:none;background:transparent;padding-left:1.2cqw;gap:1.15cqw;min-width:0}
+#lineup div{flex:1;min-width:0}
+#lineup span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.1}
+#lineup .detail{font-size:1.55cqw;color:#a9b7c8;letter-spacing:.045em}
+#lineup .model{font-size:2.15cqw;letter-spacing:.02em}
+#lineup #badge{border-radius:.38cqw;background:#ff793d;display:grid;place-items:center;font-size:2.35cqw;color:#0e141a;width:3.7cqw;height:3.7cqw}
+#lineup svg{width:2cqw}
+@media(prefers-reduced-motion:reduce){#home,#world,#stage{transition:none!important}}

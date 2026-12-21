@@ -1,0 +1,26 @@
+stock cars checked: 105 worst hp error: 0.0%
+big-adder-on-stock tests: 46
+  0 stock                               455 hp  ET 13.00  limiting: airflow  flags:0
+  1 14-71 Drag Blower                    24 hp  ET 33.16  limiting: tune  flags:7
+  2 Big-Bore Injectors                   24 hp  ET 33.16  limiting: tune  flags:7
+  3 Dual Race Fuel Pumps                414 hp  ET 13.24  limiting: tune  flags:5
+  4 Full Standalone ECU                 626 hp  ET 12.61  limiting: heat  flags:5
+  5 Drag Intake Plenum                  634 hp  ET 12.60  limiting: heat  flags:6
+  6 Stepped Race Headers                690 hp  ET 12.53  limiting: heat  flags:6
+  7 Titanium Race Exhaust               690 hp  ET 12.53  limiting: heat  flags:6
+  8 Race Radiator                       693 hp  ET 12.53  limiting: heat  flags:6
+  9 Race Ice-Box Intercooler            755 hp  ET 12.47  limiting: heat  flags:4
+ 10 Billet Rods                         756 hp  ET 12.43  limiting: heat  flags:4
+ 11 Billet Pro Mod Pistons              756 hp  ET 12.43  limiting: heat  flags:4
+ 12 Sleeved Block                       756 hp  ET 12.43  limiting: heat  flags:4
+ 13 Billet Crankshaft                   756 hp  ET 12.40  limiting: heat  flags:4
+ 14 Race Multi-Disc Clutch              756 hp  ET 12.21  limiting: heat  flags:4
+ 15 Drag Gear Set                       756 hp  ET 12.10  limiting: heat  flags:4
+ 16 Billet 9-Inch Rear End              756 hp  ET 11.88  limiting: heat  flags:4
+ 17 Billet Axles                        756 hp  ET 11.87  limiting: heat  flags:4
+swap engines checked: 31
+realism: Z06 typical bolt-ons 559 hp | NA bolt-on median +12%
+PROBLEMS: 0
+fitment checks: 36 failed: 0
+intercooler 389->429 hp | boost 15.5/16.8/18.7 psi with pulleys | nitrous 505->647 hp
+PROBLEMS: 0
