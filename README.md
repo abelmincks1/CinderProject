@@ -41,6 +41,29 @@ The two cursors inspect the same row. The pinned trace uses elapsed time. Averag
 - [Drive comparison](docs/DRIVE-COMPARISON.txt) and [reference comparisons](docs/INDUCTION-REFERENCE-v042.txt)
 - [Rules](engine/test-results.txt), [benchmarks](engine/calibration-results.txt), [legacy checks](docs/V042-TESTS.txt) and [v0.4.2 regression checks](docs/V042-INDUCTION-TESTS.txt)
 
+## Project roadmap graph
+
+The whole-game roadmap is data in `roadmap/project.json`: 12 branches, 59 features with their Design Studio state and build progress, 6 phases, 13 decisions, feature dependencies and links to code and docs. Edit that file, then run:
+
+```sh
+python3 tools/roadmap_graph.py --merge
+```
+
+This writes:
+- `roadmap/graphify-out/graph.html`: the roadmap only (branches, features, phases, decisions).
+- `roadmap/merged/graphify-out/graph.html`: the roadmap joined to the code graph, so features link to the files that implement them.
+- `roadmap/PROGRESS.md`: progress per branch and the open decisions.
+
+Query it like the code graph:
+
+```sh
+graphify query "what blocks racing" --graph roadmap/graphify-out/graph.json
+graphify path "05-06 Reliability" "08-01 Quarter-mile simulation" --graph roadmap/graphify-out/graph.json --undirected
+graphify explain "Decision D-P1: Target platform and runtime [open]" --graph roadmap/graphify-out/graph.json
+```
+
+Labels end in `[done]`, `[wip]` or `[todo]` (build progress). The state word (Proposed, Prototype and so on) comes from the Design Studio and is not an approval.
+
 ## Code graph (Graphify)
 
 The project has a Graphify code knowledge graph in `graphify-out/` (`graph.html`, `GRAPH_REPORT.md`, `graph.json`). It is built with the Graphify CLI (`pip` package `graphifyy`, command `graphify`, v0.9.132, MIT). It needs no LLM.

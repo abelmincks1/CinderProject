@@ -1,17 +1,17 @@
 # Graph Report - b02_v046  (2026-12-21)
 
 ## Corpus Check
-- 48 files · ~138,039 words
+- 49 files · ~139,982 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 3, .in 1)
 
 ## Summary
-- 440 nodes · 644 edges · 19 communities (18 shown, 1 thin omitted)
+- 455 nodes · 659 edges · 19 communities (18 shown, 1 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 22 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `456daaf9`
+- Built from commit: `8f8bd3ec`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,10 +21,10 @@
 - Engine Studio model (JS)
 - Regression tests: induction, blower, turbo
 - Induction calibration and drive comparison
-- CINDER Build 02 roadmap (full)
+- 3. Phases
 - Main engine suite and calibration
 - Lab and Engine Studio smoke tests
-- Durability concept: code and tests
+- test-v04.js
 - Docs: sim math audit
 - Docs: Build 02 changelog
 - Docs: wear system proposal
@@ -48,6 +48,8 @@
 10. `fit()` - 7 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `engines` --indirect_call--> `fit()`  [INFERRED]
+  engine/calibrate-induction-v041.js → engine_studio/model.js
 - `CinderEngine` --indirect_call--> `anchor()`  [INFERRED]
   engine/cinder-engine.js → engine_studio/model.js
 - `CinderEngine` --indirect_call--> `point()`  [INFERRED]
@@ -56,8 +58,6 @@
   engine/cinder-engine.js → engine_studio/model.js
 - `engines` --indirect_call--> `fit()`  [INFERRED]
   engine/calibrate-induction.js → engine_studio/model.js
-- `engines` --indirect_call--> `fit()`  [INFERRED]
-  engine/calibrate-induction-v041.js → engine_studio/model.js
 
 ## Import Cycles
 - None detected.
@@ -77,16 +77,16 @@ Cohesion: 0.07
 Nodes (57): CinderEngine, airPath(), anchor(), area(), area0, best(), blocks, boostAt() (+49 more)
 
 ### Community 3 - "Regression tests: induction, blower, turbo"
-Cohesion: 0.06
-Nodes (20): cases, sample(), support, assert, E, finite(), near(), previous (+12 more)
+Cohesion: 0.05
+Nodes (25): cases, engines, sample(), support, CinderDurability, build(), E, f() (+17 more)
 
 ### Community 4 - "Induction calibration and drive comparison"
 Cohesion: 0.09
-Nodes (25): cases, engines, sample(), support, engines, off, on, parts (+17 more)
+Nodes (24): cases, engines, sample(), support, off, on, parts, setup (+16 more)
 
-### Community 5 - "CINDER Build 02 roadmap (full)"
-Cohesion: 0.13
-Nodes (14): 1. What is done, 2. Engine and sim work, 2a. Accuracy misses (engine), 2b. Durability and wear (sim), 2c. Integration into the game (not started), 3. Design decisions (owner), 4. Other paths, 4a. Content and data (+6 more)
+### Community 5 - "3. Phases"
+Cohesion: 0.07
+Nodes (27): 1. Where the project stands, 2. Decisions that block the most work [owner], 3. Phases, 4. Cross-cutting tracks (run alongside every phase), 5. Risks, 6. Suggested next five steps, CINDER full project roadmap, Phase 0: Foundation (in progress) (+19 more)
 
 ### Community 6 - "Main engine suite and calibration"
 Cohesion: 0.05
@@ -96,9 +96,9 @@ Nodes (33): B, D, E, out, path, root, camRow, chain (+25 more)
 Cohesion: 0.08
 Nodes (14): assert, boot(), files, fs, page, run, vm, assert (+6 more)
 
-### Community 8 - "Durability concept: code and tests"
-Cohesion: 0.12
-Nodes (12): CinderDurability, build(), E, f(), pid(), races(), U, assert (+4 more)
+### Community 8 - "test-v04.js"
+Cohesion: 0.20
+Nodes (8): assert, base, E, finite(), large, near(), parts, turbo
 
 ### Community 9 - "Docs: sim math audit"
 Cohesion: 0.11
@@ -106,7 +106,7 @@ Nodes (17): Build 01 engine sim (sim\_engine.py and engine.js), Build 01 race, r
 
 ### Community 10 - "Docs: Build 02 changelog"
 Cohesion: 0.12
-Nodes (16): 2026-12-20 · Shared engine v0.3.1, 2026-12-20 • v0.4.2 • Induction candidate, 2026-12-20 · v0.4 · Forced induction, 2026-12-21 · v0.4.4, 2026-12-21 · v0.4.5 · Heat and durability concept v0.2, 2026-12-21 · v0.4.6 · Blower rebound and durability concept v0.3, 2026-12-21 · v0.4.7 · Durability concept v0.3.1, CINDER Build 02, step 1: bug fixes (2026-12-20) (+8 more)
+Nodes (17): 2026-12-20 · Shared engine v0.3.1, 2026-12-20 • v0.4.2 • Induction candidate, 2026-12-20 · v0.4 · Forced induction, 2026-12-21 · Clutch caps (owner approved A and B), 2026-12-21 · v0.4.4, 2026-12-21 · v0.4.5 · Heat and durability concept v0.2, 2026-12-21 · v0.4.6 · Blower rebound and durability concept v0.3, 2026-12-21 · v0.4.7 · Durability concept v0.3.1 (+9 more)
 
 ### Community 11 - "Docs: wear system proposal"
 Cohesion: 0.14
@@ -142,17 +142,17 @@ Nodes (4): CINDER • Build 02 • Shared engine v0.4.1, First comparison, Integ
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CinderEngine` connect `Engine Studio model (JS)` to `README.md`?**
-  _High betweenness centrality (0.104) - this node is a cross-community bridge._
-- **Should `Python sim: build and power model` be split into smaller, more focused modules?**
-  _Cohesion score 0.08816326530612245 - nodes in this community are weakly interconnected._
-- **Why does `fit()` connect `Induction calibration and drive comparison` to `Engine Studio model (JS)`?**
-  _High betweenness centrality (0.046) - this node is a cross-community bridge._
-- **Should `Engine Studio model (JS)` be split into smaller, more focused modules?**
-  _Cohesion score 0.07288135593220339 - nodes in this community are weakly interconnected._
 - **Why does `CINDER Build 02, step 1: bug fixes (2026-12-20)` connect `Docs: Build 02 changelog` to `README.md`?**
   _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Should `Python sim: build and power model` be split into smaller, more focused modules?**
+  _Cohesion score 0.08816326530612245 - nodes in this community are weakly interconnected._
+- **Why does `fit()` connect `Induction calibration and drive comparison` to `Engine Studio model (JS)`, `Regression tests: induction, blower, turbo`?**
+  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Should `Engine Studio model (JS)` be split into smaller, more focused modules?**
+  _Cohesion score 0.07103825136612021 - nodes in this community are weakly interconnected._
 - **Should `Regression tests: induction, blower, turbo` be split into smaller, more focused modules?**
-  _Cohesion score 0.06282051282051282 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.05279034690799397 - nodes in this community are weakly interconnected._
 - **Should `Induction calibration and drive comparison` be split into smaller, more focused modules?**
-  _Cohesion score 0.08502024291497975 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08858858858858859 - nodes in this community are weakly interconnected._
+- **Should `3. Phases` be split into smaller, more focused modules?**
+  _Cohesion score 0.06896551724137931 - nodes in this community are weakly interconnected._
