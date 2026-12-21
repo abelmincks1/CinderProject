@@ -105,3 +105,8 @@ Owner notes on v0.3. The shared engine and the lab are unchanged from v0.4.6.
 - Nitrous does not wear. The shop refills the bottle for cash. The dyno has its own full bottle.
 - Repairs are instant for cash at 40% of the installed part's base price at full wear.
 - New `engine/cinder-durability.v03-previous.js`, `docs/DURABILITY-CONCEPT-v031.md`, `docs/durability-scenarios-v031.txt`. Tests: 30 groups.
+
+## 2026-12-21 · Clutch caps (owner approved A and B)
+- (a) A fully worn clutch holds at most 20% less torque (`clutchCapLoss` .35 → .20). The 770 hp Camaro on the stock clutch now loses about 5% at 0 points, not 23%.
+- (b) The clutch loses at most 1.25 points per session (`clutchSessionMax`), whatever the overload and heat modifiers.
+- Tests: 31 groups. New `docs/PROJECT-ROADMAP.md` (whole-game roadmap).

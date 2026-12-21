@@ -1,4 +1,6 @@
-# CINDER Build 02 roadmap (full)
+# CINDER Build 02 roadmap (simulation)
+
+Whole-game roadmap: [PROJECT-ROADMAP.md](PROJECT-ROADMAP.md).
 
 Status as of 2026-12-21, v0.4.9. Everything marked PROPOSED is a game estimate. Nothing in the durability or wear work is approved. Items marked **[owner]** need a decision from you before work starts.
 
@@ -24,7 +26,7 @@ Status as of 2026-12-21, v0.4.9. Everything marked PROPOSED is a game estimate. 
 5. **Acceptance target:** every benchmark within 10%, and at least 12 of 16 within 5%. Add these as hard tests.
 
 ### 2b. Durability and wear (sim)
-6. **Clutch cap** (owner asked for one; meaning to confirm, see §3-D1).
+6. **Clutch caps: done.** A worn clutch loses at most 20% of its holding torque, and at most 1.25 points per session.
 7. **Dyno clutch cap:** on or off (owner decision D2).
 8. **Wear proposal v0.1:** warning and critical bands at 40 and 20, debuff curves, critical failure chance, collateral damage, skill modifiers, break-in, −15% total power cap. Implement after §3 is answered.
 9. **Session model at scale:** run a batch of 1,000 simulated race sessions per build to check that the expected life of each part matches the table in the wear proposal (§10).
@@ -45,7 +47,7 @@ Each decision lists the options and my recommendation. Recommendations are not a
 
 | # | Decision | Options | Recommendation |
 |---|---|---|---|
-| D1 | What "clutch wear should have a cap" means | (a) cap the torque-hold loss (now 35%); (b) cap wear points lost per session; (c) floor the clutch at a minimum condition | (a), set to 20%, so a worn clutch never cripples a build |
+| D1 | Clutch cap | **Decided: (a) and (b).** Torque-hold loss capped at 20%; wear capped at 1.25 points per session | Done |
 | D2 | Dyno clutch cap | on / off | on, so dyno numbers reflect a worn clutch; off if you want dyno tuning untouched |
 | D3 | Aftermarket turbo and blower wear | wear / exempt | wear (agreed) |
 | D4 | Failed transmission | stops car / caps torque | stops car (agreed) |

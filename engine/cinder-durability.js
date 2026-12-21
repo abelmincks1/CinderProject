@@ -3,6 +3,7 @@
 // Every constant below is PROPOSED. The layer only feeds the engine's existing `heat` and `health` inputs.
 //
 // Owner decisions folded in (2026-12-21), newest first:
+//   - Clutch caps (owner, 2026-12-21): a worn clutch loses at most 20% of its holding torque, and the clutch loses at most 1.25 points per session.
 //   - Overload decay starts slow (+2% per consecutive overloaded race) and caps lower (+20%). No overload effects on the dyno.
 //   - Clutch and transmission are separate durable parts. A worn clutch caps usable torque (slip). A worn transmission has no debuff and wears to failure.
 //   - Factory turbos and blowers do not wear. Only an aftermarket turbo or blower unit does.
@@ -41,7 +42,8 @@ const K = {
   // shop: full-repair price = part value * repairRate, scaled by how worn it is; failed parts cost more; minimum labor fee per part
   repairRate: .40, failSurcharge: 1.5, minFee: 20, refillRate: .10, refillMin: 10,   // repairRate .40 = 60% cheaper than the part's base price
   clutchCapOnDyno: true,                                                   // a worn clutch also limits dyno power. Set false to keep dyno numbers untouched by wear
-  clutchCapLoss: .35,                                                      // a fully worn clutch holds this much less torque than a new one (power is limited, not zeroed)
+  clutchCapLoss: .20,                                                      // (a) owner 2026-12-21: a fully worn clutch holds at most 20% less torque
+  clutchSessionMax: 1.25,                                                  // (b) owner 2026-12-21: the clutch loses at most this many points per session                                                      // a fully worn clutch holds this much less torque than a new one (power is limited, not zeroed)
   stockEngineShare: .08, stockEngineMin: 3000,                             // stock engine value when no swap price applies: this share of the car's price
   stockShare: { block: .22, piston: .10, rod: .08, crank: .12, cam: .14, drive: .14, rotor: .30, motor: .60 },
   stockClutch: .015, stockTrans: .025                                      // shares of the car's price
@@ -102,6 +104,7 @@ function make(E, params = {}) {
       const heat = race && ss.secHot >= k.heatSeconds ? k.heatMod : 1;
       mods[c] = { result, overload, heat, overloaded: over, streak: s.streak[c] };
       loss[c] = ss.loaded && !s.failed[c] ? k.sessionLoss[ss.kind] * result * overload * heat : 0;
+      if (c === 'clutch') loss[c] = Math.min(loss[c], k.clutchSessionMax);
       s.cond[c] = clamp(s.cond[c] - loss[c], 0, 100);
       if (s.cond[c] <= 0 && !s.failed[c]) { s.failed[c] = true; s.engineOut = s.engineOut || LABEL[c] }
     }

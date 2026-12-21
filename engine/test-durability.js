@@ -213,7 +213,7 @@ tests('clutch is its own durable part: a worn clutch caps usable torque, a worn 
   const a = U.step(stockg, ss, { rpm: 4500, dt: .1 }), b = U.step(stockg, U.newState(stockg, { mode: 'race' }), { rpm: 4500, dt: .1 });
   assert.equal(a.hp, b.hp, 'a stock car is nowhere near its clutch limit, so a worn clutch costs it nothing');
   const cap = Math.max(stockg.e.stockTqCap || 0), big = build(CAM, ['14-71 Drag Blower', 'Dominator ECU', 'Big-Bore Injectors', 'Dual Race Fuel Pumps', 'Race Ice-Box Intercooler'], { boost: 20 });
-  const w = pk({ clutch: 50 }); assert(clutchWorn < w && w < fresh && clutchWorn < fresh * .85, 'a 770 hp build on the stock clutch is capped by wear: ' + [fresh, w, clutchWorn].join());
+  const w = pk({ clutch: 50 }); assert(clutchWorn < w && w < fresh && clutchWorn < fresh * .97, 'a 770 hp build on the stock clutch is capped by wear: ' + [fresh, w, clutchWorn].join());
   const sw = U.newState(g, { mode: 'race', warm: true, cond: { ...cond, clutch: 0 } }), rows = U.pull(g, sw, { airMph: 60 });
   assert(rows.every(r => r.slip <= 1 && r.slip > .5) && (clutchWorn === fresh || rows.some(r => r.slip < 1)));
   const ts = U.newState(g, { mode: 'race', warm: true, cond: { ...cond, trans: 30 } }); assert(U.pull(g, ts, { airMph: 60 }).every(r => r.slip === 1));
@@ -247,6 +247,15 @@ tests('repair is instant cash and costs 40% of the installed part base price at 
 });
 tests('the dyno clutch cap is a switch: on by default, off keeps dyno power untouched by a worn clutch', () => {
   const g = build(CAM, SUPPORT, { boost: 20 }), pk = (par, c) => { const U2 = require('./cinder-durability.js').make(E, par), s = U2.newState(g, { mode: 'dyno', cond: { clutch: c } }); U2.begin(g, s, 'dyno'); return Math.max(...U2.pull(g, s, {}).map(r => r.hp)) };
-  assert(pk({}, 0) < pk({}, 100) * .9); assert(Math.abs(pk({ clutchCapOnDyno: false }, 0) - pk({ clutchCapOnDyno: false }, 100)) / pk({}, 100) < 1e-9);
+  assert(pk({}, 0) < pk({}, 100) * .97); assert(Math.abs(pk({ clutchCapOnDyno: false }, 0) - pk({ clutchCapOnDyno: false }, 100)) / pk({}, 100) < 1e-9);
+});
+tests('clutch caps: worn torque loss at most 20%, clutch wear at most 1.25 points per session', () => {
+  assert.equal(U.K.clutchCapLoss, .20); assert.equal(U.K.clutchSessionMax, 1.25);
+  const g = build(CAM, SUPPORT, { boost: 28, fuel: 'E85' }), s = U.newState(g, { mode: 'race', warm: true, ambient: 40 });
+  for (let i = 0; i < 14; i++) { U.begin(g, s, 'race'); U.hold(g, s, 30, { rpm: 5500, airMph: 20 }); const r = U.end(g, s); assert(r.loss.clutch <= 1.25 + 1e-12, String(r.loss.clutch)); assert(r.loss.piston >= r.loss.clutch - 1e-12) }
+  const s0 = U.newState(g, { mode: 'race', warm: true, cond: { clutch: 0 } }), rows = U.pull(g, s0, { airMph: 60 });
+  assert(Math.min(...rows.map(r => r.slip)) >= .5 - 1e-9);
+  const fresh = Math.max(...U.pull(g, U.newState(g, { mode: 'race', warm: true }), { airMph: 60 }).map(r => r.tq)), worn = Math.max(...rows.map(r => r.tq));
+  const cap = Math.max(g.e.stockTqCap || 0); assert(worn >= Math.min(fresh, cap) * .80 - 1e-6, worn + ' vs ' + fresh + ' cap ' + cap);
 });
 console.log('\n' + n + ' groups passed');
