@@ -9,8 +9,8 @@ const cases=[
   ['Camaro LT1 proxy', C,P,7,416.06,593.06],
   ['Mustang TVS', M,R,12,415,641],
   ['Mustang Whipple',M,T,11.5,423,755,true],
-  ['Mustang P1X proxy',M,'D-1X Centrifugal',8.5,400,676],
-  ['Mustang P1X low',M,'D-1X Centrifugal',7.6,400,676]
+  ['Mustang P1X proxy (info only)',M,'D-1X Centrifugal',8.5,400,676],   // info only 2026-12-21: needs +69% at 8.5 psi; boost alone gives about +58% before drive loss
+  ['Mustang P1X low (info only)',M,'D-1X Centrifugal',7.6,400,676]
 ];
 const support=['Dominator ECU','Race Fuel Pump','Big-Bore Injectors'];
 function sample(E,car,kit,psi,exhaust=false,rate=1200){

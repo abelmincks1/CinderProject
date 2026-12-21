@@ -110,3 +110,10 @@ Owner notes on v0.3. The shared engine and the lab are unchanged from v0.4.6.
 - (a) A fully worn clutch holds at most 20% less torque (`clutchCapLoss` .35 → .20). The 770 hp Camaro on the stock clutch now loses about 5% at 0 points, not 23%.
 - (b) The clutch loses at most 1.25 points per session (`clutchSessionMax`), whatever the overload and heat modifiers.
 - Tests: 31 groups. New `docs/PROJECT-ROADMAP.md` (whole-game roadmap).
+
+## 2026-12-21 · Engine simulation review (05-01): decision, no physics change
+Owner asked for a decision with reasons; review checks follow.
+- **Turbo high-boost: no engine change.** The evidence points both ways. The A90 benchmarks (sourced) already run high: Reflash 21 psi +4.0%, stage 2+ 23 psi +6.7%. The A80 (17 psi -5.0%, 6766 at 25 psi -7.0%), STI (-5.9%) and the big twin-turbo proxy (25.3 psi -10.5%) run low. A global per-psi change would fix one group and push the other out of tolerance (the A90 stage 2+ would pass 10%). The A90 23 psi torque rule in `engine/test.js` (+15% wanted, +12% now) conflicts with those benchmarks. It stays as a reported miss, flagged for owner review, not retuned.
+- **Superchargers: no engine change.** At matched boost the losses (blower drive power, charge heat, 2.5 degrees of timing on the competition map, a small VE drop) are each physically plausible. The P-1X proxy references ask for +69% at 8.5 psi, more than the roughly +58% that boost alone can give, so they are now marked information only in `engine/calibrate-induction.js`. LT1 proxy (-11.9%), TVS (-9.9%) and Whipple (-15.4%) need their source builds checked before tuning to them.
+- **Audit flag (not changed):** 2,676 single-part cases lower peak power, about 1,740 from fuel conversions (E30 to methanol) and about 390 from piston swaps, mostly on stock builds without a matching tune. These read as real trade-offs, but they clash with the design rule that support parts never lower power. Owner decision: show them as amber (no effect without a tune), keep the loss with a warning, or require a tune.
+- New `tools/scorecard.sh`: every accuracy and regression number on one screen.
