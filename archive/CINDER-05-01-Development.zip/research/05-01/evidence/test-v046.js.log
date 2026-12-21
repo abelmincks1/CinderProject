@@ -1,0 +1,4 @@
+PASS constant is 21 F above ambient and is exposed
+PASS after a pull, lifting cools the housing to the floor and no lower while the engine runs; stopping cools it to ambient
+PASS cooling after a lift is monotonic and the housing is within 0.5 C of the floor after two minutes
+PASS turbo cars and engines without a blower carry no housing temperature

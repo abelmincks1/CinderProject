@@ -1,0 +1,13 @@
+stock hp 454
+  peak use: block 0.70, piston 0.92, rod 0.85, crank 0.86, cam 0.93, fuel 0.74, cooling 0.75
+  wear/pull: piston 0.007 (13917 left), cam 0.004 (26786 left), crank 0.002 (40773 left), rod 0.002 (41522 left), block 0.001 (79570 left), driveline 0.000 (437910 left), cooling 0.000
+770hp stock internals hp 773
+  peak use: block 1.34, piston 1.39, rod 1.31, crank 1.27, cam 0.93, drive 0.88, fuel 0.66, cooling 0.76
+  wear/pull: piston 1.255 (79 left), block 0.822 (121 left), rod 0.690 (144 left), crank 0.490 (203 left), driveline 0.153 (651 left), cam 0.004 (26786 left), drive 0.002 (49773 left), cooling 0.000
+770hp billet internals hp 774
+  peak use: block 0.36, piston 0.80, rod 0.75, crank 0.59, cam 1.14, drive 0.98, fuel 0.66, cooling 0.77
+  wear/pull: driveline 0.154 (650 left), cam 0.031 (3276 left), drive 0.003 (30926 left), piston 0.002 (62981 left), rod 0.001 (125447 left), crank 0.000 (390321 left), block 0.000, cooling 0.000
+1000hp E85 style +28psi hp 867
+  peak use: block 0.41, piston 0.80, rod 0.75, crank 0.69, cam 1.14, drive 0.98, fuel 0.97, cooling 0.77
+  wear/pull: driveline 0.615 (162 left), cam 0.031 (3276 left), drive 0.003 (30926 left), rod 0.002 (53058 left), piston 0.002 (62981 left), crank 0.001 (97772 left), block 0.000, cooling 0.000
+time per 10s pull 7 ms

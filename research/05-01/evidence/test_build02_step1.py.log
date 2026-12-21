@@ -1,0 +1,13 @@
+ok   billet internals raise the Camaro SS limit  (910 -> 2600 hp)
+ok   one strong part alone does not raise the limit (weakest link)  (rods only: 910 hp)
+ok   apex seals raise a rotary's limit  (328 -> 1600 hp)
+ok   FD RX-7 is not blocked from any turbo kit by its aspiration
+ok   factory turbo runs its own stock boost without a tune  (16.0 psi)
+ok   factory turbo follows a raised boost target  (20.0 psi, 345 -> 377 hp)
+ok   factory turbo stops at its max and fades near redline  (peak 23.0, at redline 18.3 psi)
+ok   every stock car still makes factory hp with per-engine boost
+ok   boost target stays locked on a stock ECU  (16.0 psi)
+ok   no amber (no-effect) part changes any stock car's dyno curve  (0 pairs, e.g. [])
+ok   Miata drivetrain stays at its own rating after a V8 swap  (cap 160 lb-ft, slip factor 0.57)
+ok   rotary injector support uses 4 injectors on a 2-rotor  (1403 hp)
+PROBLEMS: 0

@@ -1,0 +1,32 @@
+External references | target | v0.4 | new | error % old -> new | measured sim max PSI
+Camaro P1 605.6 567.4 585.7 -6.3 -3.3 7.9
+Camaro LT1 proxy 648.6 557.5 572.2 -14 -11.8 7
+Mustang TVS 710.5 561.2 648.9 -21 -8.7 12
+Mustang Whipple 821 706.1 706.2 -14 -14 11.5
+Mustang P1X proxy 777.4 590.9 614.9 -24 -20.9 8.5
+Mustang P1X low 777.4 580.6 600.2 -25.3 -22.8 7.6
+chevrolet_camaro_ss_6th_gen_2016 | v0.4 | new | new + headers and cat-back | peak psi | drive hp | peak flags
+P-1SC-1 Centrifugal 570.4 632.5 666.4 11.7 25.3 Compressor flow limit
+F-1X Centrifugal 698.7 783.4 862.9 23.9 37.1 Airflow ceiling
+W185AX 3.0L Twin-Screw 615.4 677.7 711.2 13.3 66.7 
+TVS 2650 Roots 550.1 647 678.4 15.5 71.5 Compressor flow limit
+14-71 Drag Blower 566 634.2 732.9 28 133.7 Airflow ceiling
+Wet Nitrous 150 Shot 606 606 630.7 0 0 
+ford_mustang_gt_s550_2018 | v0.4 | new | new + headers and cat-back | peak psi | drive hp | peak flags
+P-1SC-1 Centrifugal 572 633.6 667.5 10.6 24.3 Compressor flow limit
+F-1X Centrifugal 706.9 790.3 883.7 23.9 36.7 Airflow ceiling
+W185AX 3.0L Twin-Screw 638.2 751.4 823.7 20 65.2 Airflow ceiling
+TVS 2650 Roots 551 647 677.5 15.5 66.9 Compressor flow limit
+14-71 Drag Blower 568.7 637.4 731.1 28 133 Airflow ceiling
+Wet Nitrous 150 Shot 611.1 611.1 636 0 0 
+Big twin turbo proxy | psi | source hp | sim hp | error in boosted/NA ratio (%)
+0 529 581.2 0.0
+10.8 914 960.9 -4.3
+12.9 974 1027.7 -4.0
+14.6 1054 1080.2 -6.7
+20 1277 1236.7 -11.9
+25.3 1435 1373.0 -12.9
+LT1 wet 100 | measured steady gain 100 hp | sim peak gain 98.3
+PASS 116 kit and vehicle combinations, including unchanged turbo and nitrous traces
+PASS exhaust support still helps both drive families on both cars
+PASS no wider absolute errors at comparison pressures within 0.1 hp rounding

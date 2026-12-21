@@ -1,0 +1,311 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1">
+<title>CINDER / Induction Lab 0.4.3</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#101315;color:#f0f2ef;font:15px/1.45 system-ui;max-width:1200px;padding:22px;--hot:#ff7041;--sea:#65dfc4;--edge:#33393b;--soft:#aeb7bb}header,.row,footer,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{padding-bottom:18px;border-bottom:1px solid var(--edge);margin-bottom:20px}strong{font:italic 900 22px Arial;letter-spacing:3px}strong i,.hot{color:var(--hot)}strong i{letter-spacing:0}b,small,.tag,label{font:600 11px/1.55 monospace;text-transform:uppercase;letter-spacing:1px;color:var(--soft)}.tag{border:1px solid #41514c;padding:5px 9px;border-radius:5px;color:var(--sea)}h1{font-size:clamp(25px,4vw,42px);letter-spacing:-.055em;line-height:1.1;margin:5px 0 22px}h2{font-size:19px;letter-spacing:-.5px;margin:0}main{display:grid;grid-template-columns:282px 1fr;gap:15px}aside,article,.card{background:#191d20;border:1px solid var(--edge);border-radius:12px;padding:18px;min-width:0}select,button,input{font:inherit;color:inherit;accent-color:var(--hot);cursor:pointer}select,button{border:1px solid #41474c;border-radius:6px;background:#252a2e;padding:10px;max-width:100%}select{width:100%;margin:5px 0 13px;font-size:14px}button{font-weight:650;font-size:13px}button:hover{border-color:#cfccbe}button:disabled{opacity:.45;cursor:default}#play{background:var(--hot);border-color:var(--hot);color:#161310;min-width:96px}input[type=range]{width:100%;margin:10px 0}input[type=checkbox]{width:17px;height:17px}label{display:block}label span{float:right;color:white}.row{justify-content:space-between}.actions{margin-top:10px}hr{border:0;border-bottom:1px solid var(--edge);margin:14px 0}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.metrics div{background:#101416;border-radius:6px;padding:12px;min-width:0}.metrics em{display:block;font:600 clamp(20px,3vw,32px) monospace;letter-spacing:-1.6px}#chart{background:#111517;border-radius:8px;display:block;width:100%;touch-action:pan-y;cursor:crosshair}.sea{color:var(--sea)}p,footer{color:var(--soft);font-size:13px}p{margin:7px 0}#feedback{border-left:3px solid var(--sea);padding:6px 12px;background:#182622;color:#c4e9df;margin:14px 0;font-size:14px}#cursor{font:600 14px monospace}summary{cursor:pointer;font-weight:600;font-size:14px}#reads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}#reads div{border-top:1px solid var(--edge);padding:7px 0;font:15px monospace}#reads small{display:block}footer{margin:16px 0;justify-content:space-between}#family{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:15px}#family button{font-size:14px;text-align:left;line-height:1.3;padding:12px}#family small{display:block;margin-bottom:4px}button[aria-pressed=true]{background:#35251e;border-color:var(--hot)}button[aria-pressed=true] small{color:var(--hot)}[hidden]{display:none!important}
+@media(max-width:800px){body{padding:12px}main{grid-template-columns:1fr}aside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 10px}aside details,#config{grid-column:1/-1}aside,article{padding:12px}select{font-size:16px}#family{grid-template-columns:1fr 1fr}#family button{padding:9px}#family small{display:inline;margin-right:6px}.metrics{gap:4px}.metrics div{padding:8px 4px}.metrics small{font-size:10px;letter-spacing:0}#reads{grid-template-columns:1fr 1fr}h1{margin-bottom:12px}#chart{min-height:185px}header{margin-bottom:12px}}
+#systems{margin-top:16px}#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 20px}.systemsGrid{display:grid;grid-template-columns:1fr 2fr;gap:25px}.systemsGrid>div,aside>div{min-width:0}#detailStats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}#detailStats div{background:#101416;padding:10px;font:16px monospace;border-radius:6px}#detailStats small{display:block}#detailGraph{display:block;width:100%;height:155px;background:#101416;border-radius:7px;margin-bottom:8px}#results{overflow-x:auto}table{width:100%;border-collapse:collapse;font:13px monospace;color:#cad8de;margin-top:12px}th,td{text-align:right;padding:8px 5px;border-bottom:1px solid #364246}th{color:#98e9d5}th:first-child,td:first-child{text-align:left}#scan{color:#99ead7}#feedback{line-height:1.6}#setupLink{display:block;grid-column:1/-1;color:#82e3c9;text-decoration:none;font-weight:600;font-size:14px;margin:10px 0}aside{align-self:start}svg text{font-size:15px}
+@media(max-width:800px){#tabs{grid-template-columns:1fr 1fr}.systemsGrid{grid-template-columns:1fr;gap:12px}#detailStats{grid-template-columns:1fr 1fr}#detailStats div{font-size:14px}#systems{padding:12px}#tabs button{font-size:12px;padding:9px 4px}article,main,.card{max-width:100%}svg text{font-size:20px}#chart{min-height:185px}table{font-size:11px}th,td{padding:6px 3px}.metrics em{letter-spacing:-1px}.metrics small{display:block;min-height:28px}}
+</style>
+<header><strong><i>///</i> CINDER</strong><small>06 &nbsp; / &nbsp; Forced induction</small><span style="margin-left:auto" class=tag>Engine v0.4.3</span></header>
+<h1>Induction lab</h1>
+<div id=family><button data-mode=turbo><small>01</small>Turbo</button><button data-mode=cent><small>02</small>Centrifugal</button><button data-mode=pd><small>03</small>Supercharger</button><button data-mode=nit><small>04</small>Nitrous</button></div>
+<noscript>Open this file in a browser with JavaScript enabled to run the engine.</noscript>
+<main><aside>
+<div><label for=car>Test car</label><select id=car><option value=chevrolet_camaro_ss_6th_gen_2016>2016 Camaro SS</option><option value=ford_mustang_gt_s550_2018>2018 Mustang GT</option><option value=honda_s2000_ap1_2000>2000 S2000 · 2.0L</option><option value=subaru_brz_zd8_2022>2022 BRZ · 2.4L</option></select></div>
+<div><label for=kit>Hardware</label><select id=kit></select><small id=kitNotice></small></div>
+<div id=boostBox><label for=boost>Boost target <span id=target></span></label><input id=boost type=range min=5 max=45 value=16></div>
+<div><label for=balance>Game power calibration</label><select id=balance><option value=trial selected>+14% output · trial</option><option value=reference>Reference output</option></select></div>
+<div id=driveBox><label for=drive>Blower pulley</label><select id=drive></select><small>+% = faster drive with a smaller upper pulley. Each test starts cold with fresh bearings.</small></div>
+<div><label for=kind>Test cycle</label><select id=kind><option value=pull>Single pull</option><option value=shift>Pull + shift</option></select></div>
+<div><label for=rate>RPM per second</label><select id=rate><option value=700>Slow · 700</option><option value=1200 selected>Normal · 1,200</option><option value=2400>Fast · 2,400</option></select></div>
+<div id=sprayBox><label for=spray>Extra nitrous</label><select id=spray><option value="">Off</option><option>Wet Nitrous 150 Shot</option><option>Dry Nitrous 75 Shot</option></select></div>
+<div id=ctlBox><label for=ctl>Delivery</label><select id=ctl><option value="">Kit stages</option><option>Progressive Nitrous Controller</option></select></div>
+<details><summary>Test setup</summary><label for=fuel>Fuel support</label><select id=fuel><option value=up>Upgraded</option><option value=stock>Factory</option></select>
+<label for=map>Calibration</label><select id=map><option value=competition>Competition</option><option value=street>Street</option><option value=base>Base</option></select>
+<p id=parts></p></details>
+<a id=setupLink href="#systems">Explore four engine systems ↓</a><p id=config></p></aside>
+<article><div class=row><h2 id=heading></h2><span class=tag id=badge></span></div>
+<div class=metrics id=summary></div>
+<div class=row><small class=hot>━ HP</small><small class=sea>━ Torque · lb-ft</small><small id=lower></small><small id=pinLabel></small></div>
+<svg id=chart viewBox="0 0 740 300" preserveAspectRatio="none" role=img aria-label="Power and torque above, manifold boost or delivered nitrous below, both against seconds"></svg>
+<input id=scrub aria-label="Inspect time" type=range min=0 step=1>
+<div class=row><span id=cursor></span><small id=status></small></div>
+<div class=actions><button id=play>▶ Replay</button><button id=pin>Pin run</button><button id=clear disabled>Clear pin</button><button id=scan>Compare targets</button><button id=csv>Save CSV</button></div>
+<div id=results aria-live=polite></div><p id=compare></p><div id=feedback></div>
+<details open><summary>Scanner at cursor</summary><div id=reads></div></details>
+</article></main>
+<section class=card id=systems>
+<div class=row><h2>Engine systems</h2><small class=sea id=focusRPM></small></div>
+<p>Choose a system and move the cursor to inspect the same pull.</p>
+<div id=tabs>
+<button data-panel=0>01 &nbsp; Cylinder filling</button>
+<button data-panel=1>02 &nbsp; Exhaust</button>
+<button data-panel=2>03 &nbsp; Combustion</button>
+<button data-panel=3>04 &nbsp; Drive &amp; flow</button>
+</div>
+<div class=systemsGrid>
+<div>
+<div id=p0>
+<label for=cam>Camshaft</label><select id=cam><option value="">Factory</option><option>Stage 2 Camshafts</option><option>Stage 3 Camshafts</option><option>Boost Camshaft</option></select>
+<label for=head>Heads</label><select id=head><option value="">Factory</option><option>Ported Cylinder Head</option><option>CNC Race Cylinder Head</option></select>
+<p>Volumetric efficiency compares trapped air with the mass that would fill the swept volume at manifold conditions. A freer head can lower boost while raising airflow.</p>
+</div>
+<div id=p1 hidden>
+<div id=turboPath>
+<label for=hdr>Turbo manifold</label><select id=hdr><option>Tubular Turbo Manifold</option><option>Race Turbo Manifold</option></select>
+<label for=down>Downpipe</label><select id=down><option>3.5" Catless Downpipe</option><option>2.5" Catless Downpipe</option><option>3" Catless Downpipe</option><option>4" Catless Downpipe</option></select>
+<label for=gate>Wastegate</label><select id=gate><option>MV-R 44 mm Wastegate</option><option>MV-S 38 mm Wastegate</option><option>60mm External Wastegate</option></select>
+<label for=tail>Outlet</label><select id=tail><option>4" Turbo-Back Exhaust</option><option>Hood Exit</option><option>Fender Exit</option><option value="">Factory</option></select>
+</div>
+<div id=otherPath><label for=ex>Exhaust</label><select id=ex><option value="stock">Factory</option><option value="street">Long tubes + cat-back</option><option value="race">Race headers + titanium</option></select></div>
+<p>Drive pressure is estimated before the turbine. Tail pressure includes the downpipe. Excess exhaust pressure leaves less room for fresh charge.</p>
+</div>
+<div id=p2 hidden>
+<label for=blend>Fuel</label><select id=blend><option value="">Pump gas</option><option>E50 Ethanol Blend</option><option>E85 Flex-Fuel Kit</option><option>116 Oxygenated Race Gas</option></select>
+<label for=ign>Ignition</label><select id=ign><option value="">Factory</option><option>CDI Drag Ignition</option></select>
+<div id=cooling><label for=ic>Cooling</label><select id=ic><option value="auto">Kit setup</option><option>3" Front-Mount Intercooler</option><option>4" Front-Mount Intercooler</option><option>Race Ice-Box Intercooler</option><option value="">No added cooler</option></select></div>
+<label for=heat>Charge input · °C</label><select id=heat><option>20</option><option>40</option><option>60</option><option>80</option></select>
+<p>Timing is relative to best torque. A smaller knock margin means less room to advance timing. The ECU can trade power for protection.</p>
+</div>
+<div id=p3 hidden>
+<div id=beltControls><label for=crank>Crank pulley</label><select id=crank></select><div id=gearsBox><label for=gears>Internal step-up</label><select id=gears></select></div>
+<p>The main blower pulley is in the setup above. Each drive change multiplies the others. Watch shaft speed, airflow and belt losses together.</p></div>
+<p id=turboTip>Compare the air the engine takes in with the compressor’s current flow limit. A high peak boost reading can hide pressure falling away at high RPM.</p>
+<p id=nitTip>Enable nitrous on a boosted engine to see combined airflow and fuel demand. The standalone test has no compressor.</p>
+</div>
+</div>
+<div><div class=row><small id=branchPeak></small><small id=branchNow></small></div><input type=range min=0 step=1 id=branchScrub aria-label="Inspect the current run"><div id=detailStats></div><svg id=detailGraph viewBox="0 0 640 150" preserveAspectRatio="none" role=img aria-label="Selected system trace over time"></svg><div class=row><small class=sea id=traceName></small><small id=traceLimit></small></div><p id=explain></p></div>
+</div>
+</section>
+<footer><span>Crank output · fixed ambient · simulated RPM input · provisional response curves</span><span>05 Engine &nbsp; / &nbsp; 06 Induction &nbsp; / &nbsp; 07 Scanner</span></footer>
+<script>const SIMDATA=__DATA__;</script>
+<script>__FIT__</script>
+<script>__ENGINE__</script>
+<script>
+'use strict';
+const E=CinderEngine.make(SIMDATA,Sim), $=id=>document.getElementById(id);
+const families={turbo:p=>['single_turbo','multi_turbo'].includes(p.subcategory),cent:p=>p.charger_type==='centrifugal_front',pd:p=>p.subcategory==='supercharger_kit'&&!families.cent(p),nit:p=>p.subcategory==='nitrous_system'};
+const defaults={turbo:'Small Billet Turbo',cent:'F-1X Centrifugal',pd:'W185AX 3.0L Twin-Screw',nit:'Wet Nitrous 150 Shot'};
+const options=(id,values)=>$(id).replaceChildren(...values.map(s=>new Option(s,s)));
+let mode='turbo',run,pin,raf=0;
+function fitOptions(){
+  const car=$('car').value, prior=$('kit').value, oldCam=$('cam').value;
+  const fits=p=>E.build(car,[p.id]).parts.includes(p);
+  const available=SIMDATA.parts.filter(p=>families[mode](p)&&fits(p)).map(p=>p.name);
+  options('kit',available);
+  $('kit').value=available.includes(prior)?prior:defaults[mode];
+  const cams=SIMDATA.parts.filter(p=>p.subcategory==='camshaft'&&fits(p)).map(p=>p.name);
+  $('cam').replaceChildren(new Option('Factory',''),...cams.map(s=>new Option(s,s)));
+  $('cam').value=cams.includes(oldCam)?oldCam:'';
+  $('kitNotice').textContent=prior && !available.includes(prior)?prior+' does not fit. Switched to '+$('kit').value+'.':'';
+}
+function family(m){
+  mode=m;
+  for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+  $('kit').value='';fitOptions();
+  selectBySub('drive','blower_pulley');
+  selectBySub('crank','crank_pulley');
+  selectBySub('gears','drive_ratio_gears');
+  const belt=m==='pd'||m==='cent';
+  $('turboPath').hidden=m!=='turbo';$('otherPath').hidden=m==='turbo';
+  $('boostBox').hidden=m!=='turbo'; $('driveBox').hidden=!belt;$('sprayBox').hidden=m==='nit';
+  $('beltControls').hidden=!belt;$('gearsBox').hidden=m!=='cent';$('cooling').hidden=m==='nit';
+  $('turboTip').hidden=m!=='turbo';$('nitTip').hidden=m!=='nit';
+  $('scan').hidden=m==='nit';$('scan').textContent=belt?'Compare pulleys':'Compare targets';
+  calculate();
+}
+const peak=(a,key)=>a.reduce((x,y)=>y[key]>x[key]?y:x);
+function calculate(silent=false){
+  if(silent!==true){stop();$('results').innerHTML=''}
+  const kit=$('kit').value,spray=mode==='nit'?kit:$('spray').value;
+  $('ctlBox').hidden=!spray;
+  const part=SIMDATA.parts.find(p=>p.name===kit);
+  if(mode==='turbo'){$('boost').max=Math.floor(part.stats.boost_psi_max);if(+$('boost').value>+$('boost').max)$('boost').value=$('boost').max}
+  $('target').textContent=$('boost').value+' psi';
+  const parts=[kit,'Dominator ECU'];
+  if($('fuel').value==='up')parts.push('Race Fuel Pump','Big-Bore Injectors');
+  for(const id of ['cam','head','blend','ign'])if($(id).value)parts.push($(id).value);
+  if(mode==='turbo')for(const id of ['hdr','down','gate','tail'])if($(id).value)parts.push($(id).value);
+  if(mode==='pd'||mode==='cent'){
+    for(const id of mode==='cent'?['drive','crank','gears']:['drive','crank'])if($(id).value!=='Standard')parts.push($(id).value);
+  }
+  if(mode!=='nit'&&$('ic').value)parts.push($('ic').value==='auto'?(mode==='turbo'?'3.5" Front-Mount Intercooler':'Air-to-Water Intercooler'):$('ic').value);
+  if(spray&&mode!=='nit')parts.push(spray);
+  if(spray&&$('ctl').value)parts.push($('ctl').value);
+  const exhaust=mode==='turbo'?'turbo-back':$('ex').value;
+  if(exhaust==='street')parts.push('Long-Tube Headers','Cat-Back Exhaust');
+  if(exhaust==='race')parts.push('Stepped Race Headers','Titanium Race Exhaust');
+  const tune={balance14:$('balance').value==='trial',map:$('map').value,nitrous_on:!!spray,boost:+$('boost').value};
+  const g=E.build($('car').value,parts,null,tune);
+  const rate=+$('rate').value,shift=$('kind').value==='shift';
+  const heat={charge:+$('heat').value};
+  const start=1500, first=E.ramp(g,{heat,start,rate,gear:2,dt:.025}), rows=first.rows;
+  if(shift){
+    let s=first.state;
+    for(let i=1;i<=8;i++){
+      const x=E.step(g,s,{heat,dt:.025,rpm:g.red*(1-.32*i/8),gear:3,load:0});
+      rows.push(x.row);s=x.state;
+    }
+    rows.push(...E.ramp(g,{heat,start:g.red*.68,rate,gear:3,dt:.025,state:s}).rows);
+  }
+  const top=peak(rows,'hp'), tq=peak(rows,'tq'), boost=peak(rows,'psi'), shot=peak(rows,'shot');
+  if(silent===true)return {rows,top,tq,boost,shot};
+  const label=[$('car').selectedOptions[0].text,kit,mode==='turbo'?tune.boost+' psi':mode==='nit'?'':g.driveMult.toFixed(3)+'× drive',tune.map,tune.balance14?'+14%':'Reference',rate+' rpm/s',shift?'shift':'single',heat.charge+' °C'].join(' · ');
+  run={rows,top,tq,boost,shot,label,mode,g};
+  $('branchScrub').max=rows.length-1;
+  $('branchPeak').textContent='Peak · '+top.hp.toFixed(1)+' hp / '+tq.tq.toFixed(1)+' lb-ft';
+  $('config').textContent=shift?'200 ms throttle lift at redline. Third gear resumes at 68% RPM.':'Starts at 1,500 RPM with no stored boost. Pin a run to compare hardware.';
+  $('parts').textContent=g.parts.map(p=>p.name).join(' · ');
+  $('heading').textContent=kit;$('badge').textContent=(g.lit.toFixed(1))+' L / '+g.red+' RPM';
+  const max=mode==='nit'?['Shot HP',shot.shot.toFixed(0)]:['Boost psi',boost.psi.toFixed(1)];
+  $('summary').innerHTML=[['Crank HP',Math.round(top.hp)],['Peak lb-ft',Math.round(tq.tq)],max,['RPM @ HP',Math.round(top.n)]].map(([s,v])=>'<div><small>'+s+'</small><em>'+v+'</em></div>').join('');
+  const guards=[...new Set(rows.flatMap(r=>r.guard))];
+  const at10=rows.find(r=>r.psi>=10);
+  const info=mode==='nit'?'Spray window opens at 3,000 RPM. Remaining bottle time is measured at full shot.':at10?'First 10 psi at '+Math.round(at10.n)+' RPM · '+at10.time.toFixed(2)+' s.':'Peak boost stayed under 10 psi.';
+  const restriction=top.path.reduce((a,b)=>a.use>b.use?a:b);
+  let reason='At peak HP · '+top.psi.toFixed(1)+' psi · '+top.iat.toFixed(0)+' °C charge';
+  if(g.blower)reason+=' · '+top.driveLoss.toFixed(0)+' hp belt load';
+  reason+='. ';
+  if(top.guard.includes('Fuel trim')) reason+='Fuel delivery is limiting power.';
+  else if(top.guard.includes('Airflow ceiling'))reason+=restriction.label+' is at the flow ceiling.';
+  else if(top.guard.includes('Compressor flow limit'))reason+='The compressor has reached its flow limit.';
+  else if(g.blower && exhaust==='stock')reason+='Pin this run and try long tubes in Exhaust.';
+  if(g.turbo && g.supported<g.e.hp*1.1)reason+=' This turbo is rated around '+g.supported+' hp against a '+Math.round(g.e.hp)+' hp engine. Try a larger unit or compare the same turbo on a 2.0L.';
+  $('feedback').textContent=[reason,info,...g.incompatible.map(x=>x.join(' — ')),...g.unused.map(x=>x.join(' — ')),guards.length?'Run flags · '+guards.join(' / '):'No ECU interventions.'].join(' ');
+  $('scrub').max=rows.length-1;$('scrub').value=rows.indexOf(top);plot();
+}
+function plot(){
+ const {rows,top,tq,mode}=run, bottom=mode==='nit'?'shot':'psi';
+ const tmax=Math.max(rows.at(-1).time,pin?.rows.at(-1).time||0);
+ const ymax=100*Math.ceil(Math.max(top.hp,tq.tq,pin?.top.hp||0)/100);
+ const zmax=Math.max(1,Math.ceil(peak(rows,bottom)[bottom]),pin?Math.ceil(peak(pin.rows,bottom)[bottom]):0);
+ run.x=t=>56+670*t/tmax;
+ const path=(a,k,scale,base,height,color,dash='')=>'<polyline fill="none" stroke="'+color+'" stroke-width="2.7" '+dash+' points="'+a.map(r=>run.x(r.time).toFixed(2)+','+(base-height*r[k]/scale).toFixed(2)).join(' ')+'"/>';
+ const text=(x,y,s)=>'<text x="'+x+'" y="'+y+'" fill="#b5c3c9" font-size="14" font-family="monospace">'+s+'</text>';
+ let html='';
+ for(let i=0;i<=4;i++){
+  const y=180-i*40,x=56+i*167.5;
+  html+='<path d="M56 '+y+'H726 M'+x+' 18V268" stroke="#2b3336"/>'+text(5,y+5,ymax*i/4)+text(x-24,291,(i*tmax/4).toFixed(1)+'s');
+ }
+ html+=text(5,221,zmax)+text(5,269,0)+'<path d="M56 212H726 M56 268H726" stroke="#344147"/>';
+ if(pin)html+=path(pin.rows,'hp',ymax,180,160,'#bbc4ca','stroke-dasharray="5 6"')+path(pin.rows,bottom,zmax,268,56,'#bbc4ca','stroke-dasharray="5 6"');
+ html+=path(rows,'tq',ymax,180,160,'#65dfc4')+path(rows,'hp',ymax,180,160,'#ff7041')+path(rows,bottom,zmax,268,56,'#a0bafd');
+ $('chart').innerHTML=html+'<line id=marker y1="10" y2="268" stroke="white" stroke-opacity=".7"/>';
+ $('lower').textContent=bottom==='shot'?'━ Shot HP':'━ Boost psi';$('lower').style.color='#a0bafd';
+ $('clear').disabled=!pin;$('pinLabel').textContent=pin?'┄ Pinned run':'';
+ const delta=top.hp-(pin?.top.hp||0);
+ const installed=a=>a.g.parts.map(p=>p.name);
+ const diff=pin?[...installed(run).filter(s=>!installed(pin).includes(s)).map(s=>'+ '+s),...installed(pin).filter(s=>!installed(run).includes(s)).map(s=>'− '+s)].join(' · '):'';
+ $('compare').textContent=pin?'Pinned · '+pin.label+'  /  '+pin.top.hp.toFixed(1)+' HP  /  Current '+(delta>=0?'+':'')+delta.toFixed(1)+' HP. '+diff:'';
+ systemPlot();inspect();
+}
+function inspect(){
+ const r=run.rows[+$('scrub').value], f=x=>x.toFixed(1),pct=x=>Math.round(100*x)+'%';
+ detailAt(r);
+ const x=run.x(r.time);$('marker').setAttribute('x1',x);$('marker').setAttribute('x2',x);
+ $('cursor').textContent=r.time.toFixed(2)+' s  /  '+Math.round(r.n)+' RPM  /  G'+r.gear;
+ $('status').textContent=r.guard.join(' · ')||'No active flags';
+ const items=[['Power',f(r.hp)+' hp'],['Torque',f(r.tq)+' lb-ft'],['Manifold',f(r.psi)+' psi'],['Inlet air',Math.round(r.cfm)+' CFM'],['Charge temp',f(r.iat)+' °C'],['Air mass',f(r.mass)+' g/s']];
+ if(mode==='turbo')items.push(['Shaft speed',pct(r.shaftFraction)+' rated'],['Pressure head',f(r.compressorPsi)+' psi'],['Boost request',f(r.req)+' psi']);
+ if(mode==='pd'||mode==='cent')items.push(['Drive loss',f(r.driveLoss)+' hp'],['Drive speed',pct(r.shaftFraction)+' rated'],['Efficiency',pct(r.efficiency)]);
+ if(run.g.one('nitrous_system'))items.push(['Requested',f(r.shotCmd)+' hp'],['Spraying',f(r.shot)+' hp'],['Bottle',f(r.bottle)+' s']);
+ items.push(['Injector duty',pct(r.duty)],['Pump load',pct(r.pumpDuty)],['Lambda',r.delivered.toFixed(2)]);
+ $('reads').innerHTML=items.map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('');
+}
+function stop(){cancelAnimationFrame(raf);raf=0;$('play').textContent='▶ Replay'}
+$('play').onclick=()=>{
+ if(raf){stop();return}
+ const start=performance.now();$('play').textContent='■ Stop';
+ function tick(now){const i=run.rows.findIndex(r=>r.time>=(now-start)/1000);$('scrub').value=i<0?run.rows.length-1:i;inspect();if(i<0)stop();else raf=requestAnimationFrame(tick)}
+ raf=requestAnimationFrame(tick);
+};
+$('pin').onclick=()=>{pin=run;plot()};$('clear').onclick=()=>{pin=null;plot()};
+$('branchScrub').oninput=()=>{stop();$('scrub').value=$('branchScrub').value;inspect()};
+$('scrub').oninput=()=>{stop();inspect()};
+$('chart').onpointerdown=e=>{stop();const b=$('chart').getBoundingClientRect(),x=740*(e.clientX-b.left)/b.width;const i=run.rows.findIndex(r=>run.x(r.time)>=x);$('scrub').value=i<0?run.rows.length-1:i;inspect()};
+$('csv').onclick=()=>{
+ const keys=['time','gear','n','hp','tq','psi','req','compressorPsi','shaftFraction','mass','cfm','iat','driveLoss','driveMult','driveRPM','blowerTemp','blowerWear','powerScale','sweptL','ve','referenceVE','flowGain','flowCap','flowUse','exhaustPsi','tailPsi','pressureRatio','residual','knockMargin','combustionFactor','sparkFactor','mixtureFactor','ignitionFactor','chargeRatio','residence','shotCmd','shot','bottle','duty','pumpDuty','delivered','knock','retard','guard'];
+ const csv=[keys.join(','),...run.rows.map(r=>keys.map(k=>k==='guard'?r.guard.join(' / '):r[k]).join(','))].join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Cinder-'+mode+'-run.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+let panelIndex=3;
+function pickPanel(i){
+ panelIndex=i;
+ for(let j=0;j<4;j++)$('p'+j).hidden=j!==i;
+ for(const b of document.querySelectorAll('[data-panel]'))b.setAttribute('aria-pressed',+b.dataset.panel===i);
+ if(run){systemPlot();inspect()}
+}
+function systemPlot(){
+ const key=['ve','exhaustPsi','iat',mode==='nit'?'shot':'mass'][panelIndex];
+ const label=['Trapped VE · %','Exhaust pressure · psi','Charge temp · °C',mode==='nit'?'Nitrous · hp':'Inlet mass · g/s'][panelIndex];
+ const others=pin?pin.rows:[];
+ const value=r=>r[key]*(key==='ve'?100:1);
+ const max=Math.max(1,...run.rows.map(value),...others.map(value));
+ const xmax=Math.max(run.rows.at(-1).time,pin?.rows.at(-1).time||0);
+ run.detailX=t=>5+630*t/xmax;
+ const path=(rows,dashed)=>'<polyline fill="none" stroke="'+(dashed?'#bac5cd':'#65dfc4')+'" stroke-width="2.5" '+(dashed?'stroke-dasharray="6 4"':'')+' points="'+rows.map(r=>run.detailX(r.time).toFixed(2)+','+(140-126*value(r)/max).toFixed(2)).join(' ')+'"/>';
+ $('detailGraph').innerHTML='<path d="M5 14H635 M5 77H635 M5 140H635" stroke="#354043"/>'+(pin?path(others,true):'')+path(run.rows,false)+'<line id=dMarker y1="5" y2="145" stroke="#ff875e" stroke-width="2"/>';
+ $('traceName').textContent=label+' vs time';
+ $('traceLimit').textContent='0 – '+max.toFixed(1)+(pin?'  /  dashed = pinned':'');
+}
+function detailAt(r){
+ const g=run.g, x=run.detailX(r.time),f=v=>v.toFixed(1),pct=x=>f(100*x)+'%',deg=x=>f(x)+'°';
+ $('dMarker').setAttribute('x1',x);$('dMarker').setAttribute('x2',x);
+ $('branchScrub').value=$('scrub').value;
+ $('branchNow').textContent='Now · '+f(r.hp)+' hp / '+f(r.psi)+' psi';
+ $('focusRPM').textContent=Math.round(r.n)+' RPM  ·  '+r.time.toFixed(2)+' s';
+ let cells,note;
+ if(panelIndex===0){
+   cells=[['Trapped VE',pct(r.ve)],['Baseline VE',pct(r.referenceVE)],['Cam & head flow',pct(r.breathe)],['Boost filling',pct(r.flowGain)],['Air mass',f(r.mass)+' g/s'],['Inlet',Math.round(r.cfm)+' CFM']];
+   note='At this engine speed, actual filling includes the fitted cam, head flow, residual exhaust gas and the narrowest air passage.';
+ }else if(panelIndex===1){
+   const part=r.path.reduce((a,b)=>a.use>b.use?a:b);
+   cells=[['Exhaust',f(r.exhaustPsi)+' psi'],['Tail',f(r.tailPsi)+' psi'],['Exhaust / intake',r.pressureRatio.toFixed(2)+'×'],['Filling lost',pct(r.residual)],['Gate creep',f(r.gateCreep)+' psi'],['Path demand',pct(part.use)]];
+   note='Highest requested flow relative to capacity · '+part.label+' at '+pct(part.use)+'. '+(part.use>=1.5?'Check the airflow guard and try a higher-capacity part.':'The hard threshold is 150% of local rated flow.');
+ }else if(panelIndex===2){
+   cells=[['Charge temp',f(r.iat)+' °C'],['Spark vs best',deg(r.tau-r.retard)],['Knock margin',deg(r.knockMargin)],['Retard',deg(r.retard)],['Delivered λ',r.delivered.toFixed(3)],['Spark delivery',pct(r.ignitionFactor)]];
+   note='Trapped charge is '+r.chargeRatio.toFixed(2)+'× the stock reference at this RPM. '+(r.duty>1||r.pumpDuty>1?'Fuel delivery is short. Check injector and pump loads above.':'The ECU subtracts '+deg(r.residence)+' of knock margin for high load at low speed.');
+ }else if(g.blower){
+   cells=[['Housing',f(r.blowerTemp)+' °C'],['Wear this run',r.blowerWear.toFixed(4)+'%'],['Drive multiplier',r.driveMult.toFixed(3)+'×'],['Drive RPM',Math.round(r.driveRPM)],['Speed limit used',pct(r.shaftFraction)],['Drive loss',f(r.driveLoss)+' hp'],['Flow limit',f(r.flowCap)+' g/s'],['Flow used',pct(r.flowUse)]];
+   note=(r.sweptL?'Nominal swept volume · '+r.sweptL.toFixed(2)+' L per crank revolution. ':'Drive RPM is the head unit input speed adjusted for the selected gears. ')+(r.shaftFraction>1?'Overspeed. Try less drive or a larger unit.':'Compare at the same RPM with the standard pulley.');
+ }else if(g.turbo){
+   cells=[['Command',f(r.req)+' psi'],['Delivered',f(r.psi)+' psi'],['Shaft',pct(r.shaftFraction)],['Flow limit',f(r.flowCap)+' g/s'],['Flow used',pct(r.flowUse)],['Efficiency',pct(r.efficiency)]];
+   note=r.flowUse>.93?'Near compressor choke. For more top-end flow try a larger turbo, or test this one on the S2000.':'Follow the curve toward redline to see whether the compressor can sustain demand.';
+ }else{
+   cells=[['Requested',f(r.shotCmd)+' hp'],['Delivered',f(r.shot)+' hp'],['Bottle left',f(r.bottle)+' s'],['Pump',pct(r.pumpDuty)],['Injectors',pct(r.duty)],['Fuel',f(r.demand)+' g/s']];
+   note='The bottle only drains when the shot is delivered.';
+ }
+ $('detailStats').innerHTML=cells.map(([k,v])=>'<div><small>'+k+'</small>'+v+'</div>').join('');
+ $('explain').textContent=note;
+}
+function selectBySub(id,sub){
+ const items=SIMDATA.parts.filter(p=>p.subcategory===sub).sort((a,b)=>a.stats.drive_mult-b.stats.drive_mult);
+ options(id,['Standard',...items.map(p=>p.name)]);
+}
+function scan(){
+ stop();
+ const turbo=mode==='turbo',key=turbo?'boost':'drive',old=$(key).value;
+ const tests=turbo?[5,10,16,20,26,35,45,60].filter(x=>x<=+$('boost').max):['Standard',...SIMDATA.parts.filter(p=>p.subcategory==='blower_pulley').sort((a,b)=>a.stats.drive_mult-b.stats.drive_mult).map(p=>p.name)];
+ const max=+$('boost').max;
+ if(turbo&&!tests.includes(max))tests.push(max);
+ const out=[];
+ try{
+   for(const v of tests){
+     $(key).value=v;
+     const {top,tq,boost,rows}=calculate(true);
+     const average=rows.reduce((a,r,i)=>a+r.hp*(r.time-(rows[i-1]?.time||0)),0)/rows.at(-1).time;
+     out.push([turbo?v+' psi':String(v).replace('Blower Pulley ',''),boost.psi,top.psi,top.hp,tq.tq,average,...(turbo?[]:[rows.at(-1).blowerTemp,rows.at(-1).blowerWear.toFixed(4)+'%'])]);
+   }
+ }finally{$(key).value=old;if(turbo)$('target').textContent=old+' psi'}
+ $('results').innerHTML='<table><thead><tr>'+[turbo?'Target':'Pulley','Peak psi','psi at peak HP','Peak HP','lb-ft','Avg HP',...(turbo?[]:['End °C','Wear'])].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+out.map(a=>'<tr>'+a.map((v,j)=>'<td>'+(typeof v==="number"?v.toFixed(1):v)+'</td>').join('')+'</tr>').join('')+'</tbody></table><p>Same parts and test cycle. Average HP includes any shift. The selected setup is unchanged.</p>';
+}
+
+for(const b of document.querySelectorAll('[data-panel]'))b.onclick=()=>pickPanel(+b.dataset.panel);
+$('scan').onclick=scan;
+pickPanel(3);
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>family(b.dataset.mode);
+for(const el of document.querySelectorAll('select'))el.onchange=()=>calculate();
+$('car').onchange=()=>{fitOptions();calculate()};
+$('boost').oninput=()=>calculate();
+family('turbo');
+</script></html>

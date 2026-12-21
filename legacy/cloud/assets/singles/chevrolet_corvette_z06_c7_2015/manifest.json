@@ -1,0 +1,40 @@
+{
+  "chevrolet_corvette_z06_c7_2015": {
+    "name": "2015 Chevrolet Corvette Z06 · C7",
+    "type": "Coupe",
+    "sprite": "sprites/chevrolet_corvette_z06_c7_2015.png",
+    "garage": "hd/chevrolet_corvette_z06_c7_2015.png",
+    "frame": {
+      "x": 0,
+      "y": 0,
+      "w": 320,
+      "h": 128
+    },
+    "wheels": [
+      {
+        "position": "rear",
+        "cx": 63.5,
+        "cy": 93.5,
+        "radius": 21,
+        "frame": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        }
+      },
+      {
+        "position": "front",
+        "cx": 252.5,
+        "cy": 93.5,
+        "radius": 21,
+        "frame": {
+          "x": 64,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        }
+      }
+    ]
+  }
+}

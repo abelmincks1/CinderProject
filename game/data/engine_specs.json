@@ -1,0 +1,824 @@
+{
+ "_note": "PROPOSED per-engine data for the Build 02 shared engine. redline_rpm = factory redline or rev limiter; compression = static ratio; hp_rpm = rpm of rated power; real_hp/real_tq = measured output where the rating is known to be low. The official rating still shows in the game. confidence: high = published factory spec, med = widely reported, low = estimate.",
+ "cars": {
+  "alfa_romeo_giulia_quadrifoglio_952_2017": {
+   "redline_rpm": 7000,
+   "compression": 9.3,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "audi_r8_v10_type_42_2010": {
+   "redline_rpm": 8700,
+   "compression": 12.5,
+   "hp_rpm": 8000,
+   "confidence": "high"
+  },
+  "audi_rs3_8v_2017": {
+   "redline_rpm": 7000,
+   "compression": 10.0,
+   "hp_rpm": 6500,
+   "confidence": "med",
+   "note": "peak 5,850-7,000"
+  },
+  "audi_rs6_avant_c7_2014": {
+   "redline_rpm": 6800,
+   "compression": 10.1,
+   "hp_rpm": 6200,
+   "confidence": "med",
+   "note": "peak 5,700-6,700"
+  },
+  "audi_s4_b5_2000": {
+   "redline_rpm": 6800,
+   "compression": 9.3,
+   "hp_rpm": 5800,
+   "confidence": "med"
+  },
+  "audi_tt_rs_8s_2018": {
+   "redline_rpm": 7000,
+   "compression": 10.0,
+   "hp_rpm": 6500,
+   "confidence": "med",
+   "note": "peak 5,850-7,000"
+  },
+  "bmw_2002tii_e10_1971": {
+   "redline_rpm": 6400,
+   "compression": 9.5,
+   "hp_rpm": 5800,
+   "confidence": "med"
+  },
+  "bmw_335i_e92_2007": {
+   "redline_rpm": 7000,
+   "compression": 10.2,
+   "hp_rpm": 5800,
+   "confidence": "high",
+   "real_hp": 325,
+   "real_tq": 330,
+   "real_note": "stock 335i dynos 265-280 whp"
+  },
+  "bmw_m3_e30_1987": {
+   "redline_rpm": 7250,
+   "compression": 10.2,
+   "hp_rpm": 6750,
+   "confidence": "high",
+   "note": "US spec"
+  },
+  "bmw_m3_e36_1995": {
+   "redline_rpm": 6500,
+   "compression": 10.5,
+   "hp_rpm": 6000,
+   "confidence": "med",
+   "note": "US S50B30US"
+  },
+  "bmw_m3_e46_2001": {
+   "redline_rpm": 8000,
+   "compression": 11.5,
+   "hp_rpm": 7900,
+   "confidence": "high"
+  },
+  "bmw_m3_e92_2008": {
+   "redline_rpm": 8400,
+   "compression": 12.0,
+   "hp_rpm": 8300,
+   "confidence": "high"
+  },
+  "bmw_m3_f80_2015": {
+   "redline_rpm": 7300,
+   "compression": 10.2,
+   "hp_rpm": 7000,
+   "confidence": "high",
+   "note": "peak 5,500-7,300"
+  },
+  "bmw_m3_competition_g80_2021": {
+   "redline_rpm": 7200,
+   "compression": 9.3,
+   "hp_rpm": 6250,
+   "confidence": "high"
+  },
+  "bmw_m5_e39_1999": {
+   "redline_rpm": 7000,
+   "compression": 11.0,
+   "hp_rpm": 6600,
+   "confidence": "high"
+  },
+  "ferrari_458_italia_f142_2010": {
+   "redline_rpm": 9000,
+   "compression": 12.5,
+   "hp_rpm": 9000,
+   "confidence": "high"
+  },
+  "ferrari_f40_f40_1987": {
+   "redline_rpm": 7750,
+   "compression": 7.7,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "fiat_500_abarth_312_2012": {
+   "redline_rpm": 6500,
+   "compression": 9.8,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "ford_focus_rs_mk2_2010": {
+   "redline_rpm": 6800,
+   "compression": 8.5,
+   "hp_rpm": 6500,
+   "confidence": "low"
+  },
+  "lamborghini_gallardo_lp560_4_l140_2009": {
+   "redline_rpm": 8500,
+   "compression": 12.5,
+   "hp_rpm": 8000,
+   "confidence": "high"
+  },
+  "lamborghini_huracan_lp610_4_lp610_2015": {
+   "redline_rpm": 8500,
+   "compression": 12.7,
+   "hp_rpm": 8250,
+   "confidence": "high"
+  },
+  "lotus_exige_s_series_3_2012": {
+   "redline_rpm": 7000,
+   "compression": 10.8,
+   "hp_rpm": 7000,
+   "confidence": "med"
+  },
+  "mclaren_720s_p14_2018": {
+   "redline_rpm": 8500,
+   "compression": 8.7,
+   "hp_rpm": 7500,
+   "confidence": "high"
+  },
+  "mercedes_amg_a45_w176_2016": {
+   "redline_rpm": 6700,
+   "compression": 8.6,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "mercedes_amg_c63_w204_2008": {
+   "redline_rpm": 7200,
+   "compression": 11.3,
+   "hp_rpm": 6800,
+   "confidence": "high"
+  },
+  "mercedes_amg_gt_s_c190_2016": {
+   "redline_rpm": 7000,
+   "compression": 10.5,
+   "hp_rpm": 6250,
+   "confidence": "med"
+  },
+  "mercedes_benz_190e_2_5_16_evo_ii_w201_1990": {
+   "redline_rpm": 7700,
+   "compression": 10.5,
+   "hp_rpm": 7200,
+   "confidence": "med"
+  },
+  "mini_cooper_s_r53_2002": {
+   "redline_rpm": 6750,
+   "compression": 8.3,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "peugeot_205_gti_1_9_205_1988": {
+   "redline_rpm": 6500,
+   "compression": 9.6,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "porsche_718_cayman_gt4_982_2020": {
+   "redline_rpm": 8000,
+   "compression": 13.0,
+   "hp_rpm": 7600,
+   "confidence": "high"
+  },
+  "porsche_911_carrera_rs_2_7_classic_1973": {
+   "redline_rpm": 7200,
+   "compression": 8.5,
+   "hp_rpm": 6300,
+   "confidence": "med"
+  },
+  "porsche_911_gt3_997_2_2010": {
+   "redline_rpm": 8500,
+   "compression": 12.2,
+   "hp_rpm": 7900,
+   "confidence": "high"
+  },
+  "porsche_911_gt3_992_2022": {
+   "redline_rpm": 9000,
+   "compression": 13.3,
+   "hp_rpm": 8400,
+   "confidence": "high"
+  },
+  "porsche_911_turbo_993_1996": {
+   "redline_rpm": 6700,
+   "compression": 8.0,
+   "hp_rpm": 5750,
+   "confidence": "med"
+  },
+  "porsche_911_turbo_s_992_2021": {
+   "redline_rpm": 7200,
+   "compression": 8.7,
+   "hp_rpm": 6750,
+   "confidence": "high"
+  },
+  "porsche_944_turbo_951_1986": {
+   "redline_rpm": 6500,
+   "compression": 8.0,
+   "hp_rpm": 5800,
+   "confidence": "low"
+  },
+  "renault_megane_rs_275_trophy_mk3_2014": {
+   "redline_rpm": 6500,
+   "compression": 8.5,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "volkswagen_golf_gti_mk1_1983": {
+   "redline_rpm": 6500,
+   "compression": 9.0,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "volkswagen_golf_gti_mk7_5_2018": {
+   "redline_rpm": 6500,
+   "compression": 9.6,
+   "hp_rpm": 6000,
+   "confidence": "med",
+   "note": "peak 4,700-6,200"
+  },
+  "volkswagen_golf_r_mk7_2015": {
+   "redline_rpm": 6500,
+   "compression": 9.3,
+   "hp_rpm": 6000,
+   "confidence": "med",
+   "note": "peak 5,400-6,200"
+  },
+  "volkswagen_golf_r_mk8_2022": {
+   "redline_rpm": 6500,
+   "compression": 9.6,
+   "hp_rpm": 6000,
+   "confidence": "med",
+   "note": "peak 5,600-6,500"
+  },
+  "honda_civic_si_hatch_eg_1992": {
+   "redline_rpm": 8000,
+   "compression": 10.2,
+   "hp_rpm": 7600,
+   "confidence": "high"
+  },
+  "honda_civic_type_r_ek9_1997": {
+   "redline_rpm": 8400,
+   "compression": 10.8,
+   "hp_rpm": 8200,
+   "confidence": "high"
+  },
+  "honda_civic_type_r_fk8_2017": {
+   "redline_rpm": 7000,
+   "compression": 9.8,
+   "hp_rpm": 6500,
+   "confidence": "high"
+  },
+  "honda_civic_type_r_fl5_2023": {
+   "redline_rpm": 7000,
+   "compression": 9.8,
+   "hp_rpm": 6500,
+   "confidence": "high"
+  },
+  "honda_integra_type_r_dc2_1997": {
+   "redline_rpm": 8400,
+   "compression": 10.6,
+   "hp_rpm": 8000,
+   "confidence": "high"
+  },
+  "honda_nsx_na1_1991": {
+   "redline_rpm": 8000,
+   "compression": 10.2,
+   "hp_rpm": 7100,
+   "confidence": "high"
+  },
+  "honda_s2000_ap1_2000": {
+   "redline_rpm": 9000,
+   "compression": 11.0,
+   "hp_rpm": 8300,
+   "confidence": "high"
+  },
+  "lexus_rc_f_usc10_2015": {
+   "redline_rpm": 7300,
+   "compression": 12.3,
+   "hp_rpm": 7100,
+   "confidence": "high"
+  },
+  "mazda_mx_5_miata_na_1990": {
+   "redline_rpm": 7000,
+   "compression": 9.4,
+   "hp_rpm": 6500,
+   "confidence": "high"
+  },
+  "mazda_mx_5_miata_nd_2016": {
+   "redline_rpm": 6800,
+   "compression": 13.0,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "mazda_mazdaspeed3_bl_2010": {
+   "redline_rpm": 6500,
+   "compression": 9.5,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "mazda_rx_7_fd3s_1993": {
+   "redline_rpm": 8000,
+   "compression": 9.0,
+   "hp_rpm": 6500,
+   "confidence": "high"
+  },
+  "mazda_rx_7_turbo_ii_fc3s_1986": {
+   "redline_rpm": 7000,
+   "compression": 8.5,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "mazda_rx_8_se3p_2004": {
+   "redline_rpm": 9000,
+   "compression": 10.0,
+   "hp_rpm": 8500,
+   "confidence": "high"
+  },
+  "mitsubishi_3000gt_vr_4_z16a_1991": {
+   "redline_rpm": 7000,
+   "compression": 8.0,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "mitsubishi_eclipse_gsx_2g_1995": {
+   "redline_rpm": 7000,
+   "compression": 8.5,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "mitsubishi_lancer_evolution_ix_mr_ct9a_2006": {
+   "redline_rpm": 7000,
+   "compression": 8.8,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "mitsubishi_lancer_evolution_x_gsr_cz4a_2008": {
+   "redline_rpm": 7000,
+   "compression": 9.0,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "nissan_240sx_silvia_s13_1989": {
+   "redline_rpm": 7500,
+   "compression": 8.5,
+   "hp_rpm": 6000,
+   "confidence": "low",
+   "note": "SR20DET red top"
+  },
+  "nissan_350z_z33_2003": {
+   "redline_rpm": 7500,
+   "compression": 10.6,
+   "hp_rpm": 6800,
+   "confidence": "med",
+   "note": "306 hp matches the 2007 VQ35HR, so its redline is used"
+  },
+  "nissan_370z_z34_2009": {
+   "redline_rpm": 7500,
+   "compression": 11.0,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "nissan_fairlady_z_240z_s30_1970": {
+   "redline_rpm": 7000,
+   "compression": 9.0,
+   "hp_rpm": 5600,
+   "confidence": "med"
+  },
+  "nissan_gt_r_r35_2009": {
+   "redline_rpm": 7000,
+   "compression": 9.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "nissan_silvia_spec_r_s15_1999": {
+   "redline_rpm": 7500,
+   "compression": 8.5,
+   "hp_rpm": 6400,
+   "confidence": "med"
+  },
+  "nissan_skyline_2000gt_r_kpgc10_1970": {
+   "redline_rpm": 7600,
+   "compression": 9.5,
+   "hp_rpm": 7000,
+   "confidence": "low",
+   "note": "S20: 160 hp at 7,000"
+  },
+  "nissan_skyline_gt_r_r32_1989": {
+   "redline_rpm": 8000,
+   "compression": 8.5,
+   "hp_rpm": 6800,
+   "confidence": "high",
+   "real_hp": 300,
+   "real_note": "gentlemen's agreement rating; dynos about 300 crank"
+  },
+  "nissan_skyline_gt_r_r33_1995": {
+   "redline_rpm": 8000,
+   "compression": 8.5,
+   "hp_rpm": 6800,
+   "confidence": "high",
+   "real_hp": 310,
+   "real_note": "gentlemen's agreement rating"
+  },
+  "nissan_skyline_gt_r_r34_1999": {
+   "redline_rpm": 8000,
+   "compression": 8.5,
+   "hp_rpm": 6800,
+   "confidence": "high",
+   "real_hp": 320,
+   "real_note": "gentlemen's agreement rating; stock R34 dynos 280-308 whp"
+  },
+  "nissan_skyline_gt_t_r34_1998": {
+   "redline_rpm": 7500,
+   "compression": 9.0,
+   "hp_rpm": 6400,
+   "confidence": "low"
+  },
+  "nissan_z_rz34_2023": {
+   "redline_rpm": 7000,
+   "compression": 10.3,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "subaru_brz_zd8_2022": {
+   "redline_rpm": 7500,
+   "compression": 12.5,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "subaru_impreza_22b_sti_gc8_1998": {
+   "redline_rpm": 8000,
+   "compression": 8.0,
+   "hp_rpm": 6000,
+   "confidence": "low",
+   "note": "compression from STI; sources give 7,300 or 8,000 rpm"
+  },
+  "subaru_wrx_sti_gd_2004": {
+   "redline_rpm": 7000,
+   "compression": 8.2,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "subaru_wrx_sti_va_2015": {
+   "redline_rpm": 6700,
+   "compression": 8.2,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "toyota_altezza_rs200_is300_sxe10_1998": {
+   "redline_rpm": 7800,
+   "compression": 11.5,
+   "hp_rpm": 7600,
+   "confidence": "med",
+   "note": "3S-GE BEAMS"
+  },
+  "toyota_celica_gt_four_st205_1994": {
+   "redline_rpm": 7000,
+   "compression": 8.5,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "toyota_chaser_tourer_v_jzx100_1996": {
+   "redline_rpm": 7000,
+   "compression": 9.0,
+   "hp_rpm": 6200,
+   "confidence": "med"
+  },
+  "toyota_gr_supra_3_0_a90_2020": {
+   "redline_rpm": 7000,
+   "compression": 11.0,
+   "hp_rpm": 6000,
+   "confidence": "high",
+   "note": "peak 5,000-6,500",
+   "real_hp": 385,
+   "real_tq": 420,
+   "real_note": "stock 2020 cars dyno 338-339 whp"
+  },
+  "toyota_gr_yaris_gxpa16_2020": {
+   "redline_rpm": 7000,
+   "compression": 10.5,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "toyota_gr86_zn8_2022": {
+   "redline_rpm": 7500,
+   "compression": 12.5,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "toyota_mr2_turbo_sw20_1991": {
+   "redline_rpm": 7000,
+   "compression": 8.8,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "toyota_sprinter_trueno_corolla_levin_ae86_1983": {
+   "redline_rpm": 7600,
+   "compression": 9.4,
+   "hp_rpm": 6600,
+   "confidence": "med"
+  },
+  "toyota_supra_turbo_a80_1993": {
+   "redline_rpm": 6800,
+   "compression": 8.5,
+   "hp_rpm": 5600,
+   "confidence": "high"
+  },
+  "buick_grand_national_gnx_g_body_1987": {
+   "redline_rpm": 5500,
+   "compression": 8.0,
+   "hp_rpm": 4400,
+   "confidence": "med",
+   "real_hp": 300,
+   "real_tq": 400,
+   "real_note": "independent tests: over 300 hp and 400 lb-ft"
+  },
+  "cadillac_cts_v_3rd_gen_2016": {
+   "redline_rpm": 6500,
+   "compression": 10.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "chevrolet_camaro_ss_6th_gen_2016": {
+   "redline_rpm": 6600,
+   "compression": 11.5,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "chevrolet_camaro_z_28_1st_gen_1969": {
+   "redline_rpm": 7000,
+   "compression": 11.0,
+   "hp_rpm": 5800,
+   "confidence": "low"
+  },
+  "chevrolet_camaro_zl1_6th_gen_2017": {
+   "redline_rpm": 6500,
+   "compression": 10.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "chevrolet_chevelle_ss_454_ls6_1970": {
+   "redline_rpm": 6000,
+   "compression": 11.25,
+   "hp_rpm": 5600,
+   "confidence": "low"
+  },
+  "chevrolet_corvette_stingray_c8_2020": {
+   "redline_rpm": 6600,
+   "compression": 11.5,
+   "hp_rpm": 6450,
+   "confidence": "high"
+  },
+  "chevrolet_corvette_z06_c5_2001": {
+   "redline_rpm": 6500,
+   "compression": 10.5,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "chevrolet_corvette_z06_c6_2006": {
+   "redline_rpm": 7000,
+   "compression": 11.0,
+   "hp_rpm": 6300,
+   "confidence": "high"
+  },
+  "chevrolet_corvette_z06_c7_2015": {
+   "redline_rpm": 6500,
+   "compression": 10.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "dodge_challenger_srt_hellcat_lc_2015": {
+   "redline_rpm": 6200,
+   "compression": 9.5,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "dodge_charger_r_t_440_b_body_1969": {
+   "redline_rpm": 5500,
+   "compression": 10.1,
+   "hp_rpm": 4600,
+   "confidence": "low"
+  },
+  "dodge_viper_srt_vx_i_2013": {
+   "redline_rpm": 6200,
+   "compression": 10.2,
+   "hp_rpm": 6150,
+   "confidence": "high",
+   "note": "Chrysler: redline 6,200, fuel cut 6,400"
+  },
+  "ford_focus_rs_mk3_2016": {
+   "redline_rpm": 6800,
+   "compression": 9.4,
+   "hp_rpm": 6000,
+   "confidence": "med"
+  },
+  "ford_gt_gen1_2005": {
+   "redline_rpm": 6500,
+   "compression": 8.4,
+   "hp_rpm": 6500,
+   "confidence": "med"
+  },
+  "ford_mustang_5_0_lx_fox_body_1987": {
+   "redline_rpm": 6250,
+   "compression": 9.0,
+   "hp_rpm": 4200,
+   "confidence": "med",
+   "note": "factory rev limiter"
+  },
+  "ford_mustang_boss_302_1969_1969": {
+   "redline_rpm": 6150,
+   "compression": 10.5,
+   "hp_rpm": 5800,
+   "confidence": "high",
+   "note": "factory rev limiter 6,150"
+  },
+  "ford_mustang_gt_s550_2018": {
+   "redline_rpm": 7500,
+   "compression": 12.0,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "ford_mustang_shelby_gt350_s550_2016": {
+   "redline_rpm": 8250,
+   "compression": 12.0,
+   "hp_rpm": 7500,
+   "confidence": "high"
+  },
+  "ford_mustang_shelby_gt500_s550_2020": {
+   "redline_rpm": 7500,
+   "compression": 9.5,
+   "hp_rpm": 7300,
+   "confidence": "high"
+  }
+ },
+ "swaps": {
+  "eng_kaze_i4_1_8l_na": {
+   "compression": 10.6,
+   "hp_rpm": 8000,
+   "confidence": "high"
+  },
+  "eng_kaze_i4_2_4l_na": {
+   "compression": 10.5,
+   "hp_rpm": 7000,
+   "confidence": "med"
+  },
+  "eng_kaze_i4_2_0l_t_mk2": {
+   "compression": 8.5,
+   "hp_rpm": 6400,
+   "confidence": "med",
+   "redline_rpm": 7500,
+   "note": "swap file corrected from 7,600 in v0.4.4"
+  },
+  "eng_kaze_i4_2_0l_t_mk3": {
+   "compression": 8.8,
+   "hp_rpm": 6500,
+   "confidence": "med",
+   "redline_rpm": 7000,
+   "note": "swap file corrected from 7,500 in v0.4.4"
+  },
+  "eng_kaze_flat_4_2_5l_t": {
+   "compression": 8.2,
+   "hp_rpm": 6000,
+   "confidence": "med",
+   "redline_rpm": 6700,
+   "note": "swap file corrected from 6,800 in v0.4.4"
+  },
+  "eng_kaze_i6_2_5l_t": {
+   "compression": 9.0,
+   "hp_rpm": 6200,
+   "confidence": "med",
+   "redline_rpm": 7000,
+   "note": "swap file corrected from 7,500 in v0.4.4"
+  },
+  "eng_kaze_i6_2_6l_tt": {
+   "compression": 8.5,
+   "hp_rpm": 6800,
+   "confidence": "high"
+  },
+  "eng_kaze_i6_3_0l_tt": {
+   "compression": 8.5,
+   "hp_rpm": 5600,
+   "confidence": "high",
+   "redline_rpm": 6800,
+   "note": "swap file corrected from 7,500 in v0.4.4"
+  },
+  "eng_kaze_i6_3_0l_t": {
+   "compression": 11.0,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "eng_kaze_v6_3_5l_na": {
+   "compression": 10.5,
+   "hp_rpm": 6200,
+   "confidence": "low"
+  },
+  "eng_kaze_v6_3_8l_tt": {
+   "compression": 9.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "eng_kaze_rotary_r2_1_3l_st": {
+   "compression": 9.0,
+   "hp_rpm": 6500,
+   "confidence": "high"
+  },
+  "eng_thunder_v8_6_2l_na": {
+   "compression": 10.7,
+   "hp_rpm": 5900,
+   "confidence": "high"
+  },
+  "eng_thunder_v8_6_2l_sc": {
+   "compression": 10.0,
+   "hp_rpm": 6400,
+   "confidence": "high"
+  },
+  "eng_thunder_v8_6_2l_sc_mk2": {
+   "compression": 9.5,
+   "hp_rpm": 6000,
+   "confidence": "high"
+  },
+  "eng_thunder_v8_5_0l_na": {
+   "compression": 12.0,
+   "hp_rpm": 7000,
+   "confidence": "high"
+  },
+  "eng_thunder_v8_5_2l_na": {
+   "compression": 12.0,
+   "hp_rpm": 7500,
+   "confidence": "high"
+  },
+  "eng_alpen_i6_3_0l_tt": {
+   "compression": 10.2,
+   "hp_rpm": 5800,
+   "confidence": "high"
+  },
+  "eng_1uz": {
+   "compression": 10.0,
+   "hp_rpm": 5400,
+   "confidence": "med"
+  },
+  "eng_barra": {
+   "compression": 8.7,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "eng_godzilla": {
+   "compression": 10.5,
+   "hp_rpm": 5500,
+   "confidence": "med"
+  },
+  "eng_f20c": {
+   "compression": 11.0,
+   "hp_rpm": 8300,
+   "confidence": "high"
+  },
+  "eng_6bt": {
+   "compression": 17.5,
+   "hp_rpm": 2500,
+   "confidence": "med"
+  },
+  "eng_busa": {
+   "compression": 12.5,
+   "hp_rpm": 9500,
+   "confidence": "med"
+  },
+  "eng_sbc": {
+   "compression": 9.1,
+   "hp_rpm": 5000,
+   "confidence": "low"
+  },
+  "eng_f1_v10": {
+   "compression": 14.0,
+   "hp_rpm": 18000,
+   "confidence": "low"
+  },
+  "eng_cgt_v10": {
+   "compression": 12.0,
+   "hp_rpm": 8000,
+   "confidence": "high"
+  },
+  "eng_26b": {
+   "compression": 10.0,
+   "hp_rpm": 9000,
+   "confidence": "low"
+  },
+  "eng_w16": {
+   "compression": 9.0,
+   "hp_rpm": 6700,
+   "confidence": "med"
+  },
+  "eng_l539": {
+   "compression": 11.8,
+   "hp_rpm": 8500,
+   "confidence": "high"
+  }
+ }
+}

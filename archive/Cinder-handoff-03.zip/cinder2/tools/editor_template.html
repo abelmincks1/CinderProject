@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1015">
+<title>Cinder parts editor</title>
+<style>
+@font-face{font-family:'Pixelify Sans';font-weight:500;font-display:swap;src:url(fonts/pixelify-sans-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Pixelify Sans';font-weight:700;font-display:swap;src:url(fonts/pixelify-sans-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow Condensed';font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}
+:root{--bg:#0d1015;--panel:#161b23;--panel2:#1e2530;--panel3:#262f3c;--line:#2e3846;--ink:#eef1f5;--mute:#8d98a7;--ember:#ff6a2b;--gold:#ffb23e;--good:#4cb85a;--warn:#e8a93a;--bad:#e5484d;
+ --px:'Pixelify Sans',ui-monospace,monospace;--num:'Barlow Condensed',system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button{font:700 13px var(--px);color:var(--ink);background:linear-gradient(var(--panel3) 50%,#212a36 50%);border:2px solid #05070a;border-radius:6px;padding:6px 11px;min-height:34px;cursor:pointer;box-shadow:0 3px 0 #05070a;white-space:nowrap}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #05070a}
+button.hot{background:linear-gradient(#ff7d43 50%,var(--ember) 50%);color:#1a0800}
+button.ghost{background:transparent;box-shadow:none;border-color:var(--line)}
+button.small{min-height:28px;padding:3px 8px;font-size:12px}
+button.danger{color:#ffb3b5}
+button[aria-pressed=true]{background:linear-gradient(#ff7d43 50%,var(--ember) 50%);color:#1a0800}
+input,select,textarea{font:16px/1.35 system-ui,sans-serif;color:var(--ink);background:#0a0d11;border:2px solid #05070a;box-shadow:inset 0 0 0 1px var(--line);border-radius:6px;padding:6px 8px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:64px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--ember);outline-offset:0}
+.top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#0a0d11;border-bottom:2px solid #05070a;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.top::-webkit-scrollbar{display:none}
+.brand{font:700 18px var(--px);color:var(--ember);letter-spacing:.06em;white-space:nowrap;text-shadow:2px 2px 0 #3a1404}
+.brand small{color:var(--mute);font:500 12px var(--px);letter-spacing:0;text-shadow:none;margin-left:4px}
+.pill{font:500 11px var(--px);color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 9px;white-space:nowrap}
+.pill.ok{color:var(--good);border-color:#2c6b36}.pill.busy{color:var(--gold);border-color:#7a5a1d}.pill.err{color:var(--bad);border-color:#7a2a2d}
+.sp{flex:1}
+.count{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:99px;background:#1a0800;color:var(--gold);font-size:11px;line-height:18px}
+.main{flex:1;min-height:0;display:flex}
+.listpane{width:320px;flex:none;display:flex;flex-direction:column;border-right:2px solid #05070a;background:var(--panel);min-height:0}
+.filters{padding:8px;display:flex;flex-direction:column;gap:6px;border-bottom:2px solid #05070a}
+.frow{display:flex;gap:6px;align-items:center}
+.tiers{display:flex;gap:4px;flex-wrap:wrap}
+.tiers button{min-height:26px;padding:2px 7px;font-size:11px}
+.list{flex:1;overflow:auto;padding:4px 0 20px}
+.gh{font:700 11px var(--px);color:var(--ember);letter-spacing:.06em;padding:10px 10px 4px;position:sticky;top:0;background:var(--panel);z-index:1}
+.row{display:grid;grid-template-columns:36px 1fr auto;gap:8px;align-items:center;padding:5px 10px;cursor:pointer;border-left:4px solid transparent}
+.row:hover{background:#1b222c}.row.on{background:#232b37;border-left-color:var(--ember)}
+.row img{width:36px;height:36px;image-rendering:pixelated}
+.row .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .mt{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pr{font:700 14px var(--num);color:var(--gold);text-align:right}
+.row.del .nm{text-decoration:line-through;color:var(--mute)}
+.badge{display:inline-block;font:700 10px var(--px);padding:0 5px;border-radius:4px;margin-left:4px;vertical-align:1px}
+.b-ed{background:#3a2a0c;color:var(--gold)}.b-new{background:#123a1c;color:#7fe08c}.b-del{background:#3a1213;color:#ff9a9d}
+.tier{display:inline-block;font:700 10px var(--px);color:#fff;border-radius:3px;padding:0 5px;border:1px solid #0006}
+.editpane{flex:1;min-width:0;overflow:auto;padding:12px 16px 60px}
+.empty{color:var(--mute);text-align:center;margin-top:12vh;font:500 15px var(--px)}
+.ehead{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.ehead img{width:64px;height:64px;image-rendering:pixelated;background:radial-gradient(60% 70% at 50% 40%,#2a3444,#0b0e13);border-radius:8px;border:2px solid #05070a;flex:none}
+.ehead h2{font:700 20px var(--px);margin:0;word-break:break-word}
+.ehead .id{font:12px ui-monospace,monospace;color:var(--mute);word-break:break-all}
+.eacts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.back{display:none}
+.sec{background:var(--panel);border:2px solid #05070a;border-radius:8px;box-shadow:inset 0 0 0 1px var(--line);margin:10px 0;padding:8px 12px 12px}
+.sec>h3{font:700 13px var(--px);color:var(--ember);letter-spacing:.06em;margin:2px 0 8px;display:flex;align-items:center;gap:8px}
+.sec>h3 small{color:var(--mute);font:500 11px system-ui;letter-spacing:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 12px}
+.f{display:flex;flex-direction:column;gap:3px;min-width:0}
+.f.wide{grid-column:1/-1}
+.f label{font:600 11px system-ui;color:var(--mute);display:flex;align-items:center;gap:6px;min-height:18px}
+.f label .k{font-family:ui-monospace,monospace;font-weight:400;opacity:.7}
+.f .rs{display:none;margin-left:auto;background:none;border:0;box-shadow:none;color:var(--gold);min-height:0;padding:0 2px;font:600 11px system-ui;cursor:pointer}
+.f .rm{margin-left:auto;background:none;border:0;box-shadow:none;color:#ff9a9d;min-height:0;padding:0 2px;font:600 11px system-ui;cursor:pointer}
+.f.chg label{color:var(--gold)}.f.chg .rs{display:inline}
+.f.chg input,.f.chg select,.f.chg textarea{box-shadow:inset 0 0 0 1px #9a6512}
+.f .was{font-size:11px;color:var(--mute);display:none;word-break:break-word}.f.chg .was{display:block}
+.sub{grid-column:1/-1;border-left:3px solid var(--line);padding-left:10px;margin:4px 0}
+.sub>.st{font:700 11px var(--px);color:var(--mute);margin:0 0 6px}
+.chk{display:flex;align-items:center;gap:8px;min-height:38px}.chk input{width:22px;height:22px}
+.prompt{font:13px/1.45 ui-monospace,monospace;min-height:150px;white-space:pre-wrap}
+.hint{font-size:12px;color:var(--mute);margin:4px 0 8px}
+.addrow{display:flex;gap:6px;margin-top:8px}.addrow input{flex:1}
+.modal{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:20;padding:env(safe-area-inset-top) 10px 10px}
+.modal.on{display:flex}
+.mbox{background:var(--panel);border:2px solid #05070a;box-shadow:inset 0 0 0 1px var(--line),0 10px 40px #000;border-radius:10px;width:min(760px,100%);max-height:100%;display:flex;flex-direction:column}
+.mhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:2px solid #05070a}
+.mhead h3{font:700 16px var(--px);margin:0;flex:1}
+.mbody{padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.mbody textarea{min-height:240px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0a0d11;border:2px solid var(--ember);border-radius:8px;padding:8px 14px;font:700 13px var(--px);z-index:30}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
+/* phones held upright: one pane at a time */
+@media (max-width:700px){
+ .listpane{width:100%;border-right:0}
+ .editpane{display:none}
+ body.editing .listpane{display:none}
+ body.editing .editpane{display:block}
+ .back{display:inline-block}
+ .brand small{display:none}
+ .lg{display:none}
+ .pill{max-width:72px;overflow:hidden;text-overflow:ellipsis;font-size:10px;padding:3px 6px}
+ .brand{font-size:15px}
+ .top{gap:6px}.top button{padding:6px 8px}
+ .grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
+/* landscape phones: tighter */
+@media (max-height:460px){
+ .top{padding:5px 8px}.brand{font-size:15px}
+ .filters{padding:6px;gap:4px}
+ .listpane{width:300px}
+ .editpane{padding:8px 12px 40px}
+ .ehead img{width:48px;height:48px}
+ .ehead h2{font-size:17px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+ <span class="brand">CINDER<small>parts editor</small></span>
+ <span class="pill" id="status">Starting…</span>
+ <span class="sp"></span>
+ <button id="bStyle" type="button">Art<span class="lg"> style</span></button>
+ <button id="bPack" type="button">Art<span class="lg"> prompt pack</span></button>
+ <button id="bChanges" class="hot" type="button">Changes<span class="lg"> for Claude</span><span class="count" id="nChanges">0</span></button>
+ <button id="bFile" type="button">Export<span class="lg"> / import</span></button>
+</header>
+<div class="main">
+ <aside class="listpane">
+  <div class="filters">
+   <div class="frow"><input id="q" type="search" placeholder="Search parts, engines…" autocomplete="off"><button id="bNew" type="button" title="Add a new item">+ New</button></div>
+   <div class="frow"><select id="shelf" aria-label="Shelf"></select></div>
+   <div class="tiers" id="tiers"></div>
+  </div>
+  <div class="list" id="list"></div>
+ </aside>
+ <section class="editpane" id="edit"><div class="empty">Pick an item to edit it.</div></section>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox"><div class="mhead"><h3 id="mTitle"></h3><button type="button" class="ghost small" id="mClose">Close</button></div><div class="mbody" id="mBody"></div></div></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<script type="application/json" id="cinder-data">__CINDER_DATA__</script>
+<script>
+'use strict'
+// Cinder parts editor. Every item's fields are editable; edits, notes and new or deleted items are kept per item
+// (edits/<id> in this page's database, or on this device when the database is not available).
+const D=JSON.parse(document.getElementById('cinder-data').textContent)
+const $=id=>document.getElementById(id)
+const ORIG={};D.items.forEach(it=>ORIG[it.id]=it)
+const SHELF_ORDER={},SUB_ORDER={};D.shelves.forEach((s,i)=>{SHELF_ORDER[s[1]]=i;(s[2]||[]).forEach((t,j)=>{if(!(t in SUB_ORDER))SUB_ORDER[t]=j})})
+const TIERS=D.tierColors||{}
+const TIERC=t=>(TIERS[t]&&TIERS[t].hex)||'#8C96A0'
+const ACCENTS=Object.values(TIERS).map(t=>t.name)
+const RARITIES=['common','uncommon','rare','epic','legendary']
+const NAMEKEY={part:'name',engine:'item_name',trans:'item_name',crate:'crate'}
+const KINDNAME={part:'Part',engine:'Engine',trans:'Transmission',crate:'Engine crate'}
+const DEL='__DELETE__'
+const LS='cinder.editor.v1'
+
+let edits={}            // id -> {fields:{path:value}, notes, excl, deleted, isNew, kind, base, from, shelf, unit, updatedAt, synced}
+let style={text:'',updatedAt:0,synced:false}
+let sel=null
+const filt={q:'',shelf:'all',tier:0}
+
+// ---------- helpers ----------
+function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue
+  if(k==='class')e.className=v;else if(k==='value')e.value=v;else if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k in e&&typeof v!=='string')e[k]=v;else e.setAttribute(k,v===true?'':v)}
+ for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c instanceof Node?c:document.createTextNode(String(c)))}return e}
+const clone=o=>o===undefined?undefined:JSON.parse(JSON.stringify(o))
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+function getPath(o,p){for(const k of p.split('.')){if(o==null)return undefined;o=o[k]}return o}
+function setPath(o,p,v){const ks=p.split('.');let c=o;for(let i=0;i<ks.length-1;i++){if(c[ks[i]]==null||typeof c[ks[i]]!=='object'||Array.isArray(c[ks[i]]))c[ks[i]]={};c=c[ks[i]]}
+ if(v===DEL)delete c[ks[ks.length-1]];else c[ks[ks.length-1]]=v}
+function toast(t){const e=h('div',{class:'toast',text:t});document.body.append(e);setTimeout(()=>e.remove(),1600)}
+const fmt=v=>v===undefined?'(none)':typeof v==='string'?JSON.stringify(v):JSON.stringify(v)
+const money=n=>typeof n==='number'?'$'+Math.round(n).toLocaleString('en-US'):''
+
+// ---------- item model ----------
+const allIds=()=>[...D.items.map(i=>i.id),...Object.keys(edits).filter(id=>edits[id].isNew&&!ORIG[id])]
+function baseOf(id){return ORIG[id]?ORIG[id].data:(edits[id]&&edits[id].base)||{}}
+function kindOf(id){return ORIG[id]?ORIG[id].kind:(edits[id]&&edits[id].kind)||'part'}
+function shelfOf(id){return ORIG[id]?ORIG[id].shelf:(edits[id]&&edits[id].shelf)||'Other'}
+function unitOf(id){return ORIG[id]?ORIG[id].unit:(edits[id]&&edits[id].unit)||'Other'}
+function cur(id){const o=clone(baseOf(id))||{};const r=edits[id];if(r&&r.fields)for(const p in r.fields)setPath(o,p,r.fields[p]);return o}
+function nameOf(id){const o=cur(id);return o[NAMEKEY[kindOf(id)]]||o.name||o.item_name||o.game_name||id}
+const FALLBACK_ICON=__FALLBACK_ICONS__
+function iconOf(id){const r=edits[id],k=ORIG[id]?id:(r&&r.from)||'none';return 'art/64/'+(FALLBACK_ICON[k]||k)+'.png'}
+function rec(id){return edits[id]||(edits[id]={fields:{},notes:'',excl:'',deleted:false,isNew:false,updatedAt:0})}
+function meaningful(r){return r&&(r.isNew||r.deleted||(r.notes||'').trim()||(r.excl||'').trim()||Object.keys(r.fields||{}).length)}
+function isEdited(id){return !!meaningful(edits[id])}
+function touch(id){const r=rec(id);r.updatedAt=Date.now();r.synced=false;if(!meaningful(r)&&!r.isNew){/* keep record so the delete reaches the db */}
+ queue('edits/'+id);patchRow(id);updateCount()}
+
+// ---------- persistence ----------
+let db=null,dbReady=false,mode='connecting',lastErr=''
+function lsLoad(){try{const j=JSON.parse(localStorage.getItem(LS)||'null');if(j){edits=j.edits||{};if(j.style)style=j.style}}catch(e){}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({edits,style}))}catch(e){}}
+const dirty=new Set();let working=false,debT=null
+function queue(path){lsSave();dirty.add(path);if(!dbReady){status();return}clearTimeout(debT);debT=setTimeout(work,800);status('saving')}
+function bodyFor(path){
+ if(path==='settings/style')return style.text?{text:style.text,updatedAt:style.updatedAt}:null
+ const id=path.slice(6),r=edits[id];if(!meaningful(r))return null
+ const b={fields:r.fields||{},notes:r.notes||'',excl:r.excl||'',deleted:!!r.deleted,isNew:!!r.isNew,updatedAt:r.updatedAt||Date.now(),name:String(nameOf(id))}
+ if(r.isNew){b.kind=r.kind;b.base=r.base||{};b.from=r.from||null;b.shelf=r.shelf||'Other';b.unit=r.unit||'Other'}return b}
+async function writeDoc(path){const body=bodyFor(path),ref=db.doc(path)
+ const once=()=>body?ref.set(body):ref.delete()
+ try{await once()}catch(e){if(e&&e.code==='unavailable'){await new Promise(r=>setTimeout(r,400+Math.random()*900));await once()}else throw e}
+ if(path==='settings/style')style.synced=true;else{const id=path.slice(6);if(edits[id]){edits[id].synced=true;if(!meaningful(edits[id]))delete edits[id]}}lsSave()}
+async function work(){if(working||!dbReady)return;working=true
+ try{while(dirty.size){const p=dirty.values().next().value;dirty.delete(p);try{await writeDoc(p)}catch(e){lastErr=(e&&e.code)||'error';status('error');if(e&&(e.code==='revoked'||e.code==='not_granted'||e.code==='capability_disabled')){dbReady=false;mode='local';break}}}}
+ finally{working=false;if(dbReady&&!dirty.size&&mode!=='error')status('saved')}}
+function status(s){if(s)mode=s;if(!dbReady&&mode==='saving')mode='local';const el=$('status');el.className='pill'
+ const m={connecting:['Connecting…',''],saving:['Saving…','busy'],saved:['Saved to your cloud','ok'],local:['Saved on this device','busy'],timeout:['Cloud not reached · saved on this device','busy'],error:['Save failed ('+lastErr+') · kept on this device','err']}[mode]||['','']
+
+ el.textContent=m[0];if(m[1])el.classList.add(m[1])}
+async function connect(){status('connecting')
+ const timer=setTimeout(()=>{if(!dbReady)status('timeout')},10000)
+ const c=window.claude;if(!c||typeof c.use!=='function'){clearTimeout(timer);status('local');return}
+ let d=null;try{d=await c.use('db')}catch(e){d=null}
+ if(!d){clearTimeout(timer);status('local');return}
+ try{const [qs,st]=await Promise.all([d.collection('edits').get(),d.doc('settings/style').get()]);clearTimeout(timer);db=d;merge(qs,st);dbReady=true;status(dirty.size?'saving':'saved');if(dirty.size)work()}
+ catch(e){clearTimeout(timer);lastErr=(e&&e.code)||'error';status('local')}}
+function merge(qs,st){const remote={};for(const s of qs.docs){if(s.exists)remote[s.id]=s.data()}
+ const confirmed=!qs.metadata.fromCache
+ // edits Claude has already built into the catalog are marked applied: drop them here so they don't show twice
+ for(const id in remote){if(remote[id].applied){delete edits[id];delete remote[id]}}
+ for(const id in remote){const R=remote[id],L=edits[id];if(!L||(R.updatedAt||0)>=(L.updatedAt||0)){const c=clone(R);delete c.name;c.synced=true;edits[id]=c}else dirty.add('edits/'+id)}
+ for(const id in edits){if(remote[id]||!edits[id])continue;const L=edits[id];if(L.synced&&confirmed)delete edits[id];else if(meaningful(L))dirty.add('edits/'+id)}
+ if(st&&st.exists){const S=st.data();if(!style.updatedAt||(S.updatedAt||0)>=style.updatedAt)style={text:S.text||'',updatedAt:S.updatedAt||0,synced:true};else dirty.add('settings/style')}
+ else if(style.text&&!style.synced)dirty.add('settings/style')
+ lsSave();renderList();updateCount();const ae=document.activeElement;if(sel&&!($('edit').contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)))renderEditor()}
+
+// ---------- list ----------
+function tierOf(o){return typeof o.tier==='number'?o.tier:0}
+function visibleIds(){const q=filt.q.trim().toLowerCase()
+ return allIds().filter(id=>{const o=cur(id)
+  if(filt.shelf==='edited'&&!isEdited(id))return false
+  if(filt.shelf!=='all'&&filt.shelf!=='edited'&&shelfOf(id)!==filt.shelf)return false
+  if(filt.tier&&tierOf(o)!==filt.tier)return false
+  if(q){const hay=(nameOf(id)+' '+id+' '+(o.description||'')+' '+(o.type_label||'')+' '+(o.subcategory||'')+' '+shelfOf(id)).toLowerCase();if(!q.split(/\s+/).every(w=>hay.includes(w)))return false}
+  return true}).sort((a,b)=>(SHELF_ORDER[shelfOf(a)]??999)-(SHELF_ORDER[shelfOf(b)]??999)||(SUB_ORDER[cur(a).subcategory]??99)-(SUB_ORDER[cur(b).subcategory]??99)||tierOf(cur(a))-tierOf(cur(b))||(cur(a).price||0)-(cur(b).price||0))}
+function rowEl(id){const o=cur(id),r=edits[id],t=tierOf(o)
+ const meta=[shelfOf(id),o.type_label||'',t?'T'+t:''].filter(Boolean).join(' · ')
+ const nm=h('div',{class:'nm'},String(nameOf(id)))
+ if(r&&r.isNew)nm.append(h('span',{class:'badge b-new',text:'NEW'}));else if(r&&r.deleted)nm.append(h('span',{class:'badge b-del',text:'CUT'}));else if(isEdited(id))nm.append(h('span',{class:'badge b-ed',text:'EDITED'}))
+ const img=h('img',{alt:'',src:iconOf(id),loading:'lazy'});img.onerror=()=>{img.style.visibility='hidden'}
+ return h('div',{class:'row'+(id===sel?' on':'')+(r&&r.deleted?' del':''),'data-id':id,role:'button',tabindex:'0',onclick:()=>select(id),onkeydown:e=>{if(e.key==='Enter')select(id)}},img,h('div',{style:'min-width:0'},nm,h('div',{class:'mt',text:meta})),h('div',{class:'pr',text:money(o.price)}))}
+function renderList(){const L=$('list');L.textContent='';let last=null;const ids=visibleIds()
+ if(!ids.length){L.append(h('div',{class:'empty',style:'margin-top:30px;font-size:13px',text:'Nothing matches.'}));return}
+ for(const id of ids){const g=shelfOf(id);if(g!==last){L.append(h('div',{class:'gh',text:(unitOf(id)==='Floor'||unitOf(id)==='Swaps'||unitOf(id)==='Other'?'':unitOf(id)+' · ')+g}));last=g}L.append(rowEl(id))}}
+function patchRow(id){const old=document.querySelector('.row[data-id="'+CSS.escape(id)+'"]');if(old)old.replaceWith(rowEl(id))}
+function buildShelfSelect(){const S=$('shelf');S.textContent=''
+ S.append(h('option',{value:'all',text:'All items ('+allIds().length+')'}),h('option',{value:'edited',text:'Edited, new and cut only'}))
+ const units={};for(const [u,n] of D.shelves){(units[u]||(units[u]=[])).push(n)}
+ if(allIds().some(id=>shelfOf(id)==='Other'))(units.Other||(units.Other=[])).push('Other')
+ for(const u in units){const g=h('optgroup',{label:u==='Floor'?'Floor':u});for(const n of units[u]){const c=allIds().filter(id=>shelfOf(id)===n).length;g.append(h('option',{value:n,text:n+' ('+c+')'}))}S.append(g)}
+ S.value=filt.shelf}
+function buildTiers(){const T=$('tiers');T.textContent='';const mk=(t,l)=>h('button',{type:'button','aria-pressed':String(filt.tier===t),onclick:()=>{filt.tier=t;buildTiers();renderList()}},l)
+ T.append(mk(0,'All tiers'));for(const t of [1,2,3,4,5]){const b=mk(t,'T'+t);b.style.borderBottom='3px solid '+TIERC(t);T.append(b)}}
+function updateCount(){$('nChanges').textContent=String(allIds().filter(isEdited).length+(style.text&&style.text!==defaultStyle()?1:0))}
+
+// ---------- editor ----------
+const SECTIONS={
+ part:[['Basics',['name','brand','tier','rarity','price','level_req','weight_lb','subcategory','type_label','category','group','section','description','note','old_name']],['Stats',['stats','suspension_tune','slot']],['Fit & exclusivity',['compat','needs','fit','engine_fit','valvetrain_req','drag_only','requires_ecu_tier','for_type','#excl']],['Art & design',['art','art_sprite','art_accent','art_new','#notes','#prompt']]],
+ engine:[['Basics',['item_name','game_name','family','tier','rarity','price','engine_type','fuel','description']],['Specs',['layout','cylinders','displacement_l','aspiration','valvetrain','factory_hp','factory_torque_lbft','redline_rpm','weight_lb','block_limit_hp','hp_per_liter']],['Fit & exclusivity',['origin','native_mount','bay_size','swap_base_cost','swap_difficulty','ecu_tier_required','#excl']],['Art & design',['#notes','#prompt']]],
+ trans:[['Basics',['item_name','type','gears','gear_ratios','shift_time_ms','torque_capacity_lbft','weight_lb','price','note']],['Fit & exclusivity',['#excl']],['Art & design',['#notes','#prompt']]],
+ crate:[['Basics',['crate','odds','note']],['Art & design',['#notes','#prompt']]]}
+const LONG=new Set(['description','note','art'])
+function label(k){return k.replace(/_/g,' ').replace(/\blb\b/,'lb').replace(/^./,c=>c.toUpperCase())}
+
+function setField(id,path,v){const r=rec(id),o=getPath(baseOf(id),path)
+ if(v!==DEL&&same(v,o))delete r.fields[path];else if(v===DEL&&o===undefined)delete r.fields[path];else r.fields[path]=v
+ // a parent object edit replaces child edits
+ for(const p in r.fields)if(p!==path&&p.startsWith(path+'.'))delete r.fields[p]
+ touch(id)}
+function isChanged(id,path){const r=edits[id];if(!r)return false;if(path in r.fields)return true;for(const p in r.fields)if(p.startsWith(path+'.'))return true;return false}
+
+function parseLike(text,orig,path){
+ if(Array.isArray(orig)){if(orig.length&&orig.every(x=>typeof x==='object'&&x!==null)){try{return JSON.parse(text)}catch(e){return orig}}
+  const parts=text.split(',').map(s=>s.trim()).filter(Boolean);const nums=orig.length&&orig.every(x=>typeof x==='number')
+  return nums?parts.map(Number).filter(x=>!isNaN(x)):parts}
+ if(path.startsWith('compat.')&&typeof orig==='string'&&text.includes(','))return text.split(',').map(s=>s.trim()).filter(Boolean)
+ return text}
+function control(id,path,val,orig){
+ const k=path.split('.').pop(),ref=orig!==undefined?orig:val
+ const onv=v=>{setField(id,path,v);const f=ctl.closest('.f');if(f){f.classList.toggle('chg',isChanged(id,path));const w=f.querySelector('.was');if(w)w.textContent='Was: '+fmt(orig)}}
+ let ctl
+ if(k==='tier'&&kindOf(id)!=='crate'){ctl=h('select',{onchange:e=>onv(Number(e.target.value))});for(const t of [1,2,3,4,5])ctl.append(h('option',{value:String(t),text:'Tier '+t+' · '+((TIERS[t]||{}).name||'')}));ctl.value=String(val)}
+ else if(k==='rarity'){ctl=h('select',{onchange:e=>onv(e.target.value)});for(const r of RARITIES)ctl.append(h('option',{value:r,text:r}));ctl.value=String(val)}
+ else if(k==='art_accent'){ctl=h('select',{onchange:e=>onv(e.target.value)});for(const a of ACCENTS)ctl.append(h('option',{value:a,text:a}));ctl.value=String(val)}
+ else if(k==='subcategory'){ctl=h('input',{type:'text',value:String(val??''),list:'subcats',oninput:e=>onv(e.target.value)})}
+ else if(typeof ref==='boolean'){ctl=h('label',{class:'chk'},h('input',{type:'checkbox',checked:!!val,onchange:e=>onv(e.target.checked)}),'Yes')}
+ else if(typeof ref==='number'){ctl=h('input',{type:'number',step:'any',inputmode:'decimal',value:val==null?'':String(val),oninput:e=>{const n=e.target.value===''?null:Number(e.target.value);if(n===null||!isNaN(n))onv(n)}})}
+ else if(Array.isArray(ref)){const objs=ref.length&&ref.every(x=>typeof x==='object'&&x!==null)
+  ctl=objs?h('textarea',{class:'prompt',style:'min-height:90px',value:JSON.stringify(val,null,1),oninput:e=>{try{onv(JSON.parse(e.target.value))}catch(err){}}})
+   :h('input',{type:'text',value:(Array.isArray(val)?val:[val]).join(', '),placeholder:'comma, separated',oninput:e=>onv(parseLike(e.target.value,ref,path))})}
+ else if(ref!==null&&typeof ref==='object'){ctl=h('textarea',{class:'prompt',style:'min-height:90px',value:JSON.stringify(val,null,1),oninput:e=>{try{onv(JSON.parse(e.target.value))}catch(err){}}})}
+ else{const s=val==null?'':Array.isArray(val)?val.join(', '):String(val)
+  ctl=(LONG.has(k)||s.length>70)?h('textarea',{value:s,rows:s.length>200?5:3,oninput:e=>onv(parseLike(e.target.value,ref,path))}):h('input',{type:'text',value:s,oninput:e=>onv(parseLike(e.target.value,ref,path))})}
+ return ctl}
+function fieldEl(id,path,val,depth,removable){
+ const orig=getPath(baseOf(id),path),k=path.split('.').pop()
+ if(val!==null&&typeof val==='object'&&!Array.isArray(val)&&depth<2){
+  const box=h('div',{class:'sub'},h('div',{class:'st'},label(k),path.includes('.')?h('span',{class:'k',style:'font:400 11px ui-monospace,monospace;opacity:.6;margin-left:6px',text:path}):null))
+  const g=h('div',{class:'grid'});for(const ck of Object.keys(val))g.append(fieldEl(id,path+'.'+ck,val[ck],depth+1,k==='stats'||k==='curve_bias'||k==='compat'))
+  box.append(g);if(k==='stats'||k==='compat'||k==='curve_bias')box.append(addKeyRow(id,path));return box}
+ const ctl=control(id,path,val,orig)
+ const wide=LONG.has(k)||(typeof val==='string'&&val.length>70)||(val&&typeof val==='object'&&!(Array.isArray(val)&&val.every(x=>typeof x!=='object')))
+ const f=h('div',{class:'f'+(wide?' wide':'')+(isChanged(id,path)?' chg':'')},
+  h('label',null,label(k),h('span',{class:'k',text:depth?'':''}),
+   h('button',{type:'button',class:'rs',title:'Reset to original',onclick:()=>{const r=rec(id);delete r.fields[path];for(const p in r.fields)if(p.startsWith(path+'.'))delete r.fields[p];touch(id);renderEditor()}},'↺ reset'),
+   removable&&orig!==undefined?h('button',{type:'button',class:'rm',title:'Remove this field',onclick:()=>{setField(id,path,DEL);renderEditor()}},'✕'):null,
+   removable&&orig===undefined?h('button',{type:'button',class:'rm',title:'Remove this new field',onclick:()=>{const r=rec(id);delete r.fields[path];touch(id);renderEditor()}},'✕'):null),
+  ctl,h('div',{class:'was',text:'Was: '+fmt(orig)}))
+ return f}
+function addKeyRow(id,path){const inp=h('input',{type:'text',placeholder:'new field name, e.g. boost_psi_max',autocapitalize:'off'})
+ const typ=h('select',{style:'width:auto'},h('option',{value:'number',text:'number'}),h('option',{value:'text',text:'text'}),h('option',{value:'list',text:'list'}))
+ return h('div',{class:'addrow'},inp,typ,h('button',{type:'button',class:'small',onclick:()=>{const k=inp.value.trim().replace(/\s+/g,'_');if(!/^[A-Za-z0-9_]+$/.test(k))return toast('Use letters, digits and _');setField(id,path+'.'+k,typ.value==='number'?0:typ.value==='list'?[]:'');renderEditor()}},'+ Add'))}
+function removedList(id){const r=edits[id];if(!r)return null;const gone=Object.keys(r.fields).filter(p=>r.fields[p]===DEL);if(!gone.length)return null
+ return h('div',{class:'hint'},'Removed fields: ',...gone.map(p=>h('button',{type:'button',class:'small ghost',style:'margin:2px',onclick:()=>{delete r.fields[p];touch(id);renderEditor()}},p+' ↺')))}
+
+function noteEl(id,key,title,hint){const r=edits[id]||{};const ta=h('textarea',{rows:4,value:r[key]||'',placeholder:hint,oninput:e=>{rec(id)[key]=e.target.value;touch(id);ta.closest('.f').classList.toggle('chg',!!e.target.value.trim());if(key==='notes'){const p=$('pp');if(p)p.value=pixelPrompt(id)}}})
+ return h('div',{class:'f wide'+((r[key]||'').trim()?' chg':'')},h('label',null,title),ta)}
+function promptEl(id){const ta=h('textarea',{id:'pp',class:'prompt',readonly:true,value:pixelPrompt(id)})
+ return h('div',{class:'f wide'},h('label',null,'Pixel-art prompt',h('button',{type:'button',class:'small',style:'margin-left:auto',onclick:()=>copy(pixelPrompt(id))},'Copy')),ta)}
+
+function select(id){sel=id;document.body.classList.add('editing');document.querySelectorAll('.row.on').forEach(e=>e.classList.remove('on'));const r=document.querySelector('.row[data-id="'+CSS.escape(id)+'"]');if(r)r.classList.add('on');renderEditor();$('edit').scrollTop=0}
+function renderEditor(){const E=$('edit'),id=sel;E.textContent='';if(!id||(!ORIG[id]&&!(edits[id]&&edits[id].isNew))){E.append(h('div',{class:'empty',text:'Pick an item to edit it.'}));return}
+ const o=cur(id),k=kindOf(id),r=edits[id]||{},t=tierOf(o)
+ const img=h('img',{alt:'',src:iconOf(id)});img.onerror=()=>{img.style.visibility='hidden'}
+ E.append(h('div',{class:'ehead'},img,h('div',{style:'min-width:0'},
+  h('h2',null,String(nameOf(id)),' ',t?h('span',{class:'tier',style:'background:'+TIERC(t),text:'T'+t}):null,r.isNew?h('span',{class:'badge b-new',text:'NEW'}):null,r.deleted?h('span',{class:'badge b-del',text:'CUT'}):null),
+  h('div',{class:'id',text:KINDNAME[k]+' · '+shelfOf(id)+' · '+id+(r.from?' · copied from '+r.from:'')}))))
+ E.append(h('div',{class:'eacts'},
+  h('button',{type:'button',class:'small back',onclick:()=>{document.body.classList.remove('editing')}},'‹ List'),
+  h('button',{type:'button',class:'small',onclick:()=>newItem(id)},'Duplicate'),
+  r.isNew?h('button',{type:'button',class:'small danger',onclick:()=>{if(!confirm('Remove this new item from the editor?'))return;edits[id]={fields:{},notes:'',excl:'',deleted:false,isNew:false,updatedAt:Date.now()};touch(id);delete edits[id];lsSave();sel=null;buildShelfSelect();renderList();renderEditor();document.body.classList.remove('editing')}},'Discard new item')
+   :h('button',{type:'button',class:'small danger',onclick:()=>{rec(id).deleted=!rec(id).deleted;touch(id);renderEditor()}},r.deleted?'Keep (undo cut)':'Cut from game'),
+  isEdited(id)&&!r.isNew?h('button',{type:'button',class:'small ghost',onclick:()=>{if(!confirm('Reset every change, note and cut on this item?'))return;edits[id]={fields:{},notes:'',excl:'',deleted:false,isNew:false,updatedAt:Date.now(),synced:false};touch(id);renderEditor()}},'Reset item'):null))
+ if(r.deleted)E.append(h('div',{class:'hint',style:'color:#ff9a9d',text:'Marked to cut from the game. The change list will tell Claude to remove it.'}))
+ const used=new Set()
+ for(const [title,keys] of SECTIONS[k]||SECTIONS.part){const sec=h('div',{class:'sec'},h('h3',null,title));const g=h('div',{class:'grid'})
+  for(const key of keys){
+   if(key==='#excl'){g.append(noteEl(id,'excl','Exclusivity & fitment notes','Which cars, makes, engines or styles this should (or should not) fit, e.g. "Pushrod V8s only: LS, SBC, Coyote, HEMI. Not German I6/V8."'));continue}
+   if(key==='#notes'){g.append(noteEl(id,'notes','Design ideas & styling','Your ideas for how it looks: shape, color, materials, details, what makes the tiers different…'));continue}
+   if(key==='#prompt'){g.append(promptEl(id));continue}
+   if(!(key in o))continue;used.add(key);g.append(fieldEl(id,key,o[key],0,false))}
+  if(title==='Stats'&&!('stats' in o)){g.append(addKeyRow(id,'stats'))}
+  if(g.children.length){sec.append(g);E.append(sec)}}
+ const rest=Object.keys(o).filter(x=>!used.has(x)&&x!=='id')
+ if(rest.length){const sec=h('div',{class:'sec'},h('h3',null,'Other fields',h('small',{text:'everything else on this item'})));const g=h('div',{class:'grid'});for(const key of rest)g.append(fieldEl(id,key,o[key],0,false));sec.append(g);E.append(sec)}
+ const rl=removedList(id);if(rl)E.append(rl)}
+
+// ---------- new items ----------
+function newId(){return 'new_'+Date.now().toString(36)+Math.random().toString(36).slice(2,5)}
+function blank(kind,sub){if(kind==='engine')return {item_name:'New engine',family:'',tier:1,rarity:'common',price:0,engine_type:'',fuel:'gasoline',layout:'I4',cylinders:4,displacement_l:2.0,aspiration:'NA',factory_hp:0,factory_torque_lbft:0,redline_rpm:7000,weight_lb:0,description:''}
+ if(kind==='trans')return {item_name:'New transmission',type:'manual',gears:6,gear_ratios:[],shift_time_ms:300,torque_capacity_lbft:0,weight_lb:0,price:0,note:''}
+ return {name:'New part',tier:1,rarity:'common',price:0,level_req:1,weight_lb:0,subcategory:sub||'',type_label:D.typeLabels[sub]||'',description:'',stats:{},compat:{layouts:'any',aspiration:'any',excludes_layouts:[]},art:'',art_sprite:'',art_accent:'Gunmetal'}}
+function newItem(fromId){const id=newId()
+ if(fromId){const b=clone(cur(fromId));delete b.id;const nk=NAMEKEY[kindOf(fromId)];if(nk&&b[nk])b[nk]=b[nk]+' (copy)'
+  edits[id]={fields:{},notes:'',excl:'',deleted:false,isNew:true,kind:kindOf(fromId),base:b,from:ORIG[fromId]?fromId:(edits[fromId]&&edits[fromId].from)||null,shelf:shelfOf(fromId),unit:unitOf(fromId),updatedAt:Date.now()}}
+ else{const shelf=filt.shelf!=='all'&&filt.shelf!=='edited'?filt.shelf:null,sh=D.shelves.find(s=>s[1]===shelf)
+  const kind=shelf==='Engines'?'engine':shelf==='Transmissions'?'trans':'part',sub=sh&&sh[2]?sh[2][0]:''
+  edits[id]={fields:{},notes:'',excl:'',deleted:false,isNew:true,kind,base:blank(kind,sub),from:null,shelf:shelf||'Other',unit:sh?sh[0]:'Other',updatedAt:Date.now()}}
+ touch(id);buildShelfSelect();renderList();select(id);toast('New item added')}
+
+// ---------- prompts ----------
+function defaultStyle(){const a=D.artStyle||{},out=[];for(const k in a){const v=a[k];if(v&&typeof v==='object'){out.push(label(k)+':');for(const m in v)out.push('  - '+m+': '+v[m])}else out.push(label(k)+': '+v)}return out.join('\n')}
+const styleText=()=>style.text||defaultStyle()
+function pixelPrompt(id){const o=cur(id),k=kindOf(id),r=edits[id]||{},t=tierOf(o),T=TIERS[t]||null
+ const acc=o.art_accent||(T&&T.name)||'',accHex=(Object.values(TIERS).find(x=>x.name===acc)||{}).hex||''
+ const L=['Pixel-art shop icon for "Cinder", a mobile drag-racing and car-tuning game.',
+  'Item: '+nameOf(id)+' ('+[KINDNAME[k],o.type_label||shelfOf(id)].filter(Boolean).join(', ')+(t?', tier '+t:'')+').']
+ if(o.art)L.push('What it looks like: '+o.art)
+ else if(k==='engine')L.push('What it looks like: '+[o.engine_type||'',o.layout?o.layout+' engine':'','on a small display stand, three-quarter view'].filter(Boolean).join(', ')+'.')
+ else if(k==='trans')L.push('What it looks like: '+(o.type||'')+' transmission, '+(o.gears||'')+' speeds, bellhousing facing left.')
+ else if(o.description)L.push('About it: '+o.description)
+ if((r.notes||'').trim())L.push('Design ideas: '+r.notes.trim())
+ if(acc)L.push('Tier accent: '+acc+(accHex?' '+accHex:'')+' on the accent area only; other tiers of this part share the same base sprite.')
+ L.push('','Style guide:',styleText(),'','Output: 64x64 and 128x128 PNG, transparent background, no text, logos or brand names.')
+ return L.join('\n')}
+function changesPrompt(){const ids=allIds().filter(isEdited)
+ const L=['Cinder catalog changes from the parts editor ('+ids.length+' item'+(ids.length===1?'':'s')+').','Apply these to data/parts_database.json and data/engine_swaps.json, keep the sim and game in sync, then rerun the tests.','']
+ if(style.text&&style.text!==defaultStyle())L.push('ART STYLE GUIDE (replace the current one):',style.text,'')
+ const del=ids.filter(id=>edits[id].deleted&&!edits[id].isNew),nw=ids.filter(id=>edits[id].isNew),ed=ids.filter(id=>!edits[id].deleted&&!edits[id].isNew)
+ const fields=id=>{const r=edits[id],out=[];for(const p of Object.keys(r.fields).sort()){const v=r.fields[p],o=getPath(baseOf(id),p);out.push(v===DEL?'- remove '+p+' (was '+fmt(o)+')':o===undefined?'- add '+p+' = '+fmt(v):'- '+p+': '+fmt(o)+' → '+fmt(v))}
+  if((r.excl||'').trim())out.push('- Exclusivity/fitment: '+r.excl.trim());if((r.notes||'').trim())out.push('- Design ideas: '+r.notes.trim());return out}
+ const where=id=>[shelfOf(id),cur(id).type_label].filter(Boolean).join(' · ')
+ if(del.length){L.push('CUT FROM THE GAME:');for(const id of del)L.push('- '+id+' "'+nameOf(id)+'" ('+where(id)+')'+((edits[id].excl||edits[id].notes||'').trim()?' — note: '+[edits[id].excl,edits[id].notes].filter(x=>x&&x.trim()).join(' / '):''));L.push('')}
+ if(nw.length){L.push('NEW ITEMS:');for(const id of nw){const r=edits[id],o=cur(id);L.push('* NEW '+KINDNAME[r.kind||'part']+' "'+nameOf(id)+'" on '+(r.shelf||'Other')+(r.from?' (copied from '+r.from+')':''))
+  L.push('  '+JSON.stringify(o));if((r.excl||'').trim())L.push('  Exclusivity/fitment: '+r.excl.trim());if((r.notes||'').trim())L.push('  Design ideas: '+r.notes.trim())}L.push('')}
+ if(ed.length){L.push('EDITS:');for(const id of ed){L.push('* '+id+' "'+(ORIG[id]?(ORIG[id].data[NAMEKEY[ORIG[id].kind]]||id):id)+'" ('+where(id)+')');L.push(...fields(id).map(x=>'  '+x))}}
+ if(!ids.length&&!(style.text&&style.text!==defaultStyle()))L.push('(No changes yet.)')
+ return L.join('\n')}
+
+// ---------- modals, copy, export ----------
+function modal(title,body){$('mTitle').textContent=title;const B=$('mBody');B.textContent='';B.append(...body);$('modal').classList.add('on')}
+$('mClose').onclick=()=>$('modal').classList.remove('on')
+$('modal').addEventListener('click',e=>{if(e.target.id==='modal')$('modal').classList.remove('on')})
+async function copy(text){try{await navigator.clipboard.writeText(text);toast('Copied')}catch(e){const ta=h('textarea',{value:text,style:'position:fixed;opacity:0;left:0;top:0'});document.body.append(ta);ta.select();try{document.execCommand('copy');toast('Copied')}catch(err){toast('Select the text and copy it')}ta.remove()}}
+// Prompt pack: every pixel-art prompt for the parts that still need their own drawing (or for everything), ready to paste into an image tool one block at a time.
+function packText(all){const ids=allIds().filter(id=>{const o=cur(id);return o&&!(edits[id]||{}).deleted&&(all||o.art_new)})
+ return ids.map((id,i)=>'### '+(i+1)+'. '+nameOf(id)+'\n'+pixelPrompt(id)).join('\n\n----\n\n')}
+$('bPack').onclick=()=>{let all=false;const ta=h('textarea',{class:'prompt',style:'min-height:300px',readonly:true,value:packText(false)}),n=()=>ta.value.split('\n### ').length
+ const info=h('div',{class:'hint',text:'One prompt per item that still needs its own drawing ('+n()+'). Each prompt is self-contained.'})
+ modal('Art prompt pack',[info,ta,h('div',{class:'frow'},h('button',{type:'button',class:'hot',onclick:()=>copy(ta.value)},'Copy all'),
+  h('button',{type:'button',onclick:e=>{all=!all;ta.value=packText(all);info.textContent=all?'Every item ('+n()+').':'One prompt per item that still needs its own drawing ('+n()+'). Each prompt is self-contained.';e.target.textContent=all?'Only new art':'Every item'}},'Every item'))])}
+$('bChanges').onclick=()=>{const t=changesPrompt(),ta=h('textarea',{class:'prompt',readonly:true,value:t})
+ modal('Changes for Claude',[h('div',{class:'hint',text:'Paste this into the chat with Claude to apply your edits to the game.'}),ta,h('div',{class:'frow'},h('button',{type:'button',class:'hot',onclick:()=>copy(t)},'Copy change list'))])}
+$('bStyle').onclick=()=>{const ta=h('textarea',{class:'prompt',style:'min-height:300px',value:styleText(),oninput:e=>{style.text=e.target.value===defaultStyle()?'':e.target.value;style.updatedAt=Date.now();style.synced=false;queue('settings/style');updateCount()}})
+ modal('Art style guide',[h('div',{class:'hint',text:'Shared by every pixel-art prompt. Edit freely; the change list includes it when it differs from the original.'}),ta,
+  h('div',{class:'frow'},h('button',{type:'button',onclick:()=>copy(styleText())},'Copy'),h('button',{type:'button',class:'ghost',onclick:()=>{style.text='';style.updatedAt=Date.now();style.synced=false;queue('settings/style');ta.value=defaultStyle();updateCount()}},'Reset to original'))])}
+function exportText(){return JSON.stringify({app:'cinder-parts-editor',version:1,exportedAt:new Date().toISOString(),style:style.text?{text:style.text,updatedAt:style.updatedAt}:null,edits:Object.fromEntries(Object.entries(edits).filter(([id,r])=>meaningful(r)).map(([id,r])=>{const c=clone(r);delete c.synced;return [id,c]}))},null,1)}
+async function getDownloads(){const c=window.claude;if(!c||typeof c.use!=='function')return null;try{return await Promise.race([c.use('downloads'),new Promise(r=>setTimeout(()=>r(null),2000))])}catch(e){return null}}
+async function download(){const text=exportText(),name='cinder-editor-'+new Date().toISOString().slice(0,10)+'.json'
+ const dl=await getDownloads();if(dl){try{await dl.save({filename:name,data:text});toast('Saved '+name);return}catch(e){/* declined or failed: fall back */}}
+ try{const a=h('a',{href:URL.createObjectURL(new Blob([text],{type:'application/json'})),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}catch(e){toast('Download not available here')}}
+$('bFile').onclick=()=>{const n=Object.values(edits).filter(meaningful).length
+ modal('Export / import',[h('div',{class:'hint',text:n+' edited item'+(n===1?'':'s')+'. Export saves every edit, note and new item to a file; import loads a file you exported (it replaces those items here).'}),
+  h('div',{class:'opts'},h('button',{type:'button',class:'hot',onclick:download},'Export JSON file'),h('button',{type:'button',onclick:()=>copy(exportText())},'Copy JSON'),h('button',{type:'button',onclick:()=>$('importFile').click()},'Import JSON file'))])}
+$('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
+ try{const j=JSON.parse(await f.text());if(!j||typeof j.edits!=='object')throw new Error('Not an editor export');let n=0
+  for(const [id,r] of Object.entries(j.edits)){if(!/^[A-Za-z0-9_.~:@+-]{1,180}$/.test(id)||!r||typeof r!=='object')continue
+   edits[id]={fields:r.fields&&typeof r.fields==='object'?r.fields:{},notes:String(r.notes||''),excl:String(r.excl||''),deleted:!!r.deleted,isNew:!!r.isNew,kind:r.kind,base:r.base,from:r.from||null,shelf:r.shelf,unit:r.unit,updatedAt:Date.now(),synced:false};dirty.add('edits/'+id);n++}
+  if(j.style&&j.style.text){style={text:String(j.style.text),updatedAt:Date.now(),synced:false};dirty.add('settings/style')}
+  lsSave();if(dbReady){clearTimeout(debT);debT=setTimeout(work,300);status('saving')}
+  buildShelfSelect();renderList();updateCount();renderEditor();toast('Imported '+n+' items');$('modal').classList.remove('on')}
+ catch(err){toast('Could not import: '+err.message)}}
+
+// ---------- wiring ----------
+let qT=null
+$('q').oninput=e=>{clearTimeout(qT);qT=setTimeout(()=>{filt.q=e.target.value;renderList()},120)}
+$('shelf').onchange=e=>{filt.shelf=e.target.value;renderList()}
+$('bNew').onclick=()=>{const opts=[h('button',{type:'button',class:'hot',onclick:()=>{$('modal').classList.remove('on');newItem(null)}},'Blank '+(filt.shelf!=='all'&&filt.shelf!=='edited'?filt.shelf.toLowerCase()+' item':'part'))]
+ if(sel)opts.push(h('button',{type:'button',onclick:()=>{$('modal').classList.remove('on');newItem(sel)}},'Copy of "'+nameOf(sel)+'"'))
+ modal('Add a new item',[h('div',{class:'hint',text:'Pick a shelf in the list first to start a blank item there, or copy the item you have open.'}),h('div',{class:'opts'},...opts)])}
+const dl=h('datalist',{id:'subcats'});for(const s of D.subcategories)dl.append(h('option',{value:s}));document.body.append(dl)
+window.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').classList.remove('on')})
+
+lsLoad();buildShelfSelect();buildTiers();renderList();updateCount();status('connecting');connect()
+</script>
+</body>
+</html>

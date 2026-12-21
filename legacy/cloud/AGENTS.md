@@ -1,0 +1,4 @@
+# Cinder collaboration
+Read HANDOFF.md, START_HERE.md, the affected systems/NN logs and studio/dependencies.json. Treat reference/ as historical. Keep code and previews private. Never commit credentials, user saves or personal data.
+Start from current main in an isolated clone or worktree. Claim one issue and use NN/issue-description. Declare shared files before editing. Coordinate overlapping edits, especially web/game/index.html. Preserve feature IDs and owner decisions. Proposals stay in the review studios until approved.
+data/ is authoritative for the playable catalog. Follow HANDOFF.md for generated files. studio/features.json and variables.json are review snapshots. Document units and update affected consumers and tests together. Run python3 check.py and exercise changed screens. Open a PR with affected IDs, risks, test results and preview evidence. Owner approves merges. Log decisions in systems/NN/README.md. Never infer approval from a passing test.

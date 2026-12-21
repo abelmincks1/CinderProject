@@ -1,0 +1,11 @@
+PASS 002 · blocked shot has no combustion or fuel effects
+PASS 003 · bad inputs fail explicitly, including sparse and non-finite cells
+PASS 003 · stock ECU and controller enforce both bounds
+PASS 003 · partial heat input, zero RPM and high gears
+PASS 004 · direct points equal dyno rows including swaps
+PASS 005 · wet fuel bypasses primary injectors, both systems consume pump flow
+PASS 005 · dry shot blocked when only the pump has headroom
+PASS 006 · restricted inlet plateaus at 150% and compressed stages respect local flow
+PASS 007 · full angle correction at partial load, protection off still works
+PASS v0.3 stock power, torque and boost curves unchanged for 105 cars and 31 swaps
+10 regression groups passed.

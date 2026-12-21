@@ -1,0 +1,76 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101315"><title>Cinder 05 · Engine Studio</title>
+<style>
+@font-face{font-family:Barlow;src:url(data:font/ttf;base64,FONT64) format("truetype");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#0d1012;--panel:#171b1f;--line:#333a40;--text:#f2f3ee;--muted:#a8b4bd;--orange:#ff8c51;--green:#68dfc2;--red:#ff7d74;--gold:#ffd073;--display:Barlow,"Arial Narrow",sans-serif;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.46 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--line);background:#121518}header>div,main,footer{width:min(1380px,95%);margin:auto}
+.flex,nav,.bar,.spread,.opts{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.spread,.bar{justify-content:space-between}.bar{padding:12px 0}.brand{font:italic 700 30px/1 var(--display);letter-spacing:2px}.brand i{display:inline-block;width:7px;transform:skew(-20deg);height:21px;background:var(--orange);box-shadow:10px 0 var(--orange),20px 0 var(--orange);margin:0 30px 0 5px}
+small,.caps,th{font:600 11px/1.38 var(--mono);color:var(--muted);letter-spacing:.65px;text-transform:uppercase}.eyebrow{font:600 11px var(--mono);letter-spacing:1.1px;text-transform:uppercase;color:var(--orange)}
+h1,h2,h3{font:700 25px/1.07 var(--display);margin:0}h1{font-size:clamp(37px,3.7vw,52px);text-transform:uppercase}h3{font-size:20px}
+a,.orange{color:var(--orange)}.green{color:var(--green)}.red{color:var(--red)}.gold{color:var(--gold)}.gray,.mini,p{color:var(--muted)}.mini{font-size:12px;margin:4px 0}.mini b,b{color:var(--text)}p{margin:6px 0 12px;max-width:87ch}
+button,select,input,textarea{font:inherit;color:var(--text);background:#242a30;border:1px solid #414a52;border-radius:6px;padding:8px 11px;max-width:100%;min-height:39px}
+button{font-weight:650;font-size:13px}button,select,summary{cursor:pointer}button:hover,select:hover,summary:hover{color:var(--orange);border-color:var(--orange)}button.primary,.opts button.on{background:var(--orange);border-color:var(--orange);color:#17100d}button:disabled,select:disabled,input:disabled{opacity:.50;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #b0dcff;outline-offset:2px}
+nav{gap:4px}nav button{color:var(--muted);background:none;border-color:transparent}nav button.on{background:#32261f;color:var(--orange);border-color:#62402d}.opts{gap:3px;padding:4px;border-radius:7px;background:#0d1115;margin:10px 0}.opts button{flex:1 1 auto;border-color:transparent;background:transparent;padding:6px 8px;min-height:34px;color:#bdc7cf}.opts button:hover{color:#fff}.opts button.on:hover{color:#101315}
+.heading{padding:20px 0}.heading h1{margin-top:4px}.pill{font:600 11px var(--mono);background:#21282c;letter-spacing:.3px;padding:6px 9px;border-radius:4px}.engine{display:flex;align-items:center;gap:14px}.engine img{width:74px;height:74px;object-fit:contain;image-rendering:pixelated}
+.board{display:grid;grid-template-columns:minmax(332px, .87fr) minmax(0,1.6fr);align-items:start;gap:16px}.panel,article{background:var(--panel);border-radius:11px;border:1px solid var(--line);padding:17px}.stack>*+*{margin-top:14px}
+.two,.three,.four,.metrics,.readings{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.three,.readings{grid-template-columns:repeat(3,minmax(0,1fr))}.four,.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+label{display:block;font-size:13px;font-weight:580;color:#bdc6ce}select,textarea{display:block;width:100%;margin:4px 0;background:#101417;white-space:nowrap;text-overflow:ellipsis}textarea{white-space:pre-wrap;resize:vertical;min-height:70px}option:disabled{color:#78838d}
+input[type=range]{display:block;border:none;background:none;width:100%;padding:0;min-height:28px;margin:0 0 5px;cursor:pointer;accent-color:var(--orange)}
+output{font:600 13px var(--mono);color:#f1f2ed}.pad{margin:11px 0}.rule{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.part{display:grid;grid-template-columns:46px minmax(0,1fr);gap:9px;align-items:center;margin-top:10px}.part img{width:46px;image-rendering:pixelated}.part select{min-height:35px;font-weight:550;font-size:14px;padding:6px 9px}
+.card{background:#101417;border:1px solid #2c3238;border-radius:7px;padding:11px}.metric{font:700 clamp(28px,3.1vw,48px)/1.05 var(--display);display:block}.metric i{font:700 16px var(--display)}.card .mini{margin:3px 0 0}.readings{gap:6px;margin:10px 0}.readings .card{padding:8px}.readings output{display:block;margin-top:4px}.readings small{font-size:10px}
+.chart{background:#101416;margin-top:13px;border-radius:8px;padding:10px 8px}#plot{display:block;width:100%;cursor:crosshair;touch-action:pan-y}.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:0 7px;font-size:12px}.legend span:before{content:"";display:inline-block;width:17px;vertical-align:middle;border-top:3px solid;margin-right:6px}.legend .pin:before{border-top:2px dashed}.legend select{margin-left:auto;width:auto;padding:4px 5px;min-height:30px}
+#scanline{font:600 12px/1.5 var(--mono);padding:0 7px}.call{border-left:3px solid var(--orange);background:#27201c;padding:11px 13px;border-radius:5px;font-size:13px}.call p{margin:4px 0 0}
+#notice{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#cef7e5;color:#172521;padding:10px 15px;border-radius:6px;box-shadow:0 4px 16px #0008;max-width:92%;z-index:8;pointer-events:none}#notice:empty{display:none}
+.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:right;border-bottom:1px solid #31373c;padding:9px 6px}th{font-size:10px}td:first-child,th:first-child{text-align:left;padding-left:0}td:last-child,th:last-child{padding-right:0}td button{padding:4px 7px;min-height:30px;font-size:12px}td em{display:block;color:var(--muted);font-style:normal;font-size:11px}tr:last-child td{border-bottom:none}.wide table{min-width:540px}.wood{background:#211d1b}
+summary{padding:6px 0;font-weight:650}.file{overflow-wrap:anywhere}.file strong{font-size:16px}.fill{flex:1 1 140px}.expand{flex:1 1 0}.topspace{margin-top:10px}.short{min-height:32px;padding:5px 8px;font-size:12px}.card .expand{min-width:130px}
+article{margin-bottom:12px}article summary{font:700 22px var(--display)}article summary small{margin-right:8px;color:var(--orange)}.formula{font:13px/1.7 var(--mono);color:#8fe4d3;padding:12px;overflow-wrap:anywhere;background:#101719;border-radius:6px}
+#buySummary{font:600 12px/1.5 var(--mono)}.eq{font:14px var(--mono);color:var(--green)}
+footer{margin:22px auto;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:12px}footer p{max-width:none}
+[hidden]{display:none!important}
+@media(min-width:1050px){.panel{padding:20px}.left{position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto;scrollbar-width:thin}.frame{max-height:65vh;overflow-y:auto}}
+@media(max-width:950px){.board{grid-template-columns: minmax(290px,.9fr) minmax(0,1.42fr);gap:10px}.panel{padding:12px}.card{padding:7px}.metrics{gap:4px}.metrics small{font-size:9px}.metric i{font-size:12px}.mini{font-size:11px}.opts button{font-size:12px;padding:5px}.readings{grid-template-columns:repeat(2,minmax(0,1fr))}.legend{gap:7px}.two{gap:6px}.part{gap:4px;grid-template-columns:36px minmax(0,1fr)}.part img{width:36px}.part select{font-size:13px}.smallhide{display:none}}
+@media(max-width:760px){.board{grid-template-columns:1fr}.left,.right{display:contents}#basecard{order:1}#dyno{order:2}#editor{order:3}#scanner{order:4}#diff{order:5}.stack>*+*{margin-top:0}.heading{gap:8px;padding:13px 0}.bar{gap:5px;padding:8px 0}.brand{font-size:25px}.engine img{width:55px;height:55px}.engine{gap:9px}nav{gap:2px}nav button,.bar button{padding:5px 8px;min-height:34px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.metric{font-size:34px}.metrics .card{display:grid;grid-template-columns:1fr 1fr;align-items:baseline;padding:7px 10px}.metrics .card small{grid-column:1/-1;font-size:10px}.metric i{font-size:13px}.metrics .mini{text-align:right}.chart{padding:5px;margin:9px -6px 0}.mini{font-size:12px}.part{grid-template-columns:45px minmax(0,1fr)}.part img{width:43px}.part select,select,textarea{font-size:16px}.legend{font-size:11px;padding:3px;gap:5px}.legend span:before{width:12px}.legend select{font-size:12px}#scanline{padding:0;font-size:11px;gap:4px}.opts button{font-size:13px}td,th{padding:7px 4px}td{font-size:12px}th{letter-spacing:0}.heading .flex{gap:6px}.mobile{display:block}.rowtitle h2{font-size:22px}#notice{width:max-content}.mobilelink{display:inline-block}}
+@media(min-width:761px){.mobilelink{display:none}}
+@media(max-width:510px){nav{order:3;width:100%}nav button{flex:1}.heading h1{font-size:33px}.heading .flex{width:100%}.heading .flex button{flex:1}.three{gap:5px}.two label select{font-size:14px}.metrics .card{display:block}.metrics .mini{text-align:left}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.pill{font-size:10px}.metric{font-size:31px}.call{padding:9px}}
+</style></head><body>
+<header><div class="bar"><div class="flex"><span class="brand"><i></i>CINDER</span><small>Studio 05</small></div>
+<nav aria-label="Workspace"><button data-view="bench" class="on">Engine bench</button><button data-view="log">Build log</button><button data-view="guide">Math &amp; review</button></nav>
+<div class="flex"><button id="save">Export</button><button id="import">Import</button><input id="upload" type="file" accept=".json,application/json" hidden></div></div></header>
+<main><div class="heading spread"><div class="engine"><img id="engineArt" alt=""><div><div class="eyebrow" id="kicker"></div><h1 id="title"></h1><div id="lead" class="mini"></div></div></div><div class="flex"><button id="pin">Pin baseline</button><button id="logit">Save setup</button><button class="primary" id="enter">Enter dyno · $250</button></div></div>
+<section id="bench" class="board">
+<div class="left stack">
+<div id="basecard" class="panel">
+<div class="spread rowtitle"><h2>Build sheet</h2><span class="pill" id="buySummary"></span></div>
+<label class="topspace">Load example<select id="scenario"></select></label>
+<div class="two topspace"><label>Factory profile<select id="profile"></select></label><label>Installation<select id="install"><option value="0">Original</option><option value="1">Swap</option></select></label></div>
+<div class="spread mini"><span id="profileText"></span><button class="short" id="reset">Factory reset</button></div>
+<div id="quick"></div>
+<div class="spread"><button id="partsJump" class="short mobilelink">Edit hardware ↓</button><span id="price" class="mini"></span></div>
+</div>
+<div id="editor" class="panel">
+<div class="spread"><h2>Workshop</h2><button id="back" class="short mobilelink">See curve ↑</button><small id="access"></small></div>
+<div id="sections" class="opts"></div><div id="edit"></div>
+</div></div>
+<div class="right stack">
+<div class="panel" id="dyno">
+<div class="spread rowtitle"><h2 id="runTitle">Predicted sweep</h2><div class="flex"><span id="credit" class="mini"></span><button id="run" class="primary">Run pull</button></div></div>
+<div id="session" class="mini"></div>
+<div id="metrics" class="metrics topspace"></div>
+<div class="chart"><div class="legend"><span id="orangeKey" class="orange"></span><span id="mintKey" class="green"></span><span id="pinnedKey" class="pin" hidden>Pinned</span>
+<select aria-label="Chart channels" id="chart"><option value="power">Power</option><option value="air">Boost</option><option value="fuel">Fuel</option><option value="stress">Stress</option><option value="spark">Ignition</option></select></div>
+<svg id="plot" viewBox="0 0 700 253" role="img" aria-label="Calculated sweep"></svg><div id="scanline" class="spread"></div></div>
+<label class="topspace"><span class="spread">Inspect engine speed <output id="cursorVal"></output></span><input id="cursor" type="range" min="1000" max="6200" value="4400" step="100"></label>
+<div id="message" class="call"></div><div class="spread topspace"><div class="flex"><button id="hint">Find base fit</button><button id="fitBtn" class="primary" hidden>Try fit</button></div><button id="csv">Sweep CSV</button></div><div id="recommend" class="mini"></div>
+<div class="spread rule"><div class="flex"><button id="cool" class="short">Cool down</button><button id="refill" class="short">Refill N₂O</button><button id="repair" class="short">Repair</button></div><small id="stateLabel"></small></div>
+<div id="temp" class="readings"></div>
+</div>
+<div class="panel" id="scanner"><div class="spread"><h2>Scanner</h2><span class="mini" id="scanMode"></span></div><div id="scope" class="opts"></div><div id="detail"></div></div>
+<div class="panel" id="diff"></div>
+</div></section>
+<section id="log" hidden><div class="panel"><div class="flex"><input id="tag" type="text" class="fill" maxlength="60" placeholder="Optional name for current setup" aria-label="Name this setup"><button class="primary" id="named">Save current setup</button></div><p class="mini">Previews and timed pulls are saved separately. Pin one, then load another. Loading restores the starting hardware, temperatures and wear for a repeat test.</p><div id="history"></div></div></section>
+<section id="guide" hidden></section>
+</main><div role="status" id="notice"></div>
+<footer><div class="spread"><b>CINDER &nbsp; / &nbsp; BUILD 02 &nbsp; / &nbsp; ENGINE STUDY</b><span id="storage"></span></div>
+<p>Game design estimates only. Do not use these outputs on a real vehicle. Export a JSON file to transfer the bench, shelf, notes and logs. All currency is simulated. This review has no access to your game save.</p></footer>
+<script>

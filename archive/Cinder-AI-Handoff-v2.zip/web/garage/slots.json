@@ -1,0 +1,12 @@
+{
+  "background": "Cinder-Four-Bay.png",
+  "width": 1751,
+  "height": 898,
+  "origin": "bottom-center",
+  "slots": [
+    {"id":"back-left","x":487,"y":637,"maxWidth":346,"maxHeight":116,"flipX":false},
+    {"id":"back-right","x":1264,"y":637,"maxWidth":346,"maxHeight":116,"flipX":true},
+    {"id":"front-left","x":389,"y":789,"maxWidth":406,"maxHeight":135,"flipX":false},
+    {"id":"front-right","x":1362,"y":789,"maxWidth":406,"maxHeight":135,"flipX":true}
+  ]
+}

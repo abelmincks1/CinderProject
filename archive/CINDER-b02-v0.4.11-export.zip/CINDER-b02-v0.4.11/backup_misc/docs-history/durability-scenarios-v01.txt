@@ -1,0 +1,44 @@
+
+Stock Camaro SS, dyno with fan, 12 pulls, 60 s apart
+pull  peakHP  coolant  oil  charge  trans  worst-part condition
+   1     454       90    92      21     73   Pistons and rings 100.0%
+   2     450       88    88      23     57   Pistons and rings 100.0%
+   3     448       87    86      25     46   Pistons and rings 100.0%
+   4     446       87    85      26     39   Pistons and rings 100.0%
+   6     445       86    84      27     31   Pistons and rings 100.0%
+   8     445       85    83      27     27   Pistons and rings 99.9%
+  10     445       84    82      27     25   Pistons and rings 99.9%
+  12     445       84    82      27     24   Pistons and rings 99.9%
+
+Stock Camaro SS, 12 pulls, 10 s apart (no cool-down)
+pull  peakHP  coolant  oil  charge  trans  worst-part condition
+   1     454       90    92      21     73   Pistons and rings 100.0%
+   2     453       90    92      21     69   Pistons and rings 100.0%
+   3     452       90    92      22     65   Pistons and rings 100.0%
+   4     451       90    92      23     62   Pistons and rings 100.0%
+   6     449       90    92      24     57   Pistons and rings 100.0%
+   8     448       90    91      25     52   Pistons and rings 99.9%
+  10     447       90    91      26     48   Pistons and rings 99.9%
+  12     446       90    91      26     45   Pistons and rings 99.9%
+
+Camaro SS + 14-71 blower, stock cooling, 8 pulls, 20 s apart
+pull  peakHP  coolant  oil  charge  trans  worst-part condition
+   1     484       91    93      23     73   Pistons and rings 100.0%
+   2     467       90    92      27     66   Pistons and rings 100.0%
+   3     460       90    91      31     61   Pistons and rings 100.0%
+   4     455       90    90      33     56   Pistons and rings 100.0%
+   5     451       90    90      36     52   Pistons and rings 99.9%
+   6     448       90    89      38     49   Pistons and rings 99.9%
+   7     445       90    89      39     46   Pistons and rings 99.9%
+   8     443       89    89      41     43   Pistons and rings 99.9%
+
+Same build with Dual Radiator Kit and ice-box intercooler
+pull  peakHP  coolant  oil  charge  trans  worst-part condition
+   1     774       92    93      21     74   Pistons and rings 98.7%
+   2     768       91    93      22     68   Pistons and rings 97.6%
+   3     766       91    92      23     63   Pistons and rings 96.5%
+   4     764       91    92      24     59   Pistons and rings 95.5%
+   5     762       91    92      25     55   Pistons and rings 94.4%
+   6     760       91    91      25     52   Pistons and rings 93.3%
+   7     758       91    91      26     50   Pistons and rings 92.2%
+   8     757       91    91      26     47   Pistons and rings 91.1%

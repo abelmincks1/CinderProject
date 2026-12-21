@@ -1,0 +1,1413 @@
+{
+  "frames": {
+    "alfa_romeo_giulia_quadrifoglio_952_2017": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "audi_r8_v10_type_42_2010": {
+      "frame": {
+        "x": 320,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "audi_rs3_8v_2017": {
+      "frame": {
+        "x": 640,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "audi_rs6_avant_c7_2014": {
+      "frame": {
+        "x": 960,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "audi_s4_b5_2000": {
+      "frame": {
+        "x": 1280,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "audi_tt_rs_8s_2018": {
+      "frame": {
+        "x": 0,
+        "y": 128,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_2002tii_e10_1971": {
+      "frame": {
+        "x": 320,
+        "y": 128,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_335i_e92_2007": {
+      "frame": {
+        "x": 640,
+        "y": 128,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_e30_1987": {
+      "frame": {
+        "x": 960,
+        "y": 128,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_e36_1995": {
+      "frame": {
+        "x": 1280,
+        "y": 128,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_e46_2001": {
+      "frame": {
+        "x": 0,
+        "y": 256,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_e92_2008": {
+      "frame": {
+        "x": 320,
+        "y": 256,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_f80_2015": {
+      "frame": {
+        "x": 640,
+        "y": 256,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m3_competition_g80_2021": {
+      "frame": {
+        "x": 960,
+        "y": 256,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "bmw_m5_e39_1999": {
+      "frame": {
+        "x": 1280,
+        "y": 256,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "ferrari_458_italia_f142_2010": {
+      "frame": {
+        "x": 0,
+        "y": 384,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "ferrari_f40_f40_1987": {
+      "frame": {
+        "x": 320,
+        "y": 384,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "fiat_500_abarth_312_2012": {
+      "frame": {
+        "x": 640,
+        "y": 384,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "ford_focus_rs_mk2_2010": {
+      "frame": {
+        "x": 960,
+        "y": 384,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "lamborghini_gallardo_lp560_4_l140_2009": {
+      "frame": {
+        "x": 1280,
+        "y": 384,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "lamborghini_huracan_lp610_4_lp610_2015": {
+      "frame": {
+        "x": 0,
+        "y": 512,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "lotus_exige_s_series_3_2012": {
+      "frame": {
+        "x": 320,
+        "y": 512,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mclaren_720s_p14_2018": {
+      "frame": {
+        "x": 640,
+        "y": 512,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mercedes_amg_a45_w176_2016": {
+      "frame": {
+        "x": 960,
+        "y": 512,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mercedes_amg_c63_w204_2008": {
+      "frame": {
+        "x": 1280,
+        "y": 512,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mercedes_amg_gt_s_c190_2016": {
+      "frame": {
+        "x": 0,
+        "y": 640,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mercedes_benz_190e_2_5_16_evo_ii_w201_1990": {
+      "frame": {
+        "x": 320,
+        "y": 640,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mini_cooper_s_r53_2002": {
+      "frame": {
+        "x": 640,
+        "y": 640,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "peugeot_205_gti_1_9_205_1988": {
+      "frame": {
+        "x": 960,
+        "y": 640,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_718_cayman_gt4_982_2020": {
+      "frame": {
+        "x": 1280,
+        "y": 640,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_911_carrera_rs_2_7_classic_1973": {
+      "frame": {
+        "x": 0,
+        "y": 768,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_911_gt3_997_2_2010": {
+      "frame": {
+        "x": 320,
+        "y": 768,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_911_gt3_992_2022": {
+      "frame": {
+        "x": 640,
+        "y": 768,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_911_turbo_993_1996": {
+      "frame": {
+        "x": 960,
+        "y": 768,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_911_turbo_s_992_2021": {
+      "frame": {
+        "x": 1280,
+        "y": 768,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "porsche_944_turbo_951_1986": {
+      "frame": {
+        "x": 0,
+        "y": 896,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "renault_megane_rs_275_trophy_mk3_2014": {
+      "frame": {
+        "x": 320,
+        "y": 896,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "volkswagen_golf_gti_mk1_1983": {
+      "frame": {
+        "x": 640,
+        "y": 896,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "volkswagen_golf_gti_mk7_5_2018": {
+      "frame": {
+        "x": 960,
+        "y": 896,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "volkswagen_golf_r_mk7_2015": {
+      "frame": {
+        "x": 1280,
+        "y": 896,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "volkswagen_golf_r_mk8_2022": {
+      "frame": {
+        "x": 0,
+        "y": 1024,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_civic_si_hatch_eg_1992": {
+      "frame": {
+        "x": 320,
+        "y": 1024,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_civic_type_r_ek9_1997": {
+      "frame": {
+        "x": 640,
+        "y": 1024,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_civic_type_r_fk8_2017": {
+      "frame": {
+        "x": 960,
+        "y": 1024,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_civic_type_r_fl5_2023": {
+      "frame": {
+        "x": 1280,
+        "y": 1024,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_integra_type_r_dc2_1997": {
+      "frame": {
+        "x": 0,
+        "y": 1152,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_nsx_na1_1991": {
+      "frame": {
+        "x": 320,
+        "y": 1152,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "honda_s2000_ap1_2000": {
+      "frame": {
+        "x": 640,
+        "y": 1152,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "lexus_rc_f_usc10_2015": {
+      "frame": {
+        "x": 960,
+        "y": 1152,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_mx_5_miata_na_1990": {
+      "frame": {
+        "x": 1280,
+        "y": 1152,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_mx_5_miata_nd_2016": {
+      "frame": {
+        "x": 0,
+        "y": 1280,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_mazdaspeed3_bl_2010": {
+      "frame": {
+        "x": 320,
+        "y": 1280,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_rx_7_fd3s_1993": {
+      "frame": {
+        "x": 640,
+        "y": 1280,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_rx_7_turbo_ii_fc3s_1986": {
+      "frame": {
+        "x": 960,
+        "y": 1280,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mazda_rx_8_se3p_2004": {
+      "frame": {
+        "x": 1280,
+        "y": 1280,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mitsubishi_3000gt_vr_4_z16a_1991": {
+      "frame": {
+        "x": 0,
+        "y": 1408,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mitsubishi_eclipse_gsx_2g_1995": {
+      "frame": {
+        "x": 320,
+        "y": 1408,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mitsubishi_lancer_evolution_ix_mr_ct9a_2006": {
+      "frame": {
+        "x": 640,
+        "y": 1408,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "mitsubishi_lancer_evolution_x_gsr_cz4a_2008": {
+      "frame": {
+        "x": 960,
+        "y": 1408,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_240sx_silvia_s13_1989": {
+      "frame": {
+        "x": 1280,
+        "y": 1408,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_350z_z33_2003": {
+      "frame": {
+        "x": 0,
+        "y": 1536,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_370z_z34_2009": {
+      "frame": {
+        "x": 320,
+        "y": 1536,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_fairlady_z_240z_s30_1970": {
+      "frame": {
+        "x": 640,
+        "y": 1536,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_gt_r_r35_2009": {
+      "frame": {
+        "x": 960,
+        "y": 1536,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_silvia_spec_r_s15_1999": {
+      "frame": {
+        "x": 1280,
+        "y": 1536,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_skyline_2000gt_r_kpgc10_1970": {
+      "frame": {
+        "x": 0,
+        "y": 1664,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_skyline_gt_r_r32_1989": {
+      "frame": {
+        "x": 320,
+        "y": 1664,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_skyline_gt_r_r33_1995": {
+      "frame": {
+        "x": 640,
+        "y": 1664,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_skyline_gt_r_r34_1999": {
+      "frame": {
+        "x": 960,
+        "y": 1664,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    },
+    "nissan_skyline_gt_t_r34_1998": {
+      "frame": {
+        "x": 1280,
+        "y": 1664,
+        "w": 320,
+        "h": 128
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 320,
+        "h": 128
+      },
+      "sourceSize": {
+        "w": 320,
+        "h": 128
+      }
+    }
+  },
+  "meta": {
+    "image": "Cinder-70.png",
+    "format": "RGBA8888",
+    "size": {
+      "w": 1600,
+      "h": 1792
+    },
+    "scale": "1"
+  }
+}

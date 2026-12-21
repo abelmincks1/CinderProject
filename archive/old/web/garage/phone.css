@@ -1,0 +1,35 @@
+html,body{width:100%;height:100%;overflow:hidden}
+body{background:#070a0f;min-height:0;display:flex;align-items:center;justify-content:center;overscroll-behavior:none}
+#phone{width:min(100%,216.41dvh);aspect-ratio:844/390;position:relative;flex:none;container-type:inline-size;}
+#screen{width:100%;height:100%;position:relative;overflow:hidden;}
+#stage{width:100%;height:100%}
+#hint{display:none}
+#overlay{position:absolute;inset:0;grid-template-rows:minmax(0,1fr);padding:1.35cqw;grid-template-columns:minmax(0,1fr)}
+section{width:100%;height:100%;max-height:none}
+#status{max-height:10cqw}
+body,section{font-size:clamp(13px,1.9cqw,23px)}
+section{font-size:clamp(12px,1.9cqw,23px)}
+#list.cars{grid-template-columns:repeat(4,minmax(0,1fr))}
+button,input,select{min-height:4.8cqw}
+.split{display:grid;grid-template-columns:1.4fr 1fr}
+.split img{max-height:23cqw}
+header,.tools,.row{flex-wrap:nowrap}
+.row>div:first-child{min-width:0}
+@media(orientation:portrait){
+ #phone{width:min(96dvh,216.41vw);transform:rotate(90deg)}
+ .tools input{width:34%}
+}
+@media(min-width:901px) and (min-height:540px) and (orientation:landscape){
+ body{background:radial-gradient(ellipse at 48% 38%,#28303b 0%,#141920 45%,#090b10 90%)}
+ #phone{width:min(86vw,174dvh,1300px);border-radius:3.3cqw;background:#050608;box-shadow:0 0 0 1.15vw #040507,0 0 0 1.28vw #3c4045,0 0 0 1.43vw #a4abb2,0 0 0 1.55vw #535860,0 0 0 1.75vw #131518,0 3vw 5vw 1.2vw #000c}
+ #screen{border-radius:2.9cqw}
+ #phone:before,#phone:after{content:"";position:absolute;bottom:calc(100% + 1.68vw);height:.35vw;background:linear-gradient(#888d94,#3d4148);border-radius:.2vw .2vw 0 0;left:16%;width:11%}
+ #phone:after{left:28%;width:6%}
+ #stage>svg{border-radius:2.9cqw}
+ #overlay{padding:1.8cqw}
+ #screen:after{content:"";position:absolute;pointer-events:none;left:.3cqw;top:42%;width:1.2cqw;height:1.2cqw;border-radius:100%;background:radial-gradient(circle,#192233 9%,#010205 40%);box-shadow:0 0 0 2px #070707}
+}
+@media(max-height:320px) and (orientation:landscape){section{font-size:11px}small,p{font-size:10px}}
+#world{position:absolute;top:0;left:0;width:75.23697%;height:83.58974%;pointer-events:none}
+#world canvas{width:100%!important;height:100%!important;display:block}
+.rendered #stage :is(.backdrop,.pixel,.contact){display:none}

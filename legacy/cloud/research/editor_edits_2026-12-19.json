@@ -1,0 +1,515 @@
+{
+ "ecu_plug_in_standalone_ecu": {
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Tuned ECU"
+  },
+  "isNew": false,
+  "name": "Tuned ECU",
+  "notes": "",
+  "updatedAt": 1797709692146
+ },
+ "ecu_stock_ecu_reflash": {
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Piggyback Tuner "
+  },
+  "isNew": false,
+  "name": "Piggyback Tuner ",
+  "notes": "",
+  "updatedAt": 1797709728396
+ },
+ "ecu_tuned_stock_ecu": {
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "ECU UNLOCK/Reflash"
+  },
+  "isNew": false,
+  "name": "ECU UNLOCK/Reflash",
+  "notes": "",
+  "updatedAt": 1797709713867
+ },
+ "internals_nitrided_cast_crank": {
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Cast Crankshaft"
+  },
+  "isNew": false,
+  "name": "Cast Crankshaft",
+  "notes": "",
+  "updatedAt": 1797709399560
+ },
+ "new_mxutohoxtpr": {
+  "base": {
+   "art": "Stripped interior: a single light race bucket seat on a bare metal floor panel.",
+   "art_accent": "Purple",
+   "art_new": true,
+   "art_sprite": "weight_reduction_strip_interior_race_gutted",
+   "category": "weight_reduction",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "description": "Removes seats, carpet and trim. Saves 120 lb.",
+   "group": "chassis",
+   "level_req": 25,
+   "name": "Stripped Interior (copy)",
+   "note": "Saves 120 lb, roughly 0.12s off the quarter mile on a 3,000 lb car.",
+   "old_name": "Strip Interior (race gutted)",
+   "price": 1380,
+   "rarity": "epic",
+   "rating": {
+    "kind": "weight",
+    "label": "\u2212120 lb",
+    "unit": "lb",
+    "value": 120
+   },
+   "section": "weight",
+   "stats": {
+    "chassis_stiffness": 0,
+    "comfort": -12
+   },
+   "subcategory": "weight_reduction",
+   "tier": 4,
+   "type_label": "Weight reduction",
+   "weight_lb": -120
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Back Seat Delete",
+   "weight_lb": -45
+  },
+  "from": "weight_reduction_strip_interior_race_gutted",
+  "isNew": true,
+  "kind": "part",
+  "name": "Back Seat Delete",
+  "notes": "",
+  "shelf": "Chassis",
+  "unit": "Floor",
+  "updatedAt": 1797709289183
+ },
+ "new_mxutp96pyxv": {
+  "base": {
+   "art": "Roll cage: a full tube cage frame seen from the side, painted gray tubes.",
+   "art_accent": "Purple",
+   "art_new": true,
+   "art_sprite": "weight_reduction_full_roll_cage",
+   "category": "weight_reduction",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "description": "Safety cage that also stiffens the chassis. Adds 90 lb, +8 chassis stiffness.",
+   "group": "chassis",
+   "level_req": 25,
+   "name": "Full Roll Cage (copy)",
+   "note": "Required safety gear for fast drag passes. Adds 90 lb.",
+   "old_name": "Full Roll Cage",
+   "price": 1170,
+   "rarity": "epic",
+   "rating": {
+    "kind": "feature",
+    "label": "Drag safety",
+    "unit": "lb",
+    "value": 0
+   },
+   "section": "weight",
+   "stats": {
+    "chassis_stiffness": 8,
+    "comfort": 0
+   },
+   "subcategory": "weight_reduction",
+   "tier": 4,
+   "type_label": "Weight reduction",
+   "weight_lb": 90
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Half cage",
+   "weight_lb": 45
+  },
+  "from": "weight_reduction_full_roll_cage",
+  "isNew": true,
+  "kind": "part",
+  "name": "Half cage",
+  "notes": "",
+  "shelf": "Chassis",
+  "unit": "Floor",
+  "updatedAt": 1797709310048
+ },
+ "new_mxutpn26igu": {
+  "base": {
+   "art": "Carbon hood: a car hood seen from above at an angle, carbon weave with a gloss streak.",
+   "art_accent": "Blue",
+   "art_new": true,
+   "art_sprite": "weight_reduction_carbon_fiber_hood",
+   "category": "weight_reduction",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "description": "Lighter carbon hood. Saves 22 lb.",
+   "group": "chassis",
+   "level_req": 17,
+   "name": "Carbon-Fiber Hood (copy)",
+   "note": "Saves 22 lb, roughly 0.02s off the quarter mile on a 3,000 lb car.",
+   "old_name": "Carbon-Fiber Hood",
+   "price": 574,
+   "rarity": "rare",
+   "rating": {
+    "kind": "weight",
+    "label": "\u221222 lb",
+    "unit": "lb",
+    "value": 22
+   },
+   "section": "weight",
+   "stats": {
+    "chassis_stiffness": 0,
+    "comfort": -2
+   },
+   "subcategory": "weight_reduction",
+   "tier": 3,
+   "type_label": "Weight reduction",
+   "weight_lb": -22
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Carbon-Fiber Doors",
+   "weight_lb": -70
+  },
+  "from": "weight_reduction_carbon_fiber_hood",
+  "isNew": true,
+  "kind": "part",
+  "name": "Carbon-Fiber Doors",
+  "notes": "",
+  "shelf": "Chassis",
+  "unit": "Floor",
+  "updatedAt": 1797709351163
+ },
+ "new_mxutstrixwp": {
+  "base": {
+   "art": "Headers: long tubes with visible step rings partway down, big merge collector. Accent on the step rings.",
+   "art_accent": "Purple",
+   "art_new": false,
+   "art_sprite": "exhaust_stepped_competition_header",
+   "category": "exhaust",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": -3,
+    "mid": 1,
+    "top": 10
+   },
+   "description": "Primaries that step up in size along the way (1-7/8\" to 2\"). Built for big-cam, high-rpm and blown engines.",
+   "fit": {
+    "not_groups": [
+     "diesel",
+     "ev"
+    ],
+    "not_turbo": true,
+    "turbo_ok_groups": [
+     "subaru_turbo_boxer"
+    ],
+    "why_not": "Not made for this engine",
+    "why_turbo": "Turbo engines use a turbo manifold and downpipe instead of headers"
+   },
+   "group": "exhaust",
+   "level_req": 25,
+   "name": "Stepped Race Headers (copy)",
+   "note": "About +33 hp on a typical 300 hp engine. Smaller engines gain less, bigger ones more. Only counts when this stage is what's holding the car back.",
+   "old_name": "Stepped Competition Header",
+   "price": 1800,
+   "primary_in": 2,
+   "rarity": "epic",
+   "rating": {
+    "kind": "gain",
+    "label": "+33 hp",
+    "unit": "hp",
+    "value": 33
+   },
+   "section": "exhaust",
+   "stats": {
+    "gain_hp": 33,
+    "tq_pct": 4
+   },
+   "subcategory": "header",
+   "tier": 4,
+   "type_label": "Headers",
+   "weight_lb": -7
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Fender Exit",
+   "tier": 5
+  },
+  "from": "exhaust_stepped_competition_header",
+  "isNew": true,
+  "kind": "part",
+  "name": "Fender Exit",
+  "notes": "",
+  "shelf": "Header",
+  "unit": "Electronics & exhaust",
+  "updatedAt": 1797709500378
+ },
+ "new_mxuttnmt9l8": {
+  "base": {
+   "art": "Headers: long tubes with visible step rings partway down, big merge collector. Accent on the step rings.",
+   "art_accent": "Purple",
+   "art_new": false,
+   "art_sprite": "exhaust_stepped_competition_header",
+   "category": "exhaust",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": -3,
+    "mid": 1,
+    "top": 10
+   },
+   "description": "Primaries that step up in size along the way (1-7/8\" to 2\"). Built for big-cam, high-rpm and blown engines.",
+   "fit": {
+    "not_groups": [
+     "diesel",
+     "ev"
+    ],
+    "not_turbo": true,
+    "turbo_ok_groups": [
+     "subaru_turbo_boxer"
+    ],
+    "why_not": "Not made for this engine",
+    "why_turbo": "Turbo engines use a turbo manifold and downpipe instead of headers"
+   },
+   "group": "exhaust",
+   "level_req": 25,
+   "name": "Fender Exit (copy)",
+   "note": "About +33 hp on a typical 300 hp engine. Smaller engines gain less, bigger ones more. Only counts when this stage is what's holding the car back.",
+   "old_name": "Stepped Competition Header",
+   "price": 1800,
+   "primary_in": 2,
+   "rarity": "epic",
+   "rating": {
+    "kind": "gain",
+    "label": "+33 hp",
+    "unit": "hp",
+    "value": 33
+   },
+   "section": "exhaust",
+   "stats": {
+    "gain_hp": 33,
+    "tq_pct": 4
+   },
+   "subcategory": "header",
+   "tier": 5,
+   "type_label": "Headers",
+   "weight_lb": -7
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Hood Exit",
+   "tier": 4
+  },
+  "from": "exhaust_stepped_competition_header",
+  "isNew": true,
+  "kind": "part",
+  "name": "Hood Exit",
+  "notes": "",
+  "shelf": "Header",
+  "unit": "Electronics & exhaust",
+  "updatedAt": 1797709518782
+ },
+ "new_mxutubwi57i": {
+  "base": {
+   "art": "Cat-back exhaust: a pipe running into a round muffler with a polished tip.",
+   "art_accent": "Green",
+   "art_new": true,
+   "art_sprite": "exhaust_3in_cat_back",
+   "category": "exhaust",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": -1,
+    "mid": 1,
+    "top": 3
+   },
+   "description": "3-inch cat-back with a sportier sound. About +12 hp.",
+   "fit": {
+    "not_groups": [
+     "ev"
+    ],
+    "why_not": "Electric cars have no engine to fit this to"
+   },
+   "group": "exhaust",
+   "level_req": 9,
+   "name": "Cat-Back Exhaust (copy)",
+   "note": "About +12 hp on a typical 300 hp engine. Smaller engines gain less, bigger ones more. Only counts when this stage is what's holding the car back.",
+   "old_name": "3in Cat-Back",
+   "price": 880,
+   "rarity": "uncommon",
+   "rating": {
+    "kind": "gain",
+    "label": "+12 hp",
+    "unit": "hp",
+    "value": 12
+   },
+   "section": "exhaust",
+   "stats": {
+    "gain_hp": 12,
+    "pipe_diameter_in": 3,
+    "sound_level": 5
+   },
+   "subcategory": "exhaust_system",
+   "tier": 2,
+   "type_label": "Exhaust systems",
+   "weight_lb": -10
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Header Dumps",
+   "note": "Small gains on a 300hp engine , decent gains for smaller engines. No real gains for a big power build. ",
+   "tier": 4,
+   "weight_lb": -35
+  },
+  "from": "exhaust_3in_cat_back",
+  "isNew": true,
+  "kind": "part",
+  "name": "Header Dumps",
+  "notes": "",
+  "shelf": "Muffler",
+  "unit": "Electronics & exhaust",
+  "updatedAt": 1797709652570
+ },
+ "new_mxuu13kdo2l": {
+  "base": {
+   "art": "Air filter: a cone filter whose element is a green honeycomb mesh (hex cells drawn as a 2 px pattern), with a polished aluminum top cap and a rubber base clamp.",
+   "art_accent": "Gunmetal",
+   "art_new": true,
+   "art_sprite": "intake_oiled_cotton_gauze_filter",
+   "category": "intake",
+   "compat": {
+    "aspiration": "any",
+    "displacement_l": [
+     0,
+     99
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ],
+    "layouts": "any"
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "description": "Free-flowing green filter with a honeycomb element. About +2 hp.",
+   "fit": {
+    "not_groups": [
+     "ev"
+    ],
+    "why_not": "Electric cars have no engine to fit this to"
+   },
+   "group": "induction",
+   "level_req": 1,
+   "name": "Honeycomb Air Filter (copy)",
+   "note": "About +2 hp on a typical 300 hp engine. Smaller engines gain less, bigger ones more. Only counts when this stage is what's holding the car back.",
+   "old_name": "Oiled Cotton Gauze Filter",
+   "price": 85,
+   "rarity": "common",
+   "rating": {
+    "kind": "gain",
+    "label": "+2 hp",
+    "unit": "hp",
+    "value": 2
+   },
+   "section": "air_intake",
+   "stats": {
+    "airflow_rel": 1.2,
+    "filtration": 5,
+    "gain_hp": 2
+   },
+   "subcategory": "air_filter",
+   "tier": 1,
+   "type_label": "Air filters",
+   "weight_lb": -0.5
+  },
+  "deleted": false,
+  "excl": "",
+  "fields": {
+   "name": "Drop-In Performance Filter "
+  },
+  "from": "intake_oiled_cotton_gauze_filter",
+  "isNew": true,
+  "kind": "part",
+  "name": "Drop-In Performance Filter ",
+  "notes": "",
+  "shelf": "Air filter",
+  "unit": "Intake & fuel",
+  "updatedAt": 1797709879062
+ }
+}

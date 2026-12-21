@@ -1,0 +1,17 @@
+ 5%  C6 Z06: long-tubes, exhaust, tune              sim   542 target   560 (-3.3%) boost 0.0  
+ 5%  Camaro SS: intake, long-tubes, cat-back, tune  sim   484 target   505 (-4.2%) boost 0.0  AMBER Carbon Cold Air Intake
+ 5%  Camaro SS: Stage 2 cam, tune                   sim   509 target   510 (-0.1%) boost 0.0  
+ 5%  Camaro SS: heads, cam, bolt-ons, tune          sim   605 target   610 (-0.7%) boost 0.0  AMBER Carbon Cold Air Intake
+ 5%  Camaro SS: 3.0L twin-screw kit                 sim   711 target   690 (+3.1%) boost 13.3  
+ 5%  Camaro SS: single 6766 turbo at 12 psi         sim   752 target   720 (+4.4%) boost 12.0  
+ 5%  Camaro SS: 14-71 on E85, built                 sim   975 target  1000 (-2.5%) boost 28.0 Drive overspeed 
+ 5%  Camaro SS: 150 wet shot                        sim   599 target   600 (-0.1%) boost 0.0  
+ 5%  A90 Supra: Reflash, 21 psi                     sim   437 target   420 (+4.0%) boost 21.0  
+10%  A90 Supra: stage 2+ (DP, intake, E50, pump)    sim   507 target   475 (+6.7%) boost 23.0  
+ 5%  335i N54: tune, downpipe, FMIC, 18 psi         sim   415 target   410 (+1.2%) boost 18.0 Fuel trim 
+10%  A80 Supra: stock twins at 17 psi               sim   408 target   430 (-5.0%) boost 17.0  
+10%  A80 Supra: 6766 single at 25 psi, E85          sim   640 target   700 (-8.5%) boost 25.0  
+10%  STI GD: tune, 21 psi, DP, intake, fuel         sim   348 target   370 (-5.9%) boost 21.0  AMBER Cold Air Intake
+ 5%  STI GD: stock ECU, intake, exhaust, FMIC, DP, 17.4 psi sim   343 target   340 (+0.8%) boost 17.4  AMBER Cold Air Intake
+ 5%  R34 GT-R: stock turbos at 16 psi               sim   360 target   360 (+0.0%) boost 16.0  
+within 5%: 12/16  within 10%: 16/16  worst 8.5%

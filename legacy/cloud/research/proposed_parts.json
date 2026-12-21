@@ -1,0 +1,4248 @@
+{
+ "_note": "Proposal only. 'new' parts do not exist yet; 'modify' replaces the existing part of the same id (old_name = current name). Prices follow the catalog's tier pattern.",
+ "new": [
+  {
+   "id": "intake_ported_stock_throttle_body",
+   "category": "intake",
+   "subcategory": "throttle_body",
+   "name": "Ported Throttle Body",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 220,
+   "weight_lb": 1,
+   "stats": {
+    "response": 1,
+    "gain_hp": 3
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "air_intake",
+   "type_label": "Throttle bodies",
+   "description": "Stock throttle body with the bore opened up and the shaft knife-edged. A cheap first step: sharper response, a few hp.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "intake_90mm_throttle_body",
+   "art_new": true,
+   "art": "Throttle body: square cast body, round bore with a thin butterfly plate, polished bore edge. Accent ring on the inlet lip."
+  },
+  {
+   "id": "intake_race_billet_throttle_body",
+   "category": "intake",
+   "subcategory": "throttle_body",
+   "name": "Race Throttle Body",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 640,
+   "weight_lb": 1,
+   "stats": {
+    "response": 3,
+    "gain_hp": 10
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "air_intake",
+   "type_label": "Throttle bodies",
+   "description": "Oversized billet throttle body for big-cam NA and boosted builds that outflow the stock bore.",
+   "art_accent": "Blue",
+   "art_sprite": "intake_90mm_throttle_body",
+   "art_new": true,
+   "art": "Throttle body: thick billet body with machined fins, extra-large round bore, bright butterfly."
+  },
+  {
+   "id": "intake_twin_throttle_body",
+   "category": "intake",
+   "subcategory": "throttle_body",
+   "name": "Twin Throttle Body",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1100,
+   "weight_lb": 1,
+   "stats": {
+    "response": 4,
+    "gain_hp": 14
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "air_intake",
+   "type_label": "Throttle bodies",
+   "description": "Two throttle bodies side by side on an adapter. Removes the single-bore choke point on big V engines and high-boost builds.",
+   "art_accent": "Purple",
+   "art_sprite": "intake_90mm_throttle_body",
+   "art_new": true,
+   "art": "Throttle body: wide oval adapter with two round bores side by side, two butterflies, linked shaft."
+  },
+  {
+   "id": "intake_twin_blade_billet_throttle_body",
+   "category": "intake",
+   "subcategory": "throttle_body",
+   "name": "Twin-Blade Billet Throttle Body",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 1650,
+   "weight_lb": 1,
+   "stats": {
+    "response": 5,
+    "gain_hp": 18
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "air_intake",
+   "type_label": "Throttle bodies",
+   "description": "Huge oval bore with two blades on one shaft. Made for supercharged V8s that need massive airflow; overkill on small engines.",
+   "art_accent": "Gold",
+   "art_sprite": "intake_90mm_throttle_body",
+   "art_new": true,
+   "art": "Throttle body: wide oval billet body, two half-moon blades on one shaft, chunky linkage. Accent on the bore lip."
+  },
+  {
+   "id": "intercooler_front_mount_2_5in_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "2.5\" Front-Mount Intercooler",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 650,
+   "weight_lb": 10,
+   "stats": {
+    "rated_hp": 400,
+    "boost_support_psi": 15,
+    "pressure_drop_psi": 0.8,
+    "spool_lag_add": 4,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_fmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Thin 2.5-inch core. Fine for small turbos and mild boost. Adds no power by itself: it supports up to 400 hp and 15 psi before charge temps climb and timing gets pulled.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "intercooler_front_mount_3in_core",
+   "art_new": false,
+   "art": "Front-mount intercooler: flat bar-and-plate core, 2.5\" thick, end tanks, two round outlets. Thicker core each size."
+  },
+  {
+   "id": "intercooler_front_mount_3_5in_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "3.5\" Front-Mount Intercooler",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1300,
+   "weight_lb": 10,
+   "stats": {
+    "rated_hp": 850,
+    "boost_support_psi": 26,
+    "pressure_drop_psi": 1.3,
+    "spool_lag_add": 6,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_fmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Thicker core for big single turbos and high-boost street builds. Adds no power by itself: it supports up to 850 hp and 26 psi before charge temps climb and timing gets pulled.",
+   "art_accent": "Blue",
+   "art_sprite": "intercooler_front_mount_3in_core",
+   "art_new": false,
+   "art": "Front-mount intercooler: flat bar-and-plate core, 3.5\" thick, end tanks, two round outlets. Thicker core each size."
+  },
+  {
+   "id": "intercooler_front_mount_4in_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "4\" Front-Mount Intercooler",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1800,
+   "weight_lb": 10,
+   "stats": {
+    "rated_hp": 1100,
+    "boost_support_psi": 32,
+    "pressure_drop_psi": 1.6,
+    "spool_lag_add": 7,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_fmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Big 4-inch core for four-figure builds. A little more pressure drop and lag. Adds no power by itself: it supports up to 1,100 hp and 32 psi before charge temps climb and timing gets pulled.",
+   "art_accent": "Purple",
+   "art_sprite": "intercooler_front_mount_3in_core",
+   "art_new": false,
+   "art": "Front-mount intercooler: flat bar-and-plate core, 4\" thick, end tanks, two round outlets. Thicker core each size."
+  },
+  {
+   "id": "intercooler_front_mount_4_5in_race_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "4.5\" Race Intercooler",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2400,
+   "weight_lb": 10,
+   "stats": {
+    "rated_hp": 1400,
+    "boost_support_psi": 40,
+    "pressure_drop_psi": 1.9,
+    "spool_lag_add": 8,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_fmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Thickest air-to-air core. Holds temps at drag-race boost. Adds no power by itself: it supports up to 1,400 hp and 40 psi before charge temps climb and timing gets pulled.",
+   "art_accent": "Gold",
+   "art_sprite": "intercooler_front_mount_3in_core",
+   "art_new": false,
+   "art": "Front-mount intercooler: flat bar-and-plate core, 4.5\" thick, end tanks, two round outlets. Thicker core each size."
+  },
+  {
+   "id": "exhaust_shorty_headers",
+   "category": "exhaust",
+   "subcategory": "header",
+   "name": "Shorty Headers",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 520,
+   "weight_lb": -5,
+   "stats": {
+    "tq_pct": 2,
+    "gain_hp": 8
+   },
+   "curve_bias": {
+    "low": 2,
+    "mid": 1,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Headers",
+   "description": "Short 1-5/8\" primaries that bolt where the factory manifold was. Easy fit, low-end torque gain.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "exhaust_long_tube_header_1_7_8in",
+   "art_new": true,
+   "art": "Headers: short stubby tubes from a flange plate into a small collector. Fewest bends of the set.",
+   "primary_in": 1.625
+  },
+  {
+   "id": "exhaust_mid_length_headers",
+   "category": "exhaust",
+   "subcategory": "header",
+   "name": "Mid-Length Headers",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 820,
+   "weight_lb": -5,
+   "stats": {
+    "tq_pct": 2.5,
+    "gain_hp": 14
+   },
+   "curve_bias": {
+    "low": 1,
+    "mid": 2,
+    "top": 1
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Headers",
+   "description": "1-3/4\" primaries of medium length. Most of a long-tube gain with easier fitment.",
+   "art_accent": "Green",
+   "art_sprite": "exhaust_long_tube_header_1_7_8in",
+   "art_new": true,
+   "art": "Headers: medium tubes curving down into a collector, a little longer than the shorty.",
+   "primary_in": 1.75
+  },
+  {
+   "id": "exhaust_2_5in_downpipe_catted",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "2.5\" High-Flow Catted Downpipe",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 567,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 6,
+    "spool_shift_pct": -2,
+    "rated_hp": 350
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "2.5-inch downpipe with a high-flow cat. Flows enough for about 350 hp; quieter and cleaner, almost no power lost.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 2.5\" pipe with a turbo flange on one end, a fat cat canister in the middle, flange on the other.",
+   "pipe_diameter_in": 2.5,
+   "catted": true
+  },
+  {
+   "id": "exhaust_2_5in_downpipe_catless",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "2.5\" Catless Downpipe",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 420,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 8,
+    "spool_shift_pct": -3,
+    "rated_hp": 350
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "2.5-inch straight pipe, no cat. Flows enough for about 350 hp; loud, and can cause boost creep with a small wastegate.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 2.5\" pipe with a turbo flange on one end, flange on the other.",
+   "pipe_diameter_in": 2.5,
+   "catted": false
+  },
+  {
+   "id": "exhaust_3in_downpipe_catted",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "3\" High-Flow Catted Downpipe",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 864,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 13,
+    "spool_shift_pct": -4,
+    "rated_hp": 600
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "3-inch downpipe with a high-flow cat. Flows enough for about 600 hp; quieter and cleaner, almost no power lost.",
+   "art_accent": "Green",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 3\" pipe with a turbo flange on one end, a fat cat canister in the middle, flange on the other.",
+   "pipe_diameter_in": 3.0,
+   "catted": true
+  },
+  {
+   "id": "exhaust_3_5in_downpipe_catted",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "3.5\" High-Flow Catted Downpipe",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1188,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 18,
+    "spool_shift_pct": -5,
+    "rated_hp": 850
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "3.5-inch downpipe with a high-flow cat. Flows enough for about 850 hp; quieter and cleaner, almost no power lost.",
+   "art_accent": "Blue",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 3.5\" pipe with a turbo flange on one end, a fat cat canister in the middle, flange on the other.",
+   "pipe_diameter_in": 3.5,
+   "catted": true
+  },
+  {
+   "id": "exhaust_3_5in_downpipe_catless",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "3.5\" Catless Downpipe",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 880,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 20,
+    "spool_shift_pct": -6,
+    "rated_hp": 850
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "3.5-inch straight pipe, no cat. Flows enough for about 850 hp; loud, and can cause boost creep with a small wastegate.",
+   "art_accent": "Blue",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 3.5\" pipe with a turbo flange on one end, flange on the other.",
+   "pipe_diameter_in": 3.5,
+   "catted": false
+  },
+  {
+   "id": "exhaust_4in_downpipe_catted",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "4\" High-Flow Catted Downpipe",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1552,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 24,
+    "spool_shift_pct": -6,
+    "rated_hp": 1200
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "4-inch downpipe with a high-flow cat. Flows enough for about 1,200 hp; quieter and cleaner, almost no power lost.",
+   "art_accent": "Purple",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 4\" pipe with a turbo flange on one end, a fat cat canister in the middle, flange on the other.",
+   "pipe_diameter_in": 4.0,
+   "catted": true
+  },
+  {
+   "id": "exhaust_4in_downpipe_catless",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "4\" Catless Downpipe",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 1150,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 26,
+    "spool_shift_pct": -7,
+    "rated_hp": 1200
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "4-inch straight pipe, no cat. Flows enough for about 1,200 hp; loud, and can cause boost creep with a small wastegate.",
+   "art_accent": "Gold",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 4\" pipe with a turbo flange on one end, flange on the other.",
+   "pipe_diameter_in": 4.0,
+   "catted": false
+  },
+  {
+   "id": "supercharger_rb_1_3_roots",
+   "category": "supercharger",
+   "subcategory": "supercharger_kit",
+   "name": "1.3L Roots Supercharger",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 2250,
+   "weight_lb": 49,
+   "stats": {
+    "boost_psi_ref": 9.5,
+    "boost_psi_max": 12.8,
+    "hp_ceiling": 340,
+    "parasitic_loss_pct": 6,
+    "efficiency": 0.57,
+    "heat": 4.2,
+    "rated_gain_hp": 140
+   },
+   "curve_bias": {
+    "low": 9,
+    "mid": 2,
+    "top": -11
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     1.4,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "charger_type": "roots",
+   "size": "1.3L/rev",
+   "boost_shape": "flat_torque",
+   "ref_drive_ratio": 2.1,
+   "boost_starts_rpm": 0,
+   "uses_pulleys": true,
+   "uses_intercooler_slot": true,
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Supercharger kits",
+   "description": "Small 1.3-liter roots blower for 3.0 to 4.5-liter engines. Boost right off idle.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "sc_roots_compact",
+   "art_new": false,
+   "art": "A Roots supercharger at 3/4 view: finned cast aluminum case with the two-lobe rotor bulge on top, a ribbed belt pulley on the front, throttle inlet on the back. Compact size: case about 34 px long. Plain cast finish, no accent."
+  },
+  {
+   "id": "supercharger_rb_1_9_roots",
+   "category": "supercharger",
+   "subcategory": "supercharger_kit",
+   "name": "1.9L Roots Supercharger",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 2780,
+   "weight_lb": 58,
+   "stats": {
+    "boost_psi_ref": 12,
+    "boost_psi_max": 16.2,
+    "hp_ceiling": 500,
+    "parasitic_loss_pct": 8,
+    "efficiency": 0.59,
+    "heat": 4.6,
+    "rated_gain_hp": 290
+   },
+   "curve_bias": {
+    "low": 9,
+    "mid": 2,
+    "top": -11
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     1.4,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "charger_type": "roots",
+   "size": "1.9L/rev",
+   "boost_shape": "flat_torque",
+   "ref_drive_ratio": 2.25,
+   "boost_starts_rpm": 0,
+   "uses_pulleys": true,
+   "uses_intercooler_slot": true,
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Supercharger kits",
+   "description": "Mid-size 1.9-liter roots blower. The step between street and big V8 kits.",
+   "art_accent": "Green",
+   "art_sprite": "sc_roots_compact",
+   "art_new": false,
+   "art": "Same sprite as the 1.0L Roots with the pulley and the rotor bulge painted in the tier accent color. Accent: green (#4CB85A)."
+  },
+  {
+   "id": "supercharger_rb_2_65_roots",
+   "category": "supercharger",
+   "subcategory": "supercharger_kit",
+   "name": "2.65L Roots Supercharger",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 3340,
+   "weight_lb": 78,
+   "stats": {
+    "boost_psi_ref": 15.5,
+    "boost_psi_max": 21,
+    "hp_ceiling": 690,
+    "parasitic_loss_pct": 10,
+    "efficiency": 0.6,
+    "heat": 5.0,
+    "rated_gain_hp": 455
+   },
+   "curve_bias": {
+    "low": 9,
+    "mid": 2,
+    "top": -11
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     1.4,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "charger_type": "roots",
+   "size": "2.65L/rev",
+   "boost_shape": "flat_torque",
+   "ref_drive_ratio": 2.35,
+   "boost_starts_rpm": 0,
+   "uses_pulleys": true,
+   "uses_intercooler_slot": true,
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Supercharger kits",
+   "description": "Large 2.65-liter roots blower for big V8s. Huge low-end torque.",
+   "art_accent": "Purple",
+   "art_sprite": "sc_roots_large",
+   "art_new": false,
+   "art": "Same sprite as the 2.3L Roots with the pulley and the rotor bulge painted in the tier accent color. Accent: purple (#9A5BD8)."
+  },
+  {
+   "id": "supercharger_ts_4_5_screw",
+   "category": "supercharger",
+   "subcategory": "supercharger_kit",
+   "name": "4.5L Twin-Screw Supercharger",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 5900,
+   "weight_lb": 104,
+   "stats": {
+    "boost_psi_ref": 26,
+    "boost_psi_max": 35.1,
+    "hp_ceiling": 1450,
+    "parasitic_loss_pct": 11,
+    "efficiency": 0.78,
+    "heat": 6.4,
+    "rated_gain_hp": 1120
+   },
+   "curve_bias": {
+    "low": 7,
+    "mid": 3,
+    "top": -10
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     1.4,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "charger_type": "twin_screw",
+   "size": "4.5L/rev",
+   "boost_shape": "early_flat",
+   "ref_drive_ratio": 2.7,
+   "boost_starts_rpm": 0,
+   "uses_pulleys": true,
+   "uses_intercooler_slot": true,
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Supercharger kits",
+   "description": "Biggest twin-screw. Made for large-displacement V8s chasing four-figure power.",
+   "art_accent": "Gold",
+   "art_sprite": "sc_twinscrew_large",
+   "art_new": false,
+   "art": "Same sprite as the 3.0L twin-screw in machined billet with the pulley painted in the tier accent color. Accent: gold (#E8A93A)."
+  },
+  {
+   "id": "supercharger_blower_pulley_4pct",
+   "category": "supercharger",
+   "subcategory": "blower_pulley",
+   "name": "Blower Pulley +4%",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 140,
+   "weight_lb": 0.9,
+   "stats": {
+    "drive_mult": 1.04
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "blower",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Blower pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Smaller pulley on the blower: spins it 4% faster, about 4% more boost from whatever blower you run. Bigger blower, bigger gain.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "supercharger_blower_pulley_3_0in",
+   "art_new": true,
+   "art": "Supercharger pulley: small ribbed pulley with bolt holes, ribs around the edge. Smaller each step; accent on the hub.",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_blower_pulley_12pct",
+   "category": "supercharger",
+   "subcategory": "blower_pulley",
+   "name": "Blower Pulley +12%",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 240,
+   "weight_lb": 0.9,
+   "stats": {
+    "drive_mult": 1.12
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "blower",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Blower pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Smaller pulley on the blower: spins it 12% faster, about 13% more boost from whatever blower you run. Bigger blower, bigger gain.",
+   "art_accent": "Blue",
+   "art_sprite": "supercharger_blower_pulley_3_0in",
+   "art_new": true,
+   "art": "Supercharger pulley: small ribbed pulley with bolt holes, ribs around the edge. Smaller each step; accent on the hub.",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_blower_pulley_16pct",
+   "category": "supercharger",
+   "subcategory": "blower_pulley",
+   "name": "Blower Pulley +16%",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 300,
+   "weight_lb": 0.9,
+   "stats": {
+    "drive_mult": 1.16
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "blower",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Blower pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Smaller pulley on the blower: spins it 16% faster, about 18% more boost from whatever blower you run. Bigger blower, bigger gain.",
+   "art_accent": "Purple",
+   "art_sprite": "supercharger_blower_pulley_3_0in",
+   "art_new": true,
+   "art": "Supercharger pulley: small ribbed pulley with bolt holes, ribs around the edge. Smaller each step; accent on the hub.",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_crank_pulley_5pct",
+   "category": "supercharger",
+   "subcategory": "crank_pulley",
+   "name": "Overdrive Crank Pulley +5%",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 290,
+   "weight_lb": 4.0,
+   "stats": {
+    "drive_mult": 1.05
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "crank",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Crank pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Larger crank pulley: drives the blower 5% faster. Stacks with a blower pulley; watch for belt slip past about +25% total.",
+   "art_accent": "Green",
+   "art_sprite": "supercharger_crank_pulley_8_0in",
+   "art_new": true,
+   "art": "Crank pulley: large ribbed pulley with a damper ring inside. Bigger each step; accent on the ring.",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_crank_pulley_15pct",
+   "category": "supercharger",
+   "subcategory": "crank_pulley",
+   "name": "Overdrive Crank Pulley +15%",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 460,
+   "weight_lb": 4.0,
+   "stats": {
+    "drive_mult": 1.15
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "crank",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Crank pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Larger crank pulley: drives the blower 15% faster. Stacks with a blower pulley; watch for belt slip past about +25% total.",
+   "art_accent": "Purple",
+   "art_sprite": "supercharger_crank_pulley_8_0in",
+   "art_new": true,
+   "art": "Crank pulley: large ribbed pulley with a damper ring inside. Bigger each step; accent on the ring.",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_step_up_gears_5pct",
+   "category": "supercharger",
+   "subcategory": "drive_ratio_gears",
+   "name": "Step-Up Gears +5%",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 1100,
+   "weight_lb": 6,
+   "stats": {
+    "drive_mult": 1.05,
+    "durability_hp_limit": 1100
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "for_type": "centrifugal",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Step-up gear sets",
+   "needs": {
+    "any_of": [
+     "centrifugal"
+    ],
+    "why": "Needs a centrifugal (head unit) supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Internal gear set for centrifugal head units: impeller spins 5% faster for about 6% more boost.",
+   "art_accent": "Green",
+   "art_sprite": "supercharger_step_up_gear_set_4_0_1",
+   "art_new": true,
+   "art": "Gear set: two meshing spur gears, one big one small, on a flat plate. Accent on the small gear."
+  },
+  {
+   "id": "supercharger_step_up_gears_10pct",
+   "category": "supercharger",
+   "subcategory": "drive_ratio_gears",
+   "name": "Step-Up Gears +10%",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1550,
+   "weight_lb": 6,
+   "stats": {
+    "drive_mult": 1.1,
+    "durability_hp_limit": 1300
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "for_type": "centrifugal",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Step-up gear sets",
+   "needs": {
+    "any_of": [
+     "centrifugal"
+    ],
+    "why": "Needs a centrifugal (head unit) supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Internal gear set for centrifugal head units: impeller spins 10% faster for about 11% more boost.",
+   "art_accent": "Blue",
+   "art_sprite": "supercharger_step_up_gear_set_4_0_1",
+   "art_new": true,
+   "art": "Gear set: two meshing spur gears, one big one small, on a flat plate. Accent on the small gear."
+  },
+  {
+   "id": "supercharger_step_up_gears_20pct",
+   "category": "supercharger",
+   "subcategory": "drive_ratio_gears",
+   "name": "Step-Up Gears +20%",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2700,
+   "weight_lb": 6,
+   "stats": {
+    "drive_mult": 1.2,
+    "durability_hp_limit": 1699
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "for_type": "centrifugal",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Step-up gear sets",
+   "needs": {
+    "any_of": [
+     "centrifugal"
+    ],
+    "why": "Needs a centrifugal (head unit) supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Internal gear set for centrifugal head units: impeller spins 20% faster for about 22% more boost.",
+   "art_accent": "Gold",
+   "art_sprite": "supercharger_step_up_gear_set_4_0_1",
+   "art_new": true,
+   "art": "Gear set: two meshing spur gears, one big one small, on a flat plate. Accent on the small gear."
+  },
+  {
+   "id": "nitrous_dry_50_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Dry Nitrous 50 Shot",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 450,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 50,
+    "bottle_seconds": 219
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "dry",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Single nozzle sprays nitrous only; the ECU and injectors add the fuel. +50 hp. Needs injector headroom.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": false,
+   "art": "Nitrous kit: blue bottle with a gauge, one small solenoid and a single nozzle with a braided line.",
+   "stages": 1,
+   "stage_hp": [
+    50
+   ]
+  },
+  {
+   "id": "nitrous_dry_100_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Dry Nitrous 100 Shot",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 620,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 100,
+    "bottle_seconds": 110
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "dry",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Single nozzle sprays nitrous only; the ECU and injectors add the fuel. +100 hp. Needs injector headroom.",
+   "art_accent": "Green",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": false,
+   "art": "Nitrous kit: blue bottle with a gauge, one small solenoid and a single nozzle with a braided line.",
+   "stages": 1,
+   "stage_hp": [
+    100
+   ]
+  },
+  {
+   "id": "nitrous_dry_150_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Dry Nitrous 150 Shot",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 760,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 150,
+    "bottle_seconds": 73
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "dry",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Single nozzle sprays nitrous only; the ECU and injectors add the fuel. +150 hp. Needs injector headroom.",
+   "art_accent": "Blue",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": false,
+   "art": "Nitrous kit: blue bottle with a gauge, one small solenoid and a single nozzle with a braided line.",
+   "stages": 1,
+   "stage_hp": [
+    150
+   ]
+  },
+  {
+   "id": "nitrous_wet_100_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Wet Nitrous 100 Shot",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 700,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 100,
+    "bottle_seconds": 110
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Plate or nozzle that sprays nitrous and its own fuel together. +100 hp; needs fuel pump headroom, not injector headroom.",
+   "art_accent": "Green",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, two solenoids (nitrous and fuel) and a spray plate with jets.",
+   "stages": 1,
+   "stage_hp": [
+    100
+   ]
+  },
+  {
+   "id": "nitrous_wet_200_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Wet Nitrous 200 Shot",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 900,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 200,
+    "bottle_seconds": 55
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Plate or nozzle that sprays nitrous and its own fuel together. +200 hp; needs fuel pump headroom, not injector headroom.",
+   "art_accent": "Blue",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, two solenoids (nitrous and fuel) and a spray plate with jets.",
+   "stages": 1,
+   "stage_hp": [
+    200
+   ]
+  },
+  {
+   "id": "nitrous_wet_250_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Wet Nitrous 250 Shot",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1050,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 250,
+    "bottle_seconds": 44
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Plate or nozzle that sprays nitrous and its own fuel together. +250 hp; needs fuel pump headroom, not injector headroom.",
+   "art_accent": "Blue",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, two solenoids (nitrous and fuel) and a spray plate with jets.",
+   "stages": 1,
+   "stage_hp": [
+    250
+   ]
+  },
+  {
+   "id": "nitrous_wet_plate_300_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Wet Nitrous 300 Shot",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1250,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 300,
+    "bottle_seconds": 36
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Plate or nozzle that sprays nitrous and its own fuel together. +300 hp; needs fuel pump headroom, not injector headroom.",
+   "art_accent": "Purple",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, two solenoids (nitrous and fuel) and a spray plate with jets.",
+   "stages": 1,
+   "stage_hp": [
+    300
+   ]
+  },
+  {
+   "id": "nitrous_two_stage_dry_125",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Two-Stage Dry Nitrous 50+75",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 980,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 125,
+    "bottle_seconds": 88
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "dry",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Two dry stages: 50 at the launch, the full 125 once the tires hook. Less wheelspin than one big hit.",
+   "art_accent": "Green",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle with two solenoids side by side and two nozzles.",
+   "stages": 2,
+   "stage_hp": [
+    50,
+    125
+   ]
+  },
+  {
+   "id": "nitrous_two_stage_wet_250",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Two-Stage Wet Nitrous 100+150",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1350,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 250,
+    "bottle_seconds": 44
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Two wet stages: 100 hp off the line, 250 hp total once traction allows.",
+   "art_accent": "Blue",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, four solenoids and a stacked double spray plate.",
+   "stages": 2,
+   "stage_hp": [
+    100,
+    250
+   ]
+  },
+  {
+   "id": "nitrous_two_stage_wet_350",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Two-Stage Wet Nitrous 150+200",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1700,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 350,
+    "bottle_seconds": 31
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Two wet stages: 150 hp off the line, 350 hp total once traction allows.",
+   "art_accent": "Purple",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, four solenoids and a stacked double spray plate.",
+   "stages": 2,
+   "stage_hp": [
+    140,
+    350
+   ]
+  },
+  {
+   "id": "nitrous_direct_port_300",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Direct-Port Nitrous 300 Shot",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1600,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 300,
+    "bottle_seconds": 36
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "direct_port",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "A nozzle in every intake runner for even mixture in each cylinder. +300 hp single stage.",
+   "art_accent": "Purple",
+   "art_sprite": "nitrous_two_stage_direct_port_600_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle feeding a distribution block with one braided line per cylinder.",
+   "stages": 1,
+   "stage_hp": [
+    300
+   ]
+  },
+  {
+   "id": "nitrous_direct_port_400",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Direct-Port Nitrous 400 Shot",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1900,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 400,
+    "bottle_seconds": 27
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "direct_port",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "A nozzle in every intake runner for even mixture in each cylinder. +400 hp single stage.",
+   "art_accent": "Purple",
+   "art_sprite": "nitrous_two_stage_direct_port_600_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle feeding a distribution block with one braided line per cylinder.",
+   "stages": 1,
+   "stage_hp": [
+    400
+   ]
+  },
+  {
+   "id": "nitrous_direct_port_500",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Direct-Port Nitrous 500 Shot",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2300,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 500,
+    "bottle_seconds": 22
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "direct_port",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "A nozzle in every intake runner for even mixture in each cylinder. +500 hp single stage.",
+   "art_accent": "Gold",
+   "art_sprite": "nitrous_two_stage_direct_port_600_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle feeding a distribution block with one braided line per cylinder.",
+   "stages": 1,
+   "stage_hp": [
+    500
+   ]
+  },
+  {
+   "id": "nitrous_three_stage_direct_port_900",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Three-Stage Direct-Port Nitrous 900",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 3600,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 900,
+    "bottle_seconds": 12
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "direct_port",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Three stacked direct-port stages up to 900 hp. Needs a stout bottom end and a nitrous controller to put it down.",
+   "art_accent": "Gold",
+   "art_sprite": "nitrous_two_stage_direct_port_600_shot",
+   "art_new": false,
+   "art": "Nitrous kit: twin bottles, three solenoid banks and a dense web of lines.",
+   "stages": 3,
+   "stage_hp": [
+    300,
+    600,
+    900
+   ]
+  },
+  {
+   "id": "nitrous_progressive_controller",
+   "category": "nitrous",
+   "subcategory": "nitrous_controller",
+   "name": "Progressive Nitrous Controller",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 480,
+   "weight_lb": 14,
+   "stats": {
+    "ramp_start_pct": 40,
+    "ramp_seconds": 1.5,
+    "launch_pct": 4
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous controllers",
+   "description": "Ramps the shot in from 40% to full over 1.5 seconds instead of hitting all at once. Fewer spun tires, same top-end.",
+   "art_accent": "Green",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": true,
+   "art": "Controller: small black box with a two-digit screen, two knobs and a wiring pigtail.",
+   "needs": {
+    "any_of": [
+     "nitrous"
+    ],
+    "why": "Needs a nitrous kit. Fit one first",
+    "hard": true
+   }
+  },
+  {
+   "id": "nitrous_multi_stage_controller",
+   "category": "nitrous",
+   "subcategory": "nitrous_controller",
+   "name": "Multi-Stage Nitrous Controller",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 950,
+   "weight_lb": 14,
+   "stats": {
+    "ramp_start_pct": 25,
+    "ramp_seconds": 2.5,
+    "launch_pct": 7,
+    "timing_retard_auto": 1,
+    "stage_rpm_window": 1
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous controllers",
+   "description": "Programmable controller: ramps each stage, times them by rpm and gear, and pulls timing per stage for safety.",
+   "art_accent": "Purple",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": true,
+   "art": "Controller: billet-cased box with a bigger screen and a row of buttons.",
+   "needs": {
+    "any_of": [
+     "nitrous"
+    ],
+    "why": "Needs a nitrous kit. Fit one first",
+    "hard": true
+   }
+  },
+  {
+   "id": "nitrous_bottle_heater",
+   "category": "nitrous",
+   "subcategory": "nitrous_support",
+   "name": "Nitrous Bottle Heater",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 220,
+   "weight_lb": 14,
+   "stats": {
+    "shot_consistency_pct": 6
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous support",
+   "description": "Keeps bottle pressure near 900-950 psi so the shot is the same on every pass, hot or cold.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": true,
+   "art": "Bottle heater: flat heating band wrapped around a blue bottle with a thermostat wire.",
+   "needs": {
+    "any_of": [
+     "nitrous"
+    ],
+    "why": "Needs a nitrous kit. Fit one first",
+    "hard": true
+   }
+  },
+  {
+   "id": "nitrous_purge_kit",
+   "category": "nitrous",
+   "subcategory": "nitrous_support",
+   "name": "Nitrous Purge Kit",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 160,
+   "weight_lb": 14,
+   "stats": {
+    "launch_pct": 1
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous support",
+   "description": "Vents air out of the lines before a run so the first second of spray is clean, not a rich bog. Big white cloud.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": true,
+   "art": "Purge kit: small solenoid with a nozzle shooting a white vapor plume.",
+   "needs": {
+    "any_of": [
+     "nitrous"
+    ],
+    "why": "Needs a nitrous kit. Fit one first",
+    "hard": true
+   }
+  },
+  {
+   "id": "turbo_upgraded_wastegate_actuator",
+   "category": "turbo",
+   "subcategory": "wastegate",
+   "name": "Upgraded Wastegate Actuator",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 260,
+   "weight_lb": 1,
+   "stats": {
+    "boost_control": 4,
+    "gate_flow_hp": 450
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Wastegates",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Stiffer actuator for the internal wastegate. Holds a few more psi without creep on small turbos. Controls boost up to about 450 hp of exhaust flow; past that, boost creeps.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Wastegate: round dome housing on a short flanged pipe with a small vacuum nipple on top. Bigger dome each size; accent on the dome cap.",
+   "twin_needs_pair": true
+  },
+  {
+   "id": "turbo_38mm_external_wastegate",
+   "category": "turbo",
+   "subcategory": "wastegate",
+   "name": "38mm External Wastegate",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 520,
+   "weight_lb": 1,
+   "stats": {
+    "boost_control": 8,
+    "gate_flow_hp": 550
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Wastegates",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Small external gate for 1.6 to 2.0-liter engines and small turbos. Controls boost up to about 550 hp of exhaust flow; past that, boost creeps.",
+   "art_accent": "Green",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Wastegate: round dome housing on a short flanged pipe with a small vacuum nipple on top. Bigger dome each size; accent on the dome cap.",
+   "twin_needs_pair": true
+  },
+  {
+   "id": "turbo_44mm_external_wastegate",
+   "category": "turbo",
+   "subcategory": "wastegate",
+   "name": "44mm External Wastegate",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 690,
+   "weight_lb": 1,
+   "stats": {
+    "boost_control": 11,
+    "gate_flow_hp": 800
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Wastegates",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "The usual street size for single turbos on 2.0 to 3.0-liter engines. Controls boost up to about 800 hp of exhaust flow; past that, boost creeps.",
+   "art_accent": "Blue",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Wastegate: round dome housing on a short flanged pipe with a small vacuum nipple on top. Bigger dome each size; accent on the dome cap.",
+   "twin_needs_pair": true
+  },
+  {
+   "id": "turbo_50mm_external_wastegate",
+   "category": "turbo",
+   "subcategory": "wastegate",
+   "name": "50mm External Wastegate",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 860,
+   "weight_lb": 1,
+   "stats": {
+    "boost_control": 14,
+    "gate_flow_hp": 1100
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Wastegates",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Big gate for large turbos or big engines that overflow a 44mm. Controls boost up to about 1,100 hp of exhaust flow; past that, boost creeps.",
+   "art_accent": "Purple",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Wastegate: round dome housing on a short flanged pipe with a small vacuum nipple on top. Bigger dome each size; accent on the dome cap.",
+   "twin_needs_pair": true
+  },
+  {
+   "id": "turbo_60mm_external_wastegate",
+   "category": "turbo",
+   "subcategory": "wastegate",
+   "name": "60mm External Wastegate",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 1100,
+   "weight_lb": 1,
+   "stats": {
+    "boost_control": 18,
+    "gate_flow_hp": 1600
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Wastegates",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Huge gate for big sixes, V8s and drag builds. Controls boost up to about 1,600 hp of exhaust flow; past that, boost creeps.",
+   "art_accent": "Gold",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Wastegate: round dome housing on a short flanged pipe with a small vacuum nipple on top. Bigger dome each size; accent on the dome cap.",
+   "twin_needs_pair": true
+  },
+  {
+   "id": "turbo_manual_boost_controller",
+   "category": "turbo",
+   "subcategory": "boost_controller",
+   "name": "Manual Boost Controller",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 120,
+   "weight_lb": 1,
+   "stats": {
+    "boost_psi_adjust_range": 6,
+    "spool_pct": -2
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "requires_ecu_tier": 0,
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Boost controllers",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Simple bleed valve with a knob. Raises boost up to 6 psi over stock control.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Boost controller: small brass valve with a round knob and two hose barbs."
+  },
+  {
+   "id": "turbo_race_boost_controller",
+   "category": "turbo",
+   "subcategory": "boost_controller",
+   "name": "Race Boost Controller",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 1150,
+   "weight_lb": 1,
+   "stats": {
+    "boost_psi_adjust_range": 20,
+    "spool_pct": -7,
+    "launch_pct": 3
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "requires_ecu_tier": 3,
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Boost controllers",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Closed-loop controller with boost by gear and by time. Up to 20 psi over stock and boost control off the line.",
+   "art_accent": "Gold",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": true,
+   "art": "Boost controller: billet box with a large screen, CO2 bottle fitting and a solenoid pair."
+  },
+  {
+   "id": "internals_truck_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Truck Cam",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 380,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 2,
+    "redline_delta_rpm": 200,
+    "idle_quality": 0,
+    "gain_hp": 14
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 2,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "A factory high-lift cam from a truck engine dropped into a pushrod V8. Cheap, stock-like idle, a real gain.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "Camshaft: long single cam with many lobes (pushrod style), plain steel finish, small timing gear.",
+   "fit": {
+    "valvetrain": "ohv",
+    "why": "Pushrod (OHV) V8 cam: LS, small-block, Ford pushrod and HEMI-style engines only"
+   },
+   "cam_kind": "truck"
+  },
+  {
+   "id": "internals_na_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "NA Camshaft",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1250,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 4,
+    "redline_delta_rpm": 600,
+    "idle_quality": -4,
+    "gain_hp": 36,
+    "lsa_deg": 112
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 2,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "NA",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "Tight-LSA cam ground for naturally aspirated pushrod V8s. Big overlap, chop at idle, big top end. Not for boost.",
+   "art_accent": "Blue",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "Camshaft: long pushrod cam with tall pointed lobes, timing gear. Accent stripe on the core.",
+   "fit": {
+    "valvetrain": "ohv",
+    "why": "Pushrod (OHV) V8 cam: LS, small-block, Ford pushrod and HEMI-style engines only"
+   },
+   "cam_kind": "na"
+  },
+  {
+   "id": "internals_nitrous_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Nitrous Camshaft",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1500,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 4,
+    "redline_delta_rpm": 400,
+    "idle_quality": -2,
+    "gain_hp": 20,
+    "lsa_deg": 114,
+    "nitrous_bonus_pct": 8
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 2,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "Wide-LSA cam with extra exhaust duration to clear the big nitrous charge. Makes the shot hit about 8% harder.",
+   "art_accent": "Purple",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "Camshaft: long pushrod cam with long exhaust lobes, small blue frost accent.",
+   "fit": {
+    "valvetrain": "ohv",
+    "why": "Pushrod (OHV) V8 cam: LS, small-block, Ford pushrod and HEMI-style engines only"
+   },
+   "cam_kind": "nitrous"
+  },
+  {
+   "id": "rotary_reinforced_apex_seals",
+   "category": "internals",
+   "subcategory": "pistons",
+   "name": "Reinforced Apex Seals",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 650,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 450,
+    "compression_delta": 0,
+    "gain_hp": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Pistons",
+   "description": "Thicker cast seals for a rebuilt rotary. Survive mild boost. Rotary engines only; they take the place of pistons.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "pistons",
+   "art_new": true,
+   "art": "Apex seals: a row of three thin metal strips with springs, shown with a triangular rotor outline behind them. Accent on the strips.",
+   "fit": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "why": "Rotary engines only"
+   }
+  },
+  {
+   "id": "rotary_ceramic_apex_seals",
+   "category": "internals",
+   "subcategory": "pistons",
+   "name": "Ceramic Apex Seals",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 1100,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 600,
+    "compression_delta": 0,
+    "gain_hp": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Pistons",
+   "description": "Ceramic seals that resist chipping and heat. Rotary engines only; they take the place of pistons.",
+   "art_accent": "Green",
+   "art_sprite": "pistons",
+   "art_new": true,
+   "art": "Apex seals: a row of three thin metal strips with springs, shown with a triangular rotor outline behind them. Accent on the strips.",
+   "fit": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "why": "Rotary engines only"
+   }
+  },
+  {
+   "id": "rotary_steel_3mm_apex_seals",
+   "category": "internals",
+   "subcategory": "pistons",
+   "name": "3mm Steel Apex Seals",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1500,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 800,
+    "compression_delta": 0,
+    "gain_hp": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Pistons",
+   "description": "Wide 3 mm steel seals for big-boost street rotaries. Rotary engines only; they take the place of pistons.",
+   "art_accent": "Blue",
+   "art_sprite": "pistons",
+   "art_new": true,
+   "art": "Apex seals: a row of three thin metal strips with springs, shown with a triangular rotor outline behind them. Accent on the strips.",
+   "fit": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "why": "Rotary engines only"
+   }
+  },
+  {
+   "id": "rotary_race_apex_seals",
+   "category": "internals",
+   "subcategory": "pistons",
+   "name": "Race Apex Seals",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 2000,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 1100,
+    "compression_delta": 0,
+    "gain_hp": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Pistons",
+   "description": "Coated two-piece race seals for high-rpm, high-boost rotaries. Rotary engines only; they take the place of pistons.",
+   "art_accent": "Purple",
+   "art_sprite": "pistons",
+   "art_new": true,
+   "art": "Apex seals: a row of three thin metal strips with springs, shown with a triangular rotor outline behind them. Accent on the strips.",
+   "fit": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "why": "Rotary engines only"
+   }
+  },
+  {
+   "id": "rotary_billet_apex_seals",
+   "category": "internals",
+   "subcategory": "pistons",
+   "name": "Billet Pro Mod Apex Seals",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2600,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 1600,
+    "compression_delta": 0,
+    "gain_hp": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Pistons",
+   "description": "The strongest seals for drag rotaries. Rotary engines only; they take the place of pistons.",
+   "art_accent": "Gold",
+   "art_sprite": "pistons",
+   "art_new": true,
+   "art": "Apex seals: a row of three thin metal strips with springs, shown with a triangular rotor outline behind them. Accent on the strips.",
+   "fit": {
+    "layouts": [
+     "Rotary (2-rotor)",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ],
+    "why": "Rotary engines only"
+   }
+  }
+ ],
+ "modify": [
+  {
+   "id": "intake_90mm_throttle_body",
+   "category": "intake",
+   "subcategory": "throttle_body",
+   "name": "Big-Bore Throttle Body",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 420,
+   "weight_lb": 1,
+   "stats": {
+    "response": 2,
+    "gain_hp": 6
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "induction",
+   "section": "air_intake",
+   "type_label": "Throttle bodies",
+   "description": "One bore size up from stock in billet aluminum. Helps once intake and exhaust flow more.",
+   "art_accent": "Green",
+   "art_sprite": "intake_90mm_throttle_body",
+   "art_new": false,
+   "art": "Throttle body: billet block, larger round bore, butterfly plate, cable/drive-by-wire box on the side.",
+   "old_name": "Big Throttle Body"
+  },
+  {
+   "id": "intercooler_front_mount_3in_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "3\" Front-Mount Intercooler",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 900,
+   "weight_lb": 10,
+   "stats": {
+    "rated_hp": 600,
+    "boost_support_psi": 20,
+    "pressure_drop_psi": 1.0,
+    "spool_lag_add": 5,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_fmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "The common street size. Keeps charge air cool up to about 600 hp. Adds no power by itself: it supports up to 600 hp and 20 psi before charge temps climb and timing gets pulled.",
+   "art_accent": "Green",
+   "art_sprite": "intercooler_front_mount_3in_core",
+   "art_new": false,
+   "art": "Front-mount intercooler: flat bar-and-plate core, 3\" thick, end tanks, two round outlets. Thicker core each size.",
+   "old_name": "Front-Mount Intercooler"
+  },
+  {
+   "id": "intercooler_top_mount_intercooler",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "Top-Mount Intercooler",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 700,
+   "weight_lb": 4,
+   "stats": {
+    "rated_hp": 420,
+    "boost_support_psi": 18,
+    "pressure_drop_psi": 0.7,
+    "spool_lag_add": 0,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_air_tmic",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Sits on top of the engine under a hood scoop. Short piping, quick spool, but heat-soaks past about 420 hp.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "intercooler_top_mount_intercooler",
+   "art_new": false,
+   "art": "Top-mount intercooler: short wide core with a tank on each end, angled to sit under a hood scoop.",
+   "old_name": "Top-Mount Intercooler"
+  },
+  {
+   "id": "intercooler_air_to_water_compact_core",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "Air-to-Water Intercooler",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1900,
+   "weight_lb": 22,
+   "stats": {
+    "rated_hp": 950,
+    "boost_support_psi": 30,
+    "pressure_drop_psi": 0.7,
+    "spool_lag_add": 2,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_water",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Water-cooled core with short charge piping. Quick response; supports about 950 hp and 30 psi.",
+   "art_accent": "Blue",
+   "art_sprite": "intercooler_air_to_water_compact_core",
+   "art_new": false,
+   "art": "Air-to-water intercooler: compact brick core with two water hose barbs and a small pump.",
+   "old_name": "Air-to-Water Intercooler"
+  },
+  {
+   "id": "intercooler_air_to_water_ice_box_race_kit",
+   "category": "intercooler",
+   "subcategory": "intercooler",
+   "name": "Race Ice-Box Intercooler",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2900,
+   "weight_lb": 55,
+   "stats": {
+    "rated_hp": 2000,
+    "boost_support_psi": 50,
+    "pressure_drop_psi": 0.9,
+    "spool_lag_add": 2,
+    "charge_cooling_eff": 0.75
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "intercooler_type": "air_to_water",
+   "group": "induction",
+   "section": "charge_cooling",
+   "type_label": "Intercoolers",
+   "needs": {
+    "any_of": [
+     "boost"
+    ],
+    "why": "Does nothing on an engine without boost"
+   },
+   "description": "Ice-filled water tank feeding a big core. Supports about 2,000 hp and 50 psi for short passes.",
+   "art_accent": "Gold",
+   "art_sprite": "intercooler_air_to_water_ice_box_race_kit",
+   "art_new": false,
+   "art": "Ice-box intercooler: tall metal tank with a lid and ice inside, hoses to a big brick core.",
+   "old_name": "Race Ice-Box Intercooler"
+  },
+  {
+   "id": "exhaust_long_tube_header_1_7_8in",
+   "category": "exhaust",
+   "subcategory": "header",
+   "name": "Long-Tube Headers",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1160,
+   "weight_lb": -5,
+   "stats": {
+    "tq_pct": 3,
+    "gain_hp": 21
+   },
+   "curve_bias": {
+    "low": -3,
+    "mid": 1,
+    "top": 6
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Headers",
+   "description": "1-7/8\" long primaries merging far downstream. Strong mid and top-end gains, hardest to install.",
+   "art_accent": "Blue",
+   "art_sprite": "exhaust_long_tube_header_1_7_8in",
+   "art_new": false,
+   "art": "Headers: long sweeping tubes into a 4-into-1 collector with a flange.",
+   "old_name": "Long-Tube Headers",
+   "primary_in": 1.875
+  },
+  {
+   "id": "exhaust_stepped_competition_header",
+   "category": "exhaust",
+   "subcategory": "header",
+   "name": "Stepped Race Headers",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1800,
+   "weight_lb": -7,
+   "stats": {
+    "tq_pct": 4,
+    "gain_hp": 33
+   },
+   "curve_bias": {
+    "low": -3,
+    "mid": 1,
+    "top": 10
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "NA",
+     "Supercharged"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Headers",
+   "description": "Primaries that step up in size along the way (1-7/8\" to 2\"). Built for big-cam, high-rpm and blown engines.",
+   "art_accent": "Purple",
+   "art_sprite": "exhaust_stepped_competition_header",
+   "art_new": false,
+   "art": "Headers: long tubes with visible step rings partway down, big merge collector. Accent on the step rings.",
+   "old_name": "Race Headers",
+   "primary_in": 2.0
+  },
+  {
+   "id": "exhaust_3in_downpipe_catless",
+   "category": "exhaust",
+   "subcategory": "downpipe",
+   "name": "3\" Catless Downpipe",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 640,
+   "weight_lb": -3,
+   "stats": {
+    "gain_hp": 15,
+    "spool_shift_pct": -5,
+    "rated_hp": 600
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "group": "exhaust",
+   "section": "exhaust",
+   "type_label": "Downpipes",
+   "description": "3-inch straight pipe, no cat. Flows enough for about 600 hp; loud, and can cause boost creep with a small wastegate.",
+   "art_accent": "Green",
+   "art_sprite": "exhaust_3in_downpipe_catless",
+   "art_new": false,
+   "art": "Downpipe: bent 3\" pipe with a turbo flange on one end, flange on the other.",
+   "old_name": "Catless Downpipe",
+   "pipe_diameter_in": 3.0,
+   "catted": false
+  },
+  {
+   "id": "supercharger_blower_pulley_3_0in",
+   "category": "supercharger",
+   "subcategory": "blower_pulley",
+   "name": "Blower Pulley +8%",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 190,
+   "weight_lb": 0.9,
+   "stats": {
+    "drive_mult": 1.08
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "blower",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Blower pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Smaller pulley on the blower: spins it 8% faster, about 9% more boost from whatever blower you run. Bigger blower, bigger gain.",
+   "art_accent": "Green",
+   "art_sprite": "supercharger_blower_pulley_3_0in",
+   "art_new": false,
+   "art": "Supercharger pulley: small ribbed pulley with bolt holes, ribs around the edge. Smaller each step; accent on the hub.",
+   "old_name": "Overdrive Blower Pulley",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_crank_pulley_8_0in",
+   "category": "supercharger",
+   "subcategory": "crank_pulley",
+   "name": "Overdrive Crank Pulley +10%",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 360,
+   "weight_lb": 4.0,
+   "stats": {
+    "drive_mult": 1.1
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "role": "crank",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Crank pulleys",
+   "needs": {
+    "any_of": [
+     "supercharger"
+    ],
+    "why": "Needs a supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Larger crank pulley: drives the blower 10% faster. Stacks with a blower pulley; watch for belt slip past about +25% total.",
+   "art_accent": "Blue",
+   "art_sprite": "supercharger_crank_pulley_8_0in",
+   "art_new": false,
+   "art": "Crank pulley: large ribbed pulley with a damper ring inside. Bigger each step; accent on the ring.",
+   "old_name": "Overdrive Crank Pulley",
+   "for_type": "belt_driven"
+  },
+  {
+   "id": "supercharger_step_up_gear_set_4_0_1",
+   "category": "supercharger",
+   "subcategory": "drive_ratio_gears",
+   "name": "Step-Up Gears +15%",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 2100,
+   "weight_lb": 6,
+   "stats": {
+    "drive_mult": 1.15,
+    "durability_hp_limit": 1499
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "for_type": "centrifugal",
+   "group": "induction",
+   "section": "supercharger",
+   "type_label": "Step-up gear sets",
+   "needs": {
+    "any_of": [
+     "centrifugal"
+    ],
+    "why": "Needs a centrifugal (head unit) supercharger kit. Fit one first",
+    "hard": true
+   },
+   "description": "Internal gear set for centrifugal head units: impeller spins 15% faster for about 17% more boost.",
+   "art_accent": "Purple",
+   "art_sprite": "supercharger_step_up_gear_set_4_0_1",
+   "art_new": false,
+   "art": "Gear set: two meshing spur gears, one big one small, on a flat plate. Accent on the small gear.",
+   "old_name": "Step-Up Gear Set"
+  },
+  {
+   "id": "nitrous_dry_75_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Dry Nitrous 75 Shot",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 525,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 75,
+    "bottle_seconds": 146
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "dry",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Single nozzle sprays nitrous only; the ECU and injectors add the fuel. +75 hp. Needs injector headroom.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "nitrous_dry_75_shot",
+   "art_new": false,
+   "art": "Nitrous kit: blue bottle with a gauge, one small solenoid and a single nozzle with a braided line.",
+   "old_name": "Dry Nitrous Kit",
+   "stages": 1,
+   "stage_hp": [
+    75
+   ]
+  },
+  {
+   "id": "nitrous_wet_plate_150_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Wet Nitrous 150 Shot",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 750,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 150,
+    "bottle_seconds": 73
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "wet",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Plate or nozzle that sprays nitrous and its own fuel together. +150 hp; needs fuel pump headroom, not injector headroom.",
+   "art_accent": "Green",
+   "art_sprite": "nitrous_wet_plate_150_shot",
+   "art_new": false,
+   "art": "Nitrous kit: bottle, two solenoids (nitrous and fuel) and a spray plate with jets.",
+   "old_name": "Wet Nitrous Kit",
+   "stages": 1,
+   "stage_hp": [
+    150
+   ]
+  },
+  {
+   "id": "nitrous_two_stage_direct_port_600_shot",
+   "category": "nitrous",
+   "subcategory": "nitrous_system",
+   "name": "Two-Stage Direct-Port Nitrous 600",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2700,
+   "weight_lb": 14,
+   "stats": {
+    "hp_add": 600,
+    "bottle_seconds": 18
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "nitrous_type": "direct_port",
+   "consumable": true,
+   "group": "induction",
+   "section": "nitrous",
+   "type_label": "Nitrous kits",
+   "description": "Direct-port nozzles on two stages: 300 then 600 hp. Race engines only.",
+   "art_accent": "Gold",
+   "art_sprite": "nitrous_two_stage_direct_port_600_shot",
+   "art_new": false,
+   "art": "Nitrous kit: two bottles, two distribution blocks, a nozzle per runner.",
+   "old_name": "Race Two-Stage Nitrous",
+   "stages": 2,
+   "stage_hp": [
+    240,
+    600
+   ]
+  },
+  {
+   "id": "turbo_electronic_boost_controller",
+   "category": "turbo",
+   "subcategory": "boost_controller",
+   "name": "Electronic Boost Controller",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 600,
+   "weight_lb": 1,
+   "stats": {
+    "boost_psi_adjust_range": 12,
+    "spool_pct": -5
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Electric"
+    ]
+   },
+   "requires_ecu_tier": 2,
+   "group": "induction",
+   "section": "turbo",
+   "type_label": "Boost controllers",
+   "needs": {
+    "any_of": [
+     "turbo"
+    ],
+    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "hard": true
+   },
+   "description": "Solenoid controller with a screen. Up to 12 psi over stock control and faster spool.",
+   "art_accent": "Blue",
+   "art_sprite": "turbo_electronic_boost_controller",
+   "art_new": false,
+   "art": "Boost controller: small screen unit with a solenoid block and two hoses.",
+   "old_name": "Electronic Boost Controller"
+  },
+  {
+   "id": "internals_stage_1_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Stage 1 Camshafts",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 640,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 3,
+    "redline_delta_rpm": 0,
+    "idle_quality": -1,
+    "gain_hp": 12
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 2,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "Mild cam with a smooth idle. Fits almost any piston engine.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "A pair of camshafts lying side by side diagonally, lobes visible along their length, a cam gear on one end. Accent region: the cam gear. T1 look: forged material, small lobes; accent painted gunmetal (#8C96A0).",
+   "old_name": "Stage 1 Camshafts"
+  },
+  {
+   "id": "internals_stage_2_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Stage 2 Camshafts",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 1000,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 4,
+    "redline_delta_rpm": 300,
+    "idle_quality": -2,
+    "gain_hp": 21
+   },
+   "curve_bias": {
+    "low": -2,
+    "mid": 1,
+    "top": 4
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "More lift and duration: more top end, a lopey idle.",
+   "art_accent": "Green",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "A pair of camshafts lying side by side diagonally, lobes visible along their length, a cam gear on one end. Accent region: the cam gear. T2 look: forged material, small lobes; accent painted green (#4CB85A).",
+   "old_name": "Stage 2 Camshafts"
+  },
+  {
+   "id": "internals_stage_3_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Stage 3 Camshafts",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 1360,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 5,
+    "redline_delta_rpm": 500,
+    "idle_quality": -3,
+    "gain_hp": 30
+   },
+   "curve_bias": {
+    "low": -5,
+    "mid": 0,
+    "top": 8
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "Aggressive street/strip cam. Big top end, rough idle, needs supporting mods.",
+   "art_accent": "Blue",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "A pair of camshafts lying side by side diagonally, lobes visible along their length, a cam gear on one end. Accent region: the cam gear. T3 look: forged material, taller lobes; accent painted blue (#3C82DC).",
+   "old_name": "Stage 3 Camshafts"
+  },
+  {
+   "id": "internals_turbo_specific_cam_low_overlap",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Boost Camshaft",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 1500,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 6,
+    "redline_delta_rpm": 300,
+    "idle_quality": -1,
+    "gain_hp": 22,
+    "lsa_deg": 116
+   },
+   "curve_bias": {
+    "low": 2,
+    "mid": 2,
+    "top": -3
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": [
+     "Single turbo",
+     "Twin turbo",
+     "Sequential twin turbo",
+     "Supercharged",
+     "Turbo"
+    ],
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": null,
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "description": "Wide-LSA, exhaust-biased cam for turbo and supercharged pushrod V8s. Low overlap so boost stays in the cylinder.",
+   "art_accent": "Purple",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "Camshaft: long pushrod cam with broad rounded lobes, exhaust lobes slightly wider. Accent stripe on the core.",
+   "old_name": "Boost Camshafts",
+   "fit": {
+    "valvetrain": "ohv",
+    "why": "Pushrod (OHV) V8 cam: LS, small-block, Ford pushrod and HEMI-style engines only"
+   },
+   "cam_kind": "boost"
+  },
+  {
+   "id": "internals_solid_roller_race_cam",
+   "category": "internals",
+   "subcategory": "camshaft",
+   "name": "Solid-Roller Race Camshaft",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 2080,
+   "weight_lb": 0,
+   "stats": {
+    "tq_pct": 6,
+    "redline_delta_rpm": 1200,
+    "idle_quality": -6,
+    "gain_hp": 54
+   },
+   "curve_bias": {
+    "low": -11,
+    "mid": -1,
+    "top": 16
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "valvetrain_req": "ohv",
+   "group": "engine",
+   "section": "top_end",
+   "type_label": "Camshafts",
+   "fit": {
+    "valvetrain": "ohv",
+    "why": "Pushrod (OHV) engines only"
+   },
+   "description": "Solid-roller race cam for high-rpm pushrod V8s. The top pushrod cam.",
+   "art_accent": "Gold",
+   "art_sprite": "camshaft",
+   "art_new": false,
+   "art": "A pair of camshafts lying side by side diagonally, lobes visible along their length, a cam gear on one end. Accent region: the cam gear. T5 look: billet material, tallest lobes; accent painted gold (#E8A93A).",
+   "old_name": "Stage 5 Solid-Roller Camshafts"
+  },
+  {
+   "id": "internals_nitrided_cast_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Nitrided Cast Crankshaft",
+   "tier": 1,
+   "rarity": "common",
+   "level_req": 1,
+   "price": 1100,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 600,
+    "stroke_delta_mm": 0,
+    "tq_pct": 0,
+    "redline_delta_rpm": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Factory-style cast crank with a hardened surface. Cheap insurance up to about 600 hp.",
+   "art_accent": "Gunmetal",
+   "art_sprite": "crankshaft",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Accent region: a thin painted stripe on the edge of each counterweight. T1 look: cast material; accent painted gunmetal (#8C96A0).",
+   "old_name": "Nitrided Crankshaft"
+  },
+  {
+   "id": "internals_forged_steel_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Forged Crankshaft",
+   "tier": 2,
+   "rarity": "uncommon",
+   "level_req": 9,
+   "price": 1800,
+   "weight_lb": 0,
+   "stats": {
+    "durability_hp_limit": 1000,
+    "stroke_delta_mm": 0,
+    "tq_pct": 0,
+    "redline_delta_rpm": 0
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Forged 4340 steel. The usual choice up to about 1,000 hp.",
+   "art_accent": "Green",
+   "art_sprite": "crankshaft",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Accent region: a thin painted stripe on the edge of each counterweight. T2 look: forged material; accent painted green (#4CB85A).",
+   "old_name": "Forged Crankshaft"
+  },
+  {
+   "id": "internals_stroker_6mm_forged_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Forged Stroker Crankshaft",
+   "tier": 3,
+   "rarity": "rare",
+   "level_req": 17,
+   "price": 2300,
+   "weight_lb": 2,
+   "stats": {
+    "durability_hp_limit": 950,
+    "stroke_delta_mm": 6,
+    "tq_pct": 5.4,
+    "redline_delta_rpm": -360
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Forged crank with 6 mm more stroke: more displacement and torque, a little less rev.",
+   "art_accent": "Blue",
+   "art_sprite": "crankshaft_stroker",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Variant: forged material, rod journals drawn farther from the center line than the normal crank. Accent region painted purple (#9A5BD8).",
+   "old_name": "Stroker Crankshaft"
+  },
+  {
+   "id": "internals_billet_steel_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Billet Crankshaft",
+   "tier": 4,
+   "rarity": "epic",
+   "level_req": 25,
+   "price": 2900,
+   "weight_lb": 2,
+   "stats": {
+    "durability_hp_limit": 1600,
+    "stroke_delta_mm": 0,
+    "tq_pct": 0,
+    "redline_delta_rpm": 300
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Machined from solid bar, light and very strong. Holds about 1,600 hp and revs a bit higher.",
+   "art_accent": "Purple",
+   "art_sprite": "crankshaft",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Accent region: a thin painted stripe on the edge of each counterweight. T3 look: billet material; accent painted blue (#3C82DC).",
+   "old_name": "Billet Crankshaft"
+  },
+  {
+   "id": "internals_stroker_10mm_billet_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Billet Stroker Crankshaft",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 3400,
+   "weight_lb": 3,
+   "stats": {
+    "durability_hp_limit": 1800,
+    "stroke_delta_mm": 10,
+    "tq_pct": 9,
+    "redline_delta_rpm": -500
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Billet crank with 10 mm more stroke for big-cube builds. Huge torque.",
+   "art_accent": "Gold",
+   "art_sprite": "crankshaft_stroker",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Variant: billet material, rod journals farthest from the center line. Accent region painted purple (#9A5BD8).",
+   "old_name": "Big Stroker Crankshaft"
+  },
+  {
+   "id": "internals_billet_light_counter_crank",
+   "category": "internals",
+   "subcategory": "crankshaft",
+   "name": "Pro Mod Billet Crankshaft",
+   "tier": 5,
+   "rarity": "legendary",
+   "level_req": 33,
+   "price": 3800,
+   "weight_lb": -4,
+   "stats": {
+    "durability_hp_limit": 2600,
+    "stroke_delta_mm": 0,
+    "tq_pct": 0,
+    "redline_delta_rpm": 300
+   },
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": [
+     "Rotary (2-rotor)",
+     "Electric",
+     "Rotary (3-rotor)",
+     "Rotary (4-rotor)"
+    ]
+   },
+   "group": "engine",
+   "section": "bottom_end",
+   "type_label": "Crankshafts",
+   "description": "Premium billet for the top of the ladder: about 2,600 hp.",
+   "art_accent": "Gold",
+   "art_sprite": "crankshaft",
+   "art_new": false,
+   "art": "A crankshaft lying diagonally across the canvas: snout and keyway at the left, flange at the right, counterweights and rod journals between. Accent region: a thin painted stripe on the edge of each counterweight. T5 look: billet material, knife edges, gold journals; accent painted gold (#E8A93A).",
+   "old_name": "Pro Mod Billet Crankshaft"
+  }
+ ],
+ "remove": [
+  "internals_pro_race_lifters_pushrods",
+  "internals_stage_4_race_cam",
+  "internals_lightweight_billet_crank"
+ ],
+ "move": [
+  {
+   "id": "supercharger_scoop_hat_drag_kit",
+   "to_subcategory": "weight_reduction",
+   "to_shelf": "Chassis",
+   "type_label": "Body & cosmetic",
+   "stats": {
+    "comfort": 0,
+    "chassis_stiffness": 0,
+    "cosmetic": 1
+   },
+   "why": "Cosmetic: no real power. Keeps needs-supercharger."
+  },
+  {
+   "subcategory": "rotary_port_apex",
+   "to_shelf": "Piston",
+   "type_label": "Rotary port kits",
+   "why": "Apex Seal shelf item removed; rotary port kits and the new apex seals sit under Piston, rotary-only."
+  },
+  {
+   "subcategory": "wastegate",
+   "to_shelf": "Turbo",
+   "why": "Wastegates return (were cut earlier)."
+  },
+  {
+   "subcategory": "nitrous_controller",
+   "to_shelf": "Nitrous bottle",
+   "why": "New: nitrous controllers."
+  },
+  {
+   "subcategory": "nitrous_support",
+   "to_shelf": "Nitrous bottle",
+   "why": "New: bottle heater and purge (optional)."
+  }
+ ],
+ "sim_notes": {
+  "intercooler_support_only": "Use one reference cooling efficiency (0.75) for every boosted build. Each intercooler only sets limits: load = max(hp/rated_hp, boost/boost_support_psi). If load<=1 there is no loss; above it charge temps rise: eff = 0.75*exp(-1.2*(load-1)) and knock margin falls. No intercooler on a boosted car: rated_hp = 1.35 x factory hp, boost_support_psi = stock boost + 6. So an intercooler never adds peak power; it removes the heat-soak penalty.",
+  "pulley_multiplier": "drive_mult = blower_pulley.drive_mult * crank_pulley.drive_mult * gears.drive_mult (gears for centrifugal only; pulleys for any belt-driven kit). boost = kit.boost_psi_ref * drive_mult^1.1, clamped to kit.boost_psi_max. Parasitic loss scales by drive_mult^2, heat by drive_mult. Each pulley works alone (drop the needs-both rule). Belt slip warning past drive_mult 1.25 on belt-driven kits.",
+  "nitrous": "hp_add arrives per stage_hp: stage 1 at launch, next stages after ~0.6 s each (or rpm window with the multi-stage controller). Progressive controller ramps each stage from ramp_start_pct to 100% over ramp_seconds and adds launch_pct. Dry kits raise injector duty by shot/injector_hp; wet and direct-port raise fuel pump demand instead. Rule of thumb timing pull ~2 deg per 50 hp of shot (auto with the multi-stage controller). Nitrous cam multiplies hp_add by 1+nitrous_bonus_pct/100. Existing nitrous kits carry durability_hp_limit equal to their price (data bug, unused by the sim); dropped here.",
+  "wastegate": "Turbo boost control cap uses boost_control as today. New gate_flow_hp: if turbo exhaust demand (hp) > gate_flow_hp, boost creeps above target by (hp/gate_flow_hp-1)*8 psi, which raises knock risk and makes low boost targets unreachable. Twin and sequential turbos need a pair (price x1.6). Catless downpipes add +5% creep demand.",
+  "downpipe_headers": "Downpipe rated_hp caps turbo flow (choke above it). Headers are NA/supercharged only; turbo cars use turbo manifolds.",
+  "needs_nitrous": "Nitrous controllers and support items use needs.any_of ['nitrous'], a new needs key the sim must learn (today: turbo, supercharger, centrifugal, boost).",
+  "throttle_body": "Small gain_hp + response as today; twin and twin-blade bodies gain more on boosted V engines (fitment fork decides layouts)."
+ }
+}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cinder Tune Studio</title>
+<meta name="claude:search" content="Interactive engine tuning prototype for a racing game. Edit color-coded fuel, spark, boost, launch, transmission and nitrous tables and watch a simulated dyno graph react. Looks like a dark tuning-software workbench with heat-map tables. Also known as a tuning UI mockup or ECU tuning simulator.">
+<style>
+:root{--bg:#101316;--panel:#171c21;--panel2:#1e252c;--line:#2a333c;--ink:#e8edf2;--dim:#8d9aa7;--amber:#ffb000;--cyan:#29d3ff;--red:#ff5a5f;--green:#55e08a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:5}
+.brand{font-weight:700;letter-spacing:.04em}.brand b{color:var(--amber)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.chip{font:12px ui-monospace,Menlo,monospace;padding:3px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
+.chip.ok{border-color:#2d6b45;color:var(--green)}.chip.warn{border-color:#7a5a00;color:var(--amber)}.chip.bad{border-color:#7d2a2d;color:var(--red)}
+.tabs{display:flex;gap:2px;overflow-x:auto;padding:0 8px;background:var(--panel);border-bottom:1px solid var(--line);scrollbar-width:none}
+.tab{padding:10px 14px;background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);white-space:nowrap;cursor:pointer}
+.tab.on{color:var(--amber);border-bottom-color:var(--amber)}
+</style>
+<div class="top"><div class="brand">CINDER <b>TUNE STUDIO</b></div><div id="chips" class="chips"></div></div>
+<div class="tabs" id="tabs"></div>
+<style>
+main{padding:12px;max-width:1100px;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.tb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px 10px;cursor:pointer;min-height:36px}
+.btn:active{background:#2a343d}.btn.on{border-color:var(--amber);color:var(--amber)}.btn.pri{background:#3a2c00;border-color:#8a6400;color:var(--amber)}
+.gridwrap{overflow:auto;border:1px solid var(--line);border-radius:8px;max-height:420px;background:#0c0f12}
+table.g{border-collapse:separate;border-spacing:1px;font:12px ui-monospace,Menlo,monospace;user-select:none;-webkit-user-select:none}
+table.g th{position:sticky;background:#141a1f;color:var(--dim);font-weight:600;padding:5px 6px;z-index:1}
+table.g thead th{top:0}table.g tbody th{left:0;text-align:right}
+table.g td{min-width:44px;height:30px;text-align:center;color:#07090b;font-weight:600;cursor:pointer}
+table.g td.sel{outline:2px solid #fff;outline-offset:-2px;filter:brightness(1.25)}
+.hint{color:var(--dim);font-size:12px;margin-top:6px}
+.sl{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0}
+.sl label{color:var(--ink)}.sl output{font:13px ui-monospace,Menlo,monospace;color:var(--amber)}
+.sl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--amber)}
+.sl small{grid-column:1/-1;color:var(--dim)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+canvas{width:100%;height:260px;display:block;background:#0c0f12;border:1px solid var(--line);border-radius:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:7px}
+.tog{display:flex;align-items:center;gap:8px;margin:8px 0}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:10px}
+.stat div{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}.stat b{display:block;font:600 18px ui-monospace,Menlo,monospace;color:var(--amber)}.stat span{color:var(--dim);font-size:12px}
+.note{padding:8px 10px;border-radius:8px;margin:6px 0;border:1px solid var(--line);background:var(--panel2)}
+.note.bad{border-color:#7d2a2d;color:#ffb3b5}.note.warn{border-color:#7a5a00;color:#ffd77a}.note.ok{border-color:#2d6b45;color:#a7f0c3}
+</style>
+<style>
+.one{margin:0 0 8px;color:var(--ink)}
+details{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+summary{cursor:pointer;padding:9px 12px;color:var(--amber);font-weight:600}
+.gd{padding:0 12px 10px}.gd b{display:block;margin-top:8px;color:var(--dim);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.gd p,.gd ul,.gd ol{margin:4px 0}.gd ul,.gd ol{padding-left:20px}.gd li{margin:3px 0}
+.ro{margin-top:8px;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);min-height:44px}
+.ro.ok{border-color:#2d6b45}.ro.warn{border-color:#7a5a00}.ro.bad{border-color:#7d2a2d}
+.ro b{font-family:ui-monospace,Menlo,monospace}
+.coach{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.coach .btn{flex:none}
+.kp{border-collapse:collapse;font:12px ui-monospace,monospace;margin:6px 0}.kp td,.kp th{border:1px solid var(--line);padding:3px 8px;text-align:center}
+</style>
+<main id="app"></main>
+<script>
+"use strict";
+const RPM=[1000,1500,2000,2500,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500];
+const MAP=[30,50,70,100,130,160,190,220,250];
+const lerp=(a,b,t)=>a+(b-a)*t, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function idx(ax,x){if(x<=ax[0])return[0,0,0];if(x>=ax[ax.length-1])return[ax.length-1,ax.length-1,0];let i=0;while(ax[i+1]<x)i++;return[i,i+1,(x-ax[i])/(ax[i+1]-ax[i])]}
+function look1(ax,v,x){const[a,b,t]=idx(ax,x);return lerp(v[a],v[b],t)}
+function look2(T,rpm,map){const[c0,c1,ct]=idx(RPM,rpm),[r0,r1,rt]=idx(MAP,map);const d=T.data;return lerp(lerp(d[r0][c0],d[r0][c1],ct),lerp(d[r1][c0],d[r1][c1],ct),rt)}
+const mk2=(f)=>MAP.map(m=>RPM.map(r=>+f(m,r).toFixed(1)));
+const baseAdv=r=>14+14*clamp((r-1000)/3000,0,1)+4*clamp((r-4000)/3500,0,1);
+function defaults(){return{
+ t:{
+  afr:{id:"afr",title:"Target AFR (gasoline)",rl:"MAP kPa",cl:"RPM",fmt:1,min:10.5,max:15,step:.1,pct:.5,data:mk2((m)=>m<=70?14.7:m<=100?lerp(14.7,13.2,(m-70)/30):m<=130?lerp(13.2,12.2,(m-100)/30):lerp(12.2,11.6,(m-130)/120))},
+  vef:{id:"vef",title:"Fuel Correction (VE trim %)",rl:"MAP kPa",cl:"RPM",fmt:0,min:80,max:120,step:1,pct:1,data:mk2(()=>100)},
+  spk:{id:"spk",title:"Spark Advance (° BTDC)",rl:"MAP kPa",cl:"RPM",fmt:1,min:0,max:40,step:.5,pct:.5,data:mk2((m,r)=>Math.max(2,baseAdv(r)-(m-30)*.05-Math.max(0,m-100)*.06))},
+ },
+ v:{
+  boost:{id:"boost",title:"Boost Target by RPM",ax:[2000,2500,3000,3500,4000,4500,5000,5500,6000,6500,7000,7500],ul:"RPM",unit:"psi",min:0,max:40,step:.5,fmt:1,data:[6,10,16,21,22,22,21,20,19,18,17,16]},
+  bgear:{id:"bgear",title:"Boost Trim by Gear (%)",ax:[1,2,3,4,5,6],ul:"Gear",unit:"%",min:30,max:100,step:1,fmt:0,data:[60,75,90,100,100,100]},
+  bramp:{id:"bramp",title:"Boost Ramp from Launch (% of target)",ax:[0,.5,1,1.5,2,3,4,6],ul:"Seconds",unit:"%",min:20,max:100,step:1,fmt:0,data:[50,60,70,80,90,100,100,100]},
+  shift:{id:"shift",title:"Up-Shift RPM (WOT)",ax:[1,2,3,4,5],ul:"Gear",unit:"rpm",min:4000,max:8000,step:50,fmt:0,data:[7000,7000,7000,7000,7000]},
+  nramp:{id:"nramp",title:"Nitrous Ramp (% of shot)",ax:[0,.5,1,1.5,2,2.5,3],ul:"Seconds",unit:"%",min:10,max:100,step:1,fmt:0,data:[40,50,60,70,80,90,100]},
+  nret:{id:"nret",title:"Nitrous Spark Retard (°)",ax:[3000,4000,5000,6000,7000],ul:"RPM",unit:"°",min:0,max:14,step:.5,fmt:1,data:[7,6,5,4,4]},
+ },
+ p:{twoStep:4800,revLimit:7600,cutMode:"Fuel cut",launchSpark:-8,launchBoost:12,antiLag:false,flatShift:true,flatShiftMs:80,
+    shiftMs:120,linePressure:70,shiftRetard:12,retardMs:60,stall:3800,tbOn:true,tbRelease:150,tbHold:65,lockup:3,
+    nShot:150,nActRpm:3500,nWot:true,nAfrAdj:-.6,nStage2:false,gear:4,nOn:false,mass:3400}
+}}
+let S=defaults(), tab="guide", sel={}, undo={}, rangeMode=false;
+const TABS=[["guide","Start here"],["dyno","Dyno"],["fuel","Fuel"],["spark","Spark"],["boost","Boost"],["launch","Launch / 2-Step"],["trans","Trans / Brake"],["nitrous","Nitrous"],["presets","Presets"]];
+/* ---------- engine simulation ---------- */
+function sim(){
+  const p=S.p,pts=[];const g=[3.62,2.19,1.54,1.14,.91,.74][p.gear-1];
+  for(let r=1500;r<=Math.min(p.revLimit,8000);r+=250){
+    const ve=.72+.28*Math.exp(-Math.pow((r-4500)/2600,2));
+    const avail=24*clamp((r-3000)/1500,0,1)**1.3;
+    const tgt=look1(S.v.boost.ax,S.v.boost.data,r)*look1(S.v.bgear.ax,S.v.bgear.data,p.gear)/100;
+    let boost=Math.max(0,Math.min(tgt,avail));
+    const map=101.3+boost*6.895;
+    const afr=look2(S.t.afr,r,map), trim=look2(S.t.vef,r,map)/100;
+    const adv=look2(S.t.spk,r,map);
+    const mbt=baseAdv(r)-(map-30)*.035-Math.max(0,map-100)*.03;
+    const lean=afr>13.1&&boost>8, afrF=afr<12.6?1-.012*(12.6-afr):1-.03*(afr-12.6)*(afr>12.6?1:0);
+    // trim shifts effective AFR leaner when <100 (less fuel)
+    const afrEff=afr/Math.max(.7,trim);
+    let thr=mbt+1.5-Math.max(0,boost-8)*.28+clamp((12.8-afrEff)*1.0,-3,3);
+    let nBoostHp=0,nRet=0;
+    if(p.nOn&&r>=p.nActRpm){nBoostHp=p.nShot*look1(S.v.nramp.ax,S.v.nramp.data,3)/100;nRet=look1(S.v.nret.ax,S.v.nret.data,r);const need=p.nShot/50*1.6;if(nRet<need)thr-=(need-nRet)*.9;}
+    const advU=adv-nRet;let kr=Math.max(0,advU-thr)*.8;
+    if(afrEff>13.3&&boost>10)kr+=(afrEff-13.3)*1.6;
+    const eff=advU-kr, sf=1-.0007*Math.pow(eff-(mbt-nRet*.35),2);
+    const flowLim=1-Math.max(0,r-6500)/9000;
+    const dens=(1+boost/14.7*.9);
+    let tq=190*ve*dens*clamp(sf,.55,1.02)*afrF*flowLim*(trim>.85?1:.85);
+    if(p.nOn&&r>=p.nActRpm)tq+=nBoostHp*5252/r*(afrEff<12.2?1:.9)*(1+(p.nAfrAdj<0?.04:0));
+    const hp=tq*r/5252;
+    pts.push({r,tq,hp,boost,afr:afrEff,kr,adv:advU,lean,mbt});
+  }
+  return pts;
+}
+function summary(pts){
+  const pk=pts.reduce((a,b)=>b.hp>a.hp?b:a),pt=pts.reduce((a,b)=>b.tq>a.tq?b:a);
+  const mkr=Math.max(...pts.map(x=>x.kr)),mb=Math.max(...pts.map(x=>x.boost)),lean=pts.some(x=>x.lean);
+  const avg=pts.filter(x=>x.r>=3500).reduce((s,x)=>s+x.hp,0)/Math.max(1,pts.filter(x=>x.r>=3500).length);
+  const et=5.825*Math.pow(S.p.mass/Math.max(60,avg*.88),1/3);
+  return{pk,pt,mkr,mb,lean,et};
+}
+/* ---------- generic table editor ---------- */
+function colorFor(v,min,max){const t=clamp((v-min)/(max-min||1),0,1);const stops=[[14,70,88],[34,150,150],[255,176,0],[255,77,46]];const s=t*3,i=Math.min(2,Math.floor(s)),f=s-i,a=stops[i],b=stops[i+1];return`rgb(${a.map((x,k)=>Math.round(lerp(x,b[k],f))).join()})`}
+function getT(id){return S.t[id]||S.v[id]}
+function sel0(id){return sel[id]||(sel[id]={a:null,b:null})}
+function inSel(s,r,c){if(!s.a)return false;const r0=Math.min(s.a[0],s.b[0]),r1=Math.max(s.a[0],s.b[0]),c0=Math.min(s.a[1],s.b[1]),c1=Math.max(s.a[1],s.b[1]);return r>=r0&&r<=r1&&c>=c0&&c<=c1}
+function cells(id){const s=sel0(id);const t=getT(id);const out=[];if(!s.a)return out;const rows=t.data[0]&&Array.isArray(t.data[0])?t.data.length:1;const cols=rows===1&&!Array.isArray(t.data[0])?t.data.length:t.data[0].length;for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(inSel(s,r,c))out.push([r,c]);return out}
+const is2=t=>Array.isArray(t.data[0]);
+function getv(t,r,c){return is2(t)?t.data[r][c]:t.data[c]}
+function setv(t,r,c,v){v=clamp(+v.toFixed(3),t.min,t.max);if(is2(t))t.data[r][c]=v;else t.data[c]=v}
+function snap(id){const t=getT(id);(undo[id]=undo[id]||[]).push(JSON.stringify(t.data));if(undo[id].length>40)undo[id].shift()}
+function edit(id,fn){snap(id);const t=getT(id);let cs=cells(id);if(!cs.length)return;cs.forEach(([r,c])=>setv(t,r,c,fn(getv(t,r,c),r,c)));refresh(id)}
+function interp(id,dir){snap(id);const t=getT(id),cs=cells(id);if(cs.length<2)return;const rs=cs.map(x=>x[0]),cc=cs.map(x=>x[1]);const r0=Math.min(...rs),r1=Math.max(...rs),c0=Math.min(...cc),c1=Math.max(...cc);
+  if(!is2(t)||dir==="h"){for(let r=r0;r<=r1;r++){const a=getv(t,r,c0),b=getv(t,r,c1);for(let c=c0;c<=c1;c++)setv(t,r,c,lerp(a,b,c1===c0?0:(c-c0)/(c1-c0)))}}
+  else{for(let c=c0;c<=c1;c++){const a=t.data[r0][c],b=t.data[r1][c];for(let r=r0;r<=r1;r++)setv(t,r,c,lerp(a,b,r1===r0?0:(r-r0)/(r1-r0)))}}refresh(id)}
+function smooth(id){snap(id);const t=getT(id),cs=cells(id);const copy=is2(t)?t.data.map(r=>r.slice()):t.data.slice();
+  cs.forEach(([r,c])=>{let s=0,n=0;const R=is2(t)?[-1,0,1]:[0],C=[-1,0,1];R.forEach(dr=>C.forEach(dc=>{const rr=r+dr,cc=c+dc;const v=is2(t)?(copy[rr]&&copy[rr][cc]):copy[cc];if(v!==undefined){s+=v;n++}}));setv(t,r,c,s/n)});refresh(id)}
+function undoT(id){const u=undo[id];if(!u||!u.length)return;getT(id).data=JSON.parse(u.pop());refresh(id)}
+function tableHTML(id){
+  const t=getT(id),two=is2(t),s=sel0(id);
+  const colsAx=two?RPM:t.ax,rowsAx=two?MAP:[t.unit];
+  let h=`<div class="gridwrap"><table class="g" data-id="${id}"><thead><tr><th>${two?t.rl+" \\ "+t.cl:t.ul}</th>${colsAx.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>`;
+  const nr=two?t.data.length:1;
+  for(let r=0;r<nr;r++){h+=`<tr><th>${two?rowsAx[r]:t.unit}</th>`;for(let c=0;c<colsAx.length;c++){const v=getv(t,r,c);h+=`<td data-r="${r}" data-c="${c}" class="${inSel(s,r,c)?"sel":""}" style="background:${colorFor(v,t.min,t.max)}">${v.toFixed(t.fmt)}</td>`}h+="</tr>"}
+  return h+"</tbody></table></div>"}
+function toolbar(id){const t=getT(id);const st=t.step,pc=t.pct;
+  return`<div class="tb" data-tb="${id}">
+  <button class="btn" data-a="add" data-v="${st}">+${st}</button><button class="btn" data-a="add" data-v="${-st}">−${st}</button>
+  <button class="btn" data-a="pct" data-v="${pc}">+${pc}%</button><button class="btn" data-a="pct" data-v="${-pc}">−${pc}%</button>
+  <button class="btn" data-a="set">Set…</button><button class="btn" data-a="smooth">Smooth</button><button class="btn" data-a="ih">Interp →</button>${is2(t)?'<button class="btn" data-a="iv">Interp ↓</button>':""}
+  <button class="btn" data-a="undo">Undo</button><button class="btn ${rangeMode?"on":""}" data-a="range">Range ${rangeMode?"ON":"off"}</button></div>`}
+function tableCard(id,extra=""){const t=getT(id);return`<div class="card" data-card="${id}"><h3>${t.title}</h3><p class="one">${(GUIDE[id]||{}).one||""}</p>${toolbar(id)}<div data-grid="${id}">${tableHTML(id)}</div><div class="ro" data-ro="${id}">Tap a cell to see what it means and whether the value is a good one.</div><div class="hint">Turn Range on to tap a second cell, or drag with a mouse, to select a block.</div>${extra}${helpHTML(id)}</div>`}
+function refresh(id){const g=document.querySelector(`[data-grid="${id}"]`);if(g){const sc=g.firstChild;const x=sc.scrollLeft,y=sc.scrollTop;g.innerHTML=tableHTML(id);g.firstChild.scrollLeft=x;g.firstChild.scrollTop=y}
+  const c=document.querySelector(`[data-chart="${id}"]`);if(c)lineChart(c,getT(id));readout(id);updateChips();const d=document.getElementById("dynoc");if(d)drawDyno();saveState()}
+/* ---------- sliders ---------- */
+function slider(key,label,min,max,step,unit,note=""){const v=S.p[key];return`<div class="sl"><label for="p_${key}">${label}</label><output id="o_${key}">${v}${unit}</output><input type="range" id="p_${key}" data-k="${key}" data-u="${unit}" min="${min}" max="${max}" step="${step}" value="${v}">${note?`<small>${note}</small>`:""}</div>`}
+function toggle(key,label){return`<label class="tog"><input type="checkbox" data-t="${key}" id="t_${key}" ${S.p[key]?"checked":""}> ${label}</label>`}
+function selectP(key,label,opts){return`<div class="row"><label for="s_${key}">${label}</label><select id="s_${key}" data-s="${key}">${opts.map(o=>`<option ${String(S.p[key])===String(o)?"selected":""}>${o}</option>`).join("")}</select></div>`}
+/* ---------- charts ---------- */
+function setup(c){const dpr=window.devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;c.width=w*dpr;c.height=h*dpr;const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);return[x,w,h]}
+function axisGrid(x,w,h,pad,xmin,xmax,ymax,xl,yl){x.strokeStyle="#222c34";x.fillStyle="#7f8c98";x.font="11px ui-monospace,monospace";x.lineWidth=1;
+  for(let i=0;i<=5;i++){const yy=pad.t+(h-pad.t-pad.b)*i/5;x.beginPath();x.moveTo(pad.l,yy);x.lineTo(w-pad.r,yy);x.stroke();x.textAlign="right";x.fillText(Math.round(ymax*(1-i/5)),pad.l-4,yy+4)}
+  const n=Math.min(8,Math.max(2,Math.floor((w-pad.l-pad.r)/70)));for(let i=0;i<=n;i++){const xx=pad.l+(w-pad.l-pad.r)*i/n;x.beginPath();x.moveTo(xx,pad.t);x.lineTo(xx,h-pad.b);x.stroke();x.textAlign="center";const v=xmin+(xmax-xmin)*i/n;x.fillText(xmax>100?Math.round(v):(+v.toFixed(1)),xx,h-pad.b+14)}}
+function lineChart(c,t){const[x,w,h]=setup(c);const pad={l:34,r:10,t:10,b:22};const ax=t.ax;const xmin=ax[0],xmax=ax[ax.length-1],ymax=t.max;
+  axisGrid(x,w,h,pad,xmin,xmax,ymax);const X=v=>pad.l+(w-pad.l-pad.r)*(v-xmin)/(xmax-xmin),Y=v=>pad.t+(h-pad.t-pad.b)*(1-v/ymax);
+  x.strokeStyle="#ffb000";x.lineWidth=2.5;x.beginPath();t.data.forEach((v,i)=>{i?x.lineTo(X(ax[i]),Y(v)):x.moveTo(X(ax[i]),Y(v))});x.stroke();
+  x.fillStyle="#ffb000";t.data.forEach((v,i)=>{x.beginPath();x.arc(X(ax[i]),Y(v),3.5,0,7);x.fill()})}
+function drawDyno(){const c=document.getElementById("dynoc");if(!c)return;const pts=sim();const[x,w,h]=setup(c);const pad={l:38,r:38,t:12,b:24};
+  const hpmax=Math.ceil(Math.max(...pts.map(p=>Math.max(p.hp,p.tq)))/100)*100+100;const xmin=pts[0].r,xmax=pts[pts.length-1].r;
+  axisGrid(x,w,h,pad,xmin,xmax,hpmax);const X=v=>pad.l+(w-pad.l-pad.r)*(v-xmin)/(xmax-xmin),Y=v=>pad.t+(h-pad.t-pad.b)*(1-v/hpmax);const Yb=v=>pad.t+(h-pad.t-pad.b)*(1-v/40);
+  const line=(f,col,wd,yf)=>{x.strokeStyle=col;x.lineWidth=wd;x.beginPath();pts.forEach((p,i)=>{const px=X(p.r),py=yf(f(p));i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke()};
+  line(p=>p.boost,"#29d3ff",1.8,Yb);line(p=>p.tq,"#55e08a",2.2,Y);line(p=>p.hp,"#ffb000",2.8,Y);
+  x.fillStyle="#ff5a5f";pts.forEach(p=>{if(p.kr>1){x.globalAlpha=Math.min(1,p.kr/6);x.fillRect(X(p.r)-3,h-pad.b-6,6,6)}});x.globalAlpha=1;
+  x.font="11px system-ui";x.textAlign="left";x.fillStyle="#ffb000";x.fillText("hp",pad.l+4,pad.t+10);x.fillStyle="#55e08a";x.fillText("tq lb-ft",pad.l+22,pad.t+10);x.fillStyle="#29d3ff";x.fillText("boost psi (0–40)",pad.l+78,pad.t+10);x.fillStyle="#ff5a5f";x.fillText("knock",pad.l+170,pad.t+10)}
+/* ---------- tabs ---------- */
+function dynoTab(){const pts=sim(),s=summary(pts);const notes=[];
+  if(s.lean)notes.push(["bad","Running lean under boost. Add fuel (richer AFR or higher fuel correction) before it damages the engine."]);
+  if(s.mkr>3)notes.push(["warn",`Knock retard up to ${s.mkr.toFixed(1)}°. Pull timing or add fuel/cooling in the knocking rpm range.`]);
+  if(s.mb>26)notes.push(["warn","Boost is higher than a typical street turbo can hold. Check wastegate and turbo limits."]);
+  if(!notes.length)notes.push(["ok","No faults on this pull. Try more boost or timing and watch the knock."]);
+  return`<div class="card"><h3>Simulated dyno pull</h3><div class="stat"><div><b>${s.pk.hp.toFixed(0)}</b><span>peak hp @ ${s.pk.r}</span></div><div><b>${s.pt.tq.toFixed(0)}</b><span>peak tq @ ${s.pt.r}</span></div><div><b>${s.mb.toFixed(1)}</b><span>peak boost psi</span></div><div><b>${s.et.toFixed(2)}s</b><span>est. 1/4 mi (rough)</span></div></div>
+  <canvas id="dynoc"></canvas>
+  <div class="row">${selectP("gear","Dyno gear",[1,2,3,4,5,6])}${toggle("nOn","Nitrous on")}</div>${notes.map(n=>`<div class="note ${n[0]}">${n[1]}</div>`).join("")}
+  <div class="hint">Demo engine: 3.0L turbo inline-6, 3,400 lb car. This is a simplified simulation for a game prototype, not real calibration data.</div></div>${coachHTML()}`}
+function fuelTab(){return tableCard("afr")+tableCard("vef")}
+function sparkTab(){return tableCard("spk",`<div class="hint">Dyno shows knock as red marks. Rule of thumb: less advance as boost rises, richer mixture allows more advance.</div>`)}
+function boostTab(){return`<div class="cols"><div>${tableCard("boost",'<canvas data-chart="boost" style="margin-top:8px;height:200px"></canvas>')}</div><div>${tableCard("bgear")}${tableCard("bramp",'<canvas data-chart="bramp" style="margin-top:8px;height:160px"></canvas>')}</div></div>`}
+function launchTab(){return`<div class="cols"><div class="card"><h3>2-Step / Launch Control</h3>${slider("twoStep","2-step launch RPM",2500,7000,50," rpm","Engine holds this rpm on the line.")}${slider("revLimit","Rev limit",5500,8000,50," rpm")}${selectP("cutMode","Limiter style",["Fuel cut","Spark cut","Soft cut"])}
+  ${slider("launchSpark","Launch spark retard",-20,0,.5,"°","Retard builds boost on the line by raising exhaust energy.")}${slider("launchBoost","Launch boost hold",0,30,.5," psi")}
+  ${toggle("antiLag","Anti-lag (rich + retarded, hard on parts)")}${toggle("flatShift","Flat shift (no-lift)")}${slider("flatShiftMs","Flat-shift cut time",20,200,5," ms")}
+  <div class="note ${S.p.twoStep>S.p.revLimit-300?"bad":"ok"}">${S.p.twoStep>S.p.revLimit-300?"2-step is too close to the rev limit.":"2-step is below the rev limit."}</div>${secHelp('How to set up your launch',['2-step rpm is where the engine holds on the line. Pick the rpm where the turbo starts building boost, usually 4,000 to 5,500 for a turbo car.','Keep it at least 300 rpm under the rev limit.','Launch spark retard of -5 to -12 degrees makes the turbo spool on the line. More retard builds boost faster but is harder on the engine.','Launch boost hold is the boost you want when the car leaves. Higher needs more grip.','Anti-lag keeps the turbo spinning off throttle, but is very hard on turbo and exhaust. Leave it off at first.','Flat shift lets you keep your foot down while shifting. A cut of 60 to 100 ms is typical.','Limiter style: fuel cut is the most protective, spark cut is louder and harder on parts, soft cut is gentlest.'])}</div>
+  ${tableCard("bramp",'<canvas data-chart="bramp" style="margin-top:8px;height:160px"></canvas>')}</div>`}
+function transTab(){const stallDiff=S.p.twoStep-S.p.stall;return`<div class="cols"><div class="card"><h3>Transmission</h3>${slider("shiftMs","Shift time",40,300,5," ms","Faster is harder on the transmission.")}${slider("linePressure","Line pressure",40,100,1,"%","Higher pressure holds more torque and shifts firmer.")}${slider("shiftRetard","Torque-management retard",0,25,.5,"°","Timing pulled during shifts to protect the gearbox.")}${slider("retardMs","Retard duration",0,200,5," ms")}${slider("lockup","Converter lockup gear",1,6,1,"")}</div>
+  <div class="card"><h3>Transbrake and converter</h3>${toggle("tbOn","Transbrake enabled")}${slider("tbHold","Hold pressure",30,100,1,"%","Holds the car against the engine at the line.")}${slider("tbRelease","Release delay",0,500,10," ms","Time from release command to the car launching.")}${slider("stall","Converter stall speed",2000,6500,50," rpm")}
+  <div class="note ${Math.abs(stallDiff)>1200?"warn":"ok"}">${Math.abs(stallDiff)>1200?"Launch rpm and stall speed are far apart. Expect slip or a bog.":"Launch rpm and stall speed are well matched."}</div>${secHelp('How to tune the transmission and transbrake',['Shift time: shorter is quicker but harder on the gearbox. Street is 120 to 200 ms. Race gearboxes can go under 80 ms.','Line pressure is how hard the clutches clamp. Raise it for more power so they do not slip, lower it for smoother shifts.','Torque-management retard briefly pulls timing during shifts so the gearbox is not shocked. 8 to 15 degrees for 40 to 80 ms is common.','Stall speed: the converter lets the engine rev to about this before the car moves. Match it close to your launch rpm.','Transbrake hold pressure keeps the car still on the line. Too low and it creeps, too high is hard on parts.','Release delay is the time between letting go and the car moving. Shorter gives quicker reactions but more risk of jumping the light. 100 to 200 ms is typical.'])}</div>${tableCard("shift")}</div>`}
+function nitrousTab(){return`<div class="cols"><div class="card"><h3>Nitrous settings</h3>${toggle("nOn","Nitrous armed (affects dyno)")}${slider("nShot","Shot size",25,500,25," hp")}${slider("nActRpm","Activation RPM",2500,7000,100," rpm")}${toggle("nWot","Full throttle only")}${slider("nAfrAdj","Fuel adjustment while spraying",-1.5,1.5,.1," AFR","Negative = richer.")}${toggle("nStage2","Second stage (bigger shot later)")}
+  <div class="note ${S.p.nShot>=250?"warn":"ok"}">${S.p.nShot>=250?"Large shot. Make sure rods, pistons and fuel can take it.":"Shot size is reasonable for a built or mild engine."}</div>${secHelp('How to set up nitrous',['Shot size is the extra horsepower the nitrous adds. A stock engine is happy with 50 to 100. Bigger shots need strong rods, pistons and a lot more fuel.','Activation rpm: start above 3,000 to 3,500 so the engine is not overwhelmed at low rpm.','Full throttle only stops the nitrous from firing at part throttle.','Fuel adjustment: nitrous needs extra fuel. Negative numbers make the mixture richer, which is the safe direction.','Timing retard: about 1.6 degrees per 50 hp of shot in this game. Set it on the Spark Retard table.','Ramp: bring the shot in over 2 to 3 seconds if the tires spin.'])}</div>
+  <div>${tableCard("nramp",'<canvas data-chart="nramp" style="margin-top:8px;height:160px"></canvas>')}${tableCard("nret")}</div></div>`}
+const PRESETS={safe:{label:"Safe street",boostMul:.8,advAdd:-3,afrAdd:-.4},street:{label:"Spirited street",boostMul:1,advAdd:0,afrAdd:0},race:{label:"Race gas / E-fuel",boostMul:1.12,advAdd:2,afrAdd:-.2},pro:{label:"Aggressive (risky)",boostMul:1.25,advAdd:4,afrAdd:.2}};
+function presetsTab(){return`<div class="card"><h3>Quick presets</h3><div class="tb">${Object.entries(PRESETS).map(([k,v])=>`<button class="btn pri" data-preset="${k}">${v.label}</button>`).join("")}<button class="btn" data-preset="reset">Reset to defaults</button></div>
+  <div class="hint">Presets scale boost, timing and fuel from the default tune. Open Dyno afterwards to see what happened.</div></div>
+  <div class="card"><h3>Copy tune</h3><div class="row"><button class="btn" id="copy">Copy tune JSON</button><span id="copied" class="hint"></span></div><div class="hint">Gives you the numbers as JSON to paste into your game data.</div></div>`}
+const VIEWS={guide:guideTab,dyno:dynoTab,fuel:fuelTab,spark:sparkTab,boost:boostTab,launch:launchTab,trans:transTab,nitrous:nitrousTab,presets:presetsTab};
+function render(){document.getElementById("tabs").innerHTML=TABS.map(([k,l])=>`<button class="tab ${k===tab?"on":""}" data-tab="${k}">${l}</button>`).join("");
+  document.getElementById("app").innerHTML=VIEWS[tab]();document.querySelectorAll("canvas[data-chart]").forEach(c=>lineChart(c,getT(c.dataset.chart)));drawDyno();updateChips()}
+function updateChips(){const s=summary(sim());const h=[`<span class="chip">${s.pk.hp.toFixed(0)} hp</span>`,`<span class="chip">${s.pt.tq.toFixed(0)} tq</span>`,`<span class="chip">${s.mb.toFixed(1)} psi</span>`];
+  h.push(s.lean?'<span class="chip bad">LEAN</span>':'<span class="chip ok">AFR ok</span>');h.push(s.mkr>3?`<span class="chip warn">KNOCK ${s.mkr.toFixed(1)}°</span>`:'<span class="chip ok">no knock</span>');document.getElementById("chips").innerHTML=h.join("")}
+
+/* ---------- plain-English guide ---------- */
+const KPA_NOTE="Load axis: about 100 kPa means no boost. 130 kPa is roughly 4 psi, 160 is 8.5 psi, 190 is 13 psi, 220 is 17 psi, 250 is 21.5 psi. Rows below 100 are light throttle or cruising.";
+const GUIDE={
+ afr:{one:"How much fuel is mixed with the air. A lower number is a richer mixture (more fuel). Think of it as the engine's recipe.",
+  axes:"Across the top is engine speed (rpm). Down the side is engine load. "+KPA_NOTE+" Orange cells are leaner (bigger numbers), teal cells are richer.",
+  targets:["Cruising (30 to 70 kPa): 14.7, the clean and efficient mixture.","Starting to make boost (100 to 130 kPa): ease down from 13.2 to 12.2.","Full boost on pump gas: 11.5 to 12.2. Richer cools the engine and protects it.","Naturally aspirated full throttle: about 12.5 to 13.0."],
+  how:["Run the Dyno tab and look for the LEAN warning.","If you see it, lower the numbers by 0.2 to 0.5 in the boosted rows (130 kPa and up). Or use Tune Coach on the Dyno tab to do it for you.","Run again. Repeat until the warning is gone.","If it is richer than about 11.3, raise the numbers 0.2 at a time. Too rich loses power."],
+  avoid:["Leaning out under boost to chase power. It only melts pistons.","Changing many cells at once. Change a block, then test."]},
+ vef:{one:"A fine-tuning layer on top of the fuel table. 100 means no change. It tells the engine how well it really breathes.",
+  axes:"Same rpm and load grid as the fuel table. Teal is below 100 and orange is above.",
+  targets:["Leave at 100 unless the Dyno shows a problem.","Normal fine-tuning is within 95 to 105."],
+  how:["Raise the number where the engine runs lean (adds fuel). Lower it where it runs rich.","Change by 1 to 3 points at a time, then test on the Dyno."],
+  avoid:["Using this to fix a big mistake in the fuel table. Fix the fuel table first."]},
+ spk:{one:"When the spark plug fires. More advance makes more power, until the engine starts to knock (pinging), which can destroy it.",
+  axes:"Same grid as the fuel table. Values are degrees before top dead center. Boost needs less advance, so numbers drop as load rises. "+KPA_NOTE,
+  targets:["Light load can run a lot of advance.","As boost rises, take timing out. Roughly 1 degree per 1 to 2 psi is a safe habit.","Best power sits just under the knock point. Tune to just below it, not on it."],
+  how:["Run the Dyno tab and watch for red knock marks.","With no knock, add 1 degree to the boosted rows and test. The readout under the table tells you how close you are to the edge.","If knock appears at some rpm, pull 2 degrees from those columns. Tune Coach can do this for you.","Add timing and boost in separate steps, never together."],
+  avoid:["Adding timing on a lean mixture.","Ignoring knock because the hp number went up."]},
+ boost:{one:"How hard you ask the turbo to push air in, at each rpm. The turbo cannot make boost until it spools up, so low-rpm values may never be reached.",
+  axes:"Across the top is rpm. The value is boost pressure in psi. The line chart shows the same numbers.",
+  targets:["Mild street tune: 12 to 16 psi.","Strong pump-gas tune with good cooling: 18 to 22 psi.","Taper boost down slightly at high rpm. It protects the turbo and keeps timing safe."],
+  how:["Pick a peak boost and set it where the turbo is fully spooled (about 4,000 rpm here).","Raise by 1 to 2 psi, then check AFR and knock on the Dyno.","If either gets worse, add fuel or pull timing before raising boost again."],
+  avoid:["More boost than your fuel, ECU or turbo can support.","Full boost in 1st gear. The tires just spin."]},
+ bgear:{one:"Boost trim by gear. Low gears have too much grip demand, so you can ask for less boost there.",
+  axes:"Across the top is gear number. The value is a percent of your boost target.",
+  targets:["Street: 60 to 75% in 1st and 2nd, 100% in higher gears.","Drag with sticky tires: raise 1st and 2nd toward 90%."],
+  how:["Lower a gear if the car spins the tires.","Raise it if the car hooks up easily."],avoid:["Setting every gear to 100% and wondering why it spins."]},
+ bramp:{one:"Eases boost in over the first seconds after launch, so the tires can hook up before full power arrives.",
+  axes:"Across the top is seconds since launch. The value is a percent of your boost target.",
+  targets:["Start near 50 to 60%.","Reach 100% by about 2 to 3 seconds. Faster with good tires."],
+  how:["If the tires spin, lower the early numbers.","If the car feels lazy off the line, raise them."],avoid:["A very flat ramp that wastes the first seconds."]},
+ shift:{one:"The rpm where each gear shifts up at full throttle. You want the next gear to land in the strong part of the powerband.",
+  axes:"Across the top is gear (1 means 1 to 2 shift). The value is rpm.",
+  targets:["Shift a little past peak horsepower rpm, so the engine drops back into peak power.","Keep every shift below the rev limit."],
+  how:["Find the peak hp rpm on the Dyno tab.","Set shifts about 300 to 500 rpm above it, up to the rev limit.","Gear ratios that are closer together allow shifting nearer the peak."],
+  avoid:["Shifts above the rev limit. The car just bounces on the limiter."]},
+ nramp:{one:"How quickly the full nitrous shot arrives. Starting with a partial shot protects the tires and engine.",
+  axes:"Across the top is seconds after you press the button. The value is a percent of the full shot.",
+  targets:["Small shot (50 to 150 hp): start near 50% and reach 100% in 2 seconds.","Bigger shots: start lower and take longer."],
+  how:["Raise the early numbers if the nitrous feels lazy.","Lower them if the tires spin or the engine knocks when it hits."],avoid:["Hitting a big shot at 100% from zero."]},
+ nret:{one:"Timing pulled out while spraying. Nitrous burns very fast, so the engine needs less spark advance.",
+  axes:"Across the top is rpm. The value is degrees of retard.",
+  targets:["About 1.5 to 2 degrees of retard per 50 hp of shot. In this game it is 1.6 degrees per 50 hp."],
+  how:["Multiply your shot size by 0.032 to get a minimum retard.","Raise the numbers if you see knock marks on the Dyno with nitrous on."],avoid:["Spraying a big shot with the default retard."]}
+};
+function helpHTML(id){const g=GUIDE[id];if(!g)return"";return`<details><summary>How to read and tune this</summary><div class="gd"><b>Reading it</b><p>${g.axes}</p><b>Good targets</b><ul>${g.targets.map(x=>`<li>${x}</li>`).join("")}</ul><b>How to tune it</b><ol>${g.how.map(x=>`<li>${x}</li>`).join("")}</ol><b>Avoid</b><ul>${g.avoid.map(x=>`<li>${x}</li>`).join("")}</ul></div></details>`}
+function secHelp(t,items){return`<details><summary>${t}</summary><div class="gd"><ul>${items.map(x=>`<li>${x}</li>`).join("")}</ul></div></details>`}
+function knockThr(r,map,afrEff){const boost=Math.max(0,(map-101.3)/6.895);const mbt=baseAdv(r)-(map-30)*.035-Math.max(0,map-100)*.03;return{mbt,thr:mbt+1.5-Math.max(0,boost-8)*.28+clamp((12.8-afrEff)*1,-3,3)}}
+function readout(id){const el=document.querySelector(`[data-ro="${id}"]`);if(!el)return;const t=getT(id),cs=cells(id);let cls="",h="";
+  if(!cs.length){el.className="ro";el.innerHTML="Tap a cell to see what it means and whether the value is a good one.";return}
+  const[r,c]=cs[0],v=getv(t,r,c),two=is2(t);let where="";
+  if(two){const rpm=RPM[c],map=MAP[r],psi=(map-101.3)/6.895;where=`<b>${rpm} rpm</b> at <b>${map} kPa</b> (${psi>0.3?psi.toFixed(1)+" psi of boost":"light throttle, no boost"}). `;
+    const trim=look2(S.t.vef,rpm,map)/100,afrE=look2(S.t.afr,rpm,map)/Math.max(.7,trim);
+    if(id==="afr"){const boosted=psi>0.5;if(boosted){if(v>12.8){cls="bad";h=`AFR ${v.toFixed(1)} is lean for boost. This risks engine damage. Aim for 11.5 to 12.2.`}else if(v>12.2||v<11.1){cls="warn";h=`AFR ${v.toFixed(1)} is workable. ${v>12.2?"A little richer (11.5 to 12.2) is safer for boost.":"This is quite rich and may lose a little power."}`}else{cls="ok";h=`AFR ${v.toFixed(1)} is a good boost mixture.`}}
+      else{if(map>=90&&v>13.4){cls="warn";h=`AFR ${v.toFixed(1)} is on the lean side for open throttle. 12.5 to 13.2 is typical.`}else if(map<=70&&v<13.8){cls="warn";h=`AFR ${v.toFixed(1)} is richer than needed at light load. 14.7 saves fuel.`}else{cls="ok";h=`AFR ${v.toFixed(1)} is fine for this load.`}}}
+    else if(id==="vef"){if(v>=95&&v<=105){cls="ok";h=`${v.toFixed(0)}% is a normal fine-tuning value.`}else{cls="warn";h=`${v.toFixed(0)}% is a big correction. Check the fuel table first.`}}
+    else if(id==="spk"){const k=knockThr(rpm,map,afrE);h=`Best-power timing here is about <b>${k.mbt.toFixed(1)}°</b>. The knock edge is about <b>${k.thr.toFixed(1)}°</b> with your current fuel. You have <b>${v.toFixed(1)}°</b>. `;
+      if(v>k.thr+.5){cls="bad";h+="That is past the knock edge. Expect knock. Pull some timing."}else if(v>=k.thr-3){cls="ok";h+="Close to the edge. This is where the power is, so test carefully."}else{cls="warn";h+="Safe, but leaving some power on the table. You could add a degree or two."}}}
+  else{const unit=t.unit;where=`<b>${t.ax[c]} ${t.ul==="Gear"?"(gear)":t.ul==="Seconds"?"s":t.ul.toLowerCase()}</b>. `;
+    if(id==="boost"){const rpm=t.ax[c],av=24*clamp((rpm-3000)/1500,0,1)**1.3;if(v>28){cls="bad";h=`${v.toFixed(1)} psi is very high. Few street setups survive this.`}else if(v>av+1){cls="warn";h=`${v.toFixed(1)} psi asked, but the turbo only makes about ${av.toFixed(1)} psi at this rpm. It spools later.`}else{cls="ok";h=`${v.toFixed(1)} psi is reachable at this rpm.`}}
+    else if(id==="shift"){if(v>S.p.revLimit){cls="bad";h=`Shift at ${v} rpm is above the ${S.p.revLimit} rev limit. The car will bounce on the limiter.`}else{const pk=summary(sim()).pk.r;cls=v>=pk+200?"ok":"warn";h=`Shift at ${v} rpm. Peak horsepower is near ${pk} rpm. ${v>=pk+200?"Good: the next gear lands near the peak.":"A bit early. Try shifting a little later."}`}}
+    else if(id==="nret"){const need=S.p.nShot/50*1.6;if(v<need){cls="bad";h=`${v}° retard is too little for a ${S.p.nShot} hp shot. Aim for at least ${need.toFixed(1)}°.`}else{cls="ok";h=`${v}° retard covers a ${S.p.nShot} hp shot (needs about ${need.toFixed(1)}°).`}}
+    else h=`${v.toFixed(t.fmt)}${unit==="%"?"%":" "+unit}. ${(GUIDE[id]||{}).one||""}`}
+  el.className="ro "+cls;el.innerHTML=where+h}
+function coachList(){const pts=sim(),s=summary(pts),out=[];
+  if(s.lean)out.push({l:"bad",m:"The mixture is lean under boost. This can damage the engine.",a:"fixlean",b:"Enrich it for me"});
+  if(s.mkr>1.5)out.push({l:s.mkr>4?"bad":"warn",m:`Knock retard up to ${s.mkr.toFixed(1)}° in some rpm range.`,a:"pullknock",b:"Pull timing there"});
+  const hi=pts.filter(p=>p.boost>8);if(hi.length&&hi.reduce((a,p)=>a+p.afr,0)/hi.length<11.2)out.push({l:"warn",m:"Mixture is very rich under boost. You lose power and foul plugs.",t:"fuel",b:"Open Fuel"});
+  if(!s.lean&&s.mkr<=1&&hi.length){const room=hi.reduce((a,p)=>{const k=knockThr(p.r,101.3+p.boost*6.895,p.afr);return a+(k.thr-p.adv)},0)/hi.length;if(room>5)out.push({l:"warn",m:`There is about ${room.toFixed(0)}° of timing room under boost. Add 1 to 2° and test.`,t:"spark",b:"Open Spark"})}
+  const pk=s.pk.r;if(S.v.shift.data[0]<pk-300)out.push({l:"warn",m:`Your shifts are early. Peak power is near ${pk} rpm.`,t:"trans",b:"Open Trans"});
+  if(!out.length)out.push({l:"ok",m:"The tune looks healthy. Try 1 to 2 psi more boost, then check fuel and knock again."});
+  return out}
+function coachHTML(){return`<div class="card"><h3>Tune coach</h3>${coachList().map(c=>`<div class="note ${c.l} coach"><span>${c.m}</span>${c.a?`<button class="btn pri" data-coach="${c.a}">${c.b}</button>`:c.t?`<button class="btn" data-goto="${c.t}">${c.b}</button>`:""}</div>`).join("")}<div class="hint">Coach reads your last dyno pull. Fixes use Undo, so you can always go back.</div></div>`}
+function runCoach(a){const pts=sim();
+  if(a==="fixlean"){snap("afr");S.t.afr.data.forEach((row,ri)=>{if(MAP[ri]>=157)row.forEach((v,ci)=>{if(v>12.4)row[ci]=12.0})})}
+  if(a==="pullknock"){snap("spk");const byCol={};pts.forEach(p=>{if(p.kr>1){const ci=RPM.indexOf(Math.round(p.r/500)*500);if(ci>=0)byCol[ci]=Math.max(byCol[ci]||0,p.kr)}});
+    Object.entries(byCol).forEach(([ci,kr])=>{const cut=clamp(Math.round(kr*1.2),1,6);S.t.spk.data.forEach((row,ri)=>{if(MAP[ri]>=130)row[ci]=Math.max(0,+(row[ci]-cut).toFixed(1))})})}
+  render();saveState()}
+function guideTab(){return`<div class="card"><h3>Start here: your first tune</h3><p class="one">Tuning is just checking the engine, changing one thing a little, and checking again. You do not need to touch every table.</p>
+  <ol class="gd" style="padding-left:20px"><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Baseline.</b> Open the Dyno tab and note the hp, the fuel and the knock marks.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Fuel first.</b> If it says LEAN, enrich the fuel table, or tap the coach button.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Then timing.</b> Add 1 degree at a time in the boosted rows. Back off 2 degrees when knock appears.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Then boost.</b> Add 1 to 2 psi, then repeat steps 2 and 3.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Last, the launch.</b> Set the 2-step, boost ramp, shifts and converter.</li></ol>
+  <div class="hint">Golden rules: one change at a time, small steps, fuel before boost, and use Undo freely.</div></div>
+  <div class="card"><h3>Reading the tables</h3><p class="one">Every grid works the same way: the top row is engine speed, the left column is how hard the engine is working. The color shows the value. Teal is low, amber is middle, orange-red is high.</p>
+  <table class="kp"><tr><th>kPa</th><th>30</th><th>70</th><th>100</th><th>130</th><th>160</th><th>190</th><th>220</th><th>250</th></tr><tr><th>psi boost</th><td>vac</td><td>vac</td><td>0</td><td>4</td><td>8.5</td><td>13</td><td>17</td><td>21.5</td></tr></table>
+  <div class="hint">Tap any cell and a readout under the table says what it means and whether it is a good value.</div></div>
+  <div class="card"><h3>Words you will see</h3><div class="gd"><ul><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">AFR:</b> air-fuel ratio. Lower is richer.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">kPa / MAP:</b> engine load as manifold pressure.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Knock:</b> pinging from too much timing or heat. It breaks engines.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Spool:</b> the rpm where the turbo starts making boost.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">2-step:</b> a launch rpm limiter so you can sit on the line with boost built.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Stall:</b> the rpm where an automatic's converter lets the car move.</li><li><b style="display:inline;color:var(--ink);text-transform:none;font-size:inherit">Transbrake:</b> holds the car still on the line while you build rpm and boost.</li></ul></div></div>`}
+
+/* ---------- events ---------- */
+const app=document.getElementById("app");
+document.getElementById("tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b){tab=b.dataset.tab;render()}});
+let drag=null;
+app.addEventListener("pointerdown",e=>{const td=e.target.closest("td[data-r]");if(!td)return;const id=td.closest("table").dataset.id,s=sel0(id),r=+td.dataset.r,c=+td.dataset.c;
+  if(rangeMode&&s.a){s.b=[r,c]}else{s.a=[r,c];s.b=[r,c]}if(e.pointerType==="mouse")drag=id;refreshSel(id)});
+app.addEventListener("pointermove",e=>{if(!drag||e.pointerType!=="mouse")return;const td=document.elementFromPoint(e.clientX,e.clientY);if(!td||!td.dataset||td.dataset.r===undefined)return;sel0(drag).b=[+td.dataset.r,+td.dataset.c];refreshSel(drag)});
+addEventListener("pointerup",()=>{drag=null});
+function refreshSel(id){const s=sel0(id);document.querySelectorAll(`table[data-id="${id}"] td`).forEach(td=>td.classList.toggle("sel",inSel(s,+td.dataset.r,+td.dataset.c)));readout(id)}
+app.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");if(b){const id=b.closest("[data-tb]").dataset.tb,a=b.dataset.a,v=+b.dataset.v;
+    if(a==="add")edit(id,x=>x+v);else if(a==="pct")edit(id,x=>x*(1+v/100));else if(a==="smooth")smooth(id);else if(a==="ih")interp(id,"h");else if(a==="iv")interp(id,"v");else if(a==="undo")undoT(id);
+    else if(a==="range"){rangeMode=!rangeMode;document.querySelectorAll('[data-a="range"]').forEach(x=>{x.classList.toggle("on",rangeMode);x.textContent="Range "+(rangeMode?"ON":"off")})}
+    else if(a==="set"){openSet(id)}return}
+  const co=e.target.closest("[data-coach]");if(co){runCoach(co.dataset.coach);return}
+  const gt=e.target.closest("[data-goto]");if(gt){tab=gt.dataset.goto;render();window.scrollTo(0,0);return}
+  const p=e.target.closest("[data-preset]");if(p){applyPreset(p.dataset.preset);return}
+  if(e.target.id==="copy"){const txt=JSON.stringify({tables:Object.fromEntries(Object.entries({...S.t,...S.v}).map(([k,t])=>[k,t.data])),params:S.p});
+    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{document.getElementById("copied").textContent="Copied."}).catch(()=>{document.getElementById("copied").textContent="Copy was blocked. Select and copy from the box below.";let ta=document.getElementById("ta");if(!ta){ta=document.createElement("textarea");ta.id="ta";ta.style.cssText="width:100%;height:120px;background:#0c0f12;color:#e8edf2;margin-top:8px";e.target.closest(".card").appendChild(ta)}ta.value=txt;ta.select()})}});
+app.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){S.p[k]=+e.target.value;document.getElementById("o_"+k).textContent=e.target.value+e.target.dataset.u;afterParam();return}
+  if(e.target.dataset.t){S.p[e.target.dataset.t]=e.target.checked;afterParam(true)}});
+app.addEventListener("change",e=>{const k=e.target.dataset.s;if(k){S.p[k]=isNaN(+e.target.value)?e.target.value:+e.target.value;afterParam(true)}});
+function afterParam(rer){updateChips();if(tab==="dyno")render();else if(rer&&(tab==="launch"||tab==="nitrous"||tab==="trans"))render();saveState()}
+function openSet(id){const t=getT(id);if(!cells(id).length)return;let d=document.getElementById("setdlg");if(d)d.remove();d=document.createElement("div");d.id="setdlg";d.className="note";d.style.cssText="position:fixed;left:12px;right:12px;bottom:12px;z-index:20;background:#1e252c;border-color:#8a6400";
+  d.innerHTML=`<div class="row"><label>Set selected cells to</label><input id="setv" type="number" step="${t.step}" min="${t.min}" max="${t.max}" value="${getv(t,...cells(id)[0]).toFixed(t.fmt)}" style="width:90px;background:#0c0f12;border:1px solid #2a333c;border-radius:6px;padding:7px"><button class="btn pri" id="setok">Apply</button><button class="btn" id="setno">Cancel</button></div>`;
+  document.body.appendChild(d);document.getElementById("setno").onclick=()=>d.remove();document.getElementById("setok").onclick=()=>{const v=parseFloat(document.getElementById("setv").value);if(!isNaN(v))edit(id,()=>v);d.remove()}}
+function applyPreset(k){const keepP=S.p;S=defaults();S.p=keepP;if(k!=="reset"){const P=PRESETS[k];S.v.boost.data=S.v.boost.data.map(v=>+Math.min(40,v*P.boostMul).toFixed(1));
+  S.t.spk.data=S.t.spk.data.map((row,ri)=>row.map(v=>+clamp(v+(MAP[ri]>100?P.advAdd:0),0,40).toFixed(1)));S.t.afr.data=S.t.afr.data.map((row,ri)=>row.map(v=>+(MAP[ri]>100?v+P.afrAdd:v).toFixed(1)))}
+  tab="dyno";render();saveState()}
+function saveState(){try{window.claude?.hot?.snapshot(()=>({S,tab}))}catch(_){}}
+function start(d){if(d&&d.S&&d.S.t&&d.S.t.afr){S=d.S;tab=d.tab||"dyno"}render();addEventListener("resize",()=>{document.querySelectorAll("canvas[data-chart]").forEach(c=>lineChart(c,getT(c.dataset.chart)));drawDyno()})}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+</script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+{
+  "communities": {
+    "0": [
+      "docs_induction_v042",
+      "engine_check_boost",
+      "engine_cinder_engine",
+      "engine_compare_drive",
+      "rm_branch_05",
+      "rm_branch_06",
+      "rm_branch_07",
+      "rm_f_05_01",
+      "rm_f_05_02",
+      "rm_f_05_03",
+      "rm_f_05_04",
+      "rm_f_06_01",
+      "rm_f_06_02",
+      "rm_f_06_03",
+      "rm_f_06_04",
+      "rm_f_06_05",
+      "rm_f_06_06",
+      "rm_f_06_07",
+      "rm_f_07_01",
+      "rm_f_07_02",
+      "rm_f_07_03",
+      "rm_f_07_04",
+      "rm_f_08_02",
+      "rm_phase_P1"
+    ],
+    "1": [
+      "rm_branch_04",
+      "rm_branch_10",
+      "rm_branch_11",
+      "rm_dec_d_p1",
+      "rm_dec_d_p4",
+      "rm_dec_d_p6",
+      "rm_dec_d_p9",
+      "rm_f_04_04",
+      "rm_f_10_03",
+      "rm_f_10_04",
+      "rm_f_10_05",
+      "rm_f_10_06",
+      "rm_f_11_01",
+      "rm_f_11_02",
+      "rm_f_11_03",
+      "rm_f_11_04",
+      "rm_f_11_06",
+      "rm_phase_P4",
+      "rm_phase_P5",
+      "rm_project"
+    ],
+    "2": [
+      "docs_power_progression_v044",
+      "engine_studio_model",
+      "lab_smoke",
+      "rm_branch_01",
+      "rm_branch_02",
+      "rm_dec_d_p2",
+      "rm_dec_d_p5",
+      "rm_dec_d_p7",
+      "rm_dec_d_reward",
+      "rm_f_01_01",
+      "rm_f_01_02",
+      "rm_f_01_03",
+      "rm_f_02_01",
+      "rm_f_02_02",
+      "rm_f_02_03",
+      "rm_f_02_04",
+      "rm_f_07_05",
+      "rm_f_10_02",
+      "rm_phase_P2"
+    ],
+    "3": [
+      "rm_branch_08",
+      "rm_branch_09",
+      "rm_branch_12",
+      "rm_dec_d_p10",
+      "rm_dec_d_p3",
+      "rm_f_04_03",
+      "rm_f_08_01",
+      "rm_f_08_03",
+      "rm_f_08_04",
+      "rm_f_08_05",
+      "rm_f_08_06",
+      "rm_f_09_01",
+      "rm_f_09_02",
+      "rm_f_09_03",
+      "rm_f_09_04",
+      "rm_f_09_05",
+      "rm_f_09_06",
+      "rm_f_10_01",
+      "rm_phase_P3"
+    ],
+    "4": [
+      "docs_sim_math_audit",
+      "engine_calibrate",
+      "engine_calibrate_induction",
+      "engine_test",
+      "game_sim_sim_engine",
+      "rm_branch_03",
+      "rm_f_03_01",
+      "rm_f_03_02",
+      "rm_f_03_03",
+      "rm_f_03_04",
+      "rm_f_03_05",
+      "rm_f_04_01",
+      "rm_f_04_02",
+      "rm_f_11_05",
+      "rm_phase_P0"
+    ],
+    "5": [
+      "docs_durability_concept_v031",
+      "docs_wear_system_proposal_v01",
+      "engine_cinder_durability",
+      "engine_test_durability",
+      "rm_dec_d_clutch",
+      "rm_dec_d_p8",
+      "rm_dec_d_wear",
+      "rm_f_05_05",
+      "rm_f_05_06",
+      "rm_f_07_06"
+    ]
+  },
+  "cohesion": {
+    "0": 0.20652173913043478,
+    "1": 0.19473684210526315,
+    "2": 0.15789473684210525,
+    "3": 0.2222222222222222,
+    "4": 0.1523809523809524,
+    "5": 0.24444444444444444
+  },
+  "gods": [
+    {
+      "id": "rm_phase_P1",
+      "label": "Phase 1: Complete the simulation (8/19 started)",
+      "degree": 22
+    },
+    {
+      "id": "rm_phase_P3",
+      "label": "Phase 3: Content and progression (2/16 started)",
+      "degree": 19
+    },
+    {
+      "id": "rm_project",
+      "label": "CINDER project",
+      "degree": 18
+    },
+    {
+      "id": "rm_f_05_01",
+      "label": "05-01 Torque and horsepower · Documented [wip]",
+      "degree": 17
+    },
+    {
+      "id": "rm_f_05_06",
+      "label": "05-06 Reliability · Proposed [wip]",
+      "degree": 14
+    },
+    {
+      "id": "rm_branch_08",
+      "label": "08 Racing & physics (1/6 started)",
+      "degree": 12
+    },
+    {
+      "id": "rm_phase_P2",
+      "label": "Phase 2: Playable vertical slice (3/8 started)",
+      "degree": 11
+    },
+    {
+      "id": "rm_branch_05",
+      "label": "05 Engine simulation (4/6 started)",
+      "degree": 10
+    },
+    {
+      "id": "rm_branch_06",
+      "label": "06 Forced induction (4/7 started)",
+      "degree": 10
+    },
+    {
+      "id": "rm_branch_07",
+      "label": "07 Tuning & diagnostics (2/6 started)",
+      "degree": 10
+    }
+  ],
+  "surprises": [
+    {
+      "source": "05 Engine simulation (4/6 started)",
+      "target": "08 Racing & physics (1/6 started)",
+      "source_files": [
+        "roadmap/project.json",
+        "roadmap/project.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "feeds",
+      "note": "Bridges community 0 → community 3"
+    },
+    {
+      "source": "07-04 Transmission tuning · Proposed [todo]",
+      "target": "03-03 Transmission swaps · Proposed [todo]",
+      "source_files": [
+        "roadmap/project.json",
+        "roadmap/project.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "depends_on",
+      "note": "Bridges community 0 → community 4"
+    },
+    {
+      "source": "Phase 1: Complete the simulation (8/19 started)",
+      "target": "05-05 Cooling and lubrication · Proposed [wip]",
+      "source_files": [
+        "roadmap/project.json",
+        "roadmap/project.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "schedules",
+      "note": "Bridges community 0 → community 5"
+    },
+    {
+      "source": "Phase 1: Complete the simulation (8/19 started)",
+      "target": "Phase 2: Playable vertical slice (3/8 started)",
+      "source_files": [
+        "roadmap/project.json",
+        "roadmap/project.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "precedes",
+      "note": "Bridges community 0 → community 2"
+    },
+    {
+      "source": "04 Parts store & fitment (4/4 started)",
+      "target": "02 Garage & interface (2/4 started)",
+      "source_files": [
+        "roadmap/project.json",
+        "roadmap/project.json"
+      ],
+      "confidence": "EXTRACTED",
+      "relation": "feeds",
+      "note": "Bridges community 1 → community 2"
+    }
+  ],
+  "questions": [
+    {
+      "type": "bridge_node",
+      "question": "Why does `05-01 Torque and horsepower · Documented [wip]` connect `Forced induction + Engine simulation` to `Vehicles & customization + Parts store & fitment`?",
+      "why": "High betweenness centrality (0.048) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `08 Racing & physics (1/6 started)` connect `Rarity & progression + Racing & physics` to `Forced induction + Engine simulation`, `Production & quality + Economy & online`?",
+      "why": "High betweenness centrality (0.033) - this node is a cross-community bridge."
+    },
+    {
+      "type": "bridge_node",
+      "question": "Why does `07 Tuning & diagnostics (2/6 started)` connect `Forced induction + Engine simulation` to `Garage & interface + Vision & core loop`, `Engine simulation + Tuning & diagnostics`?",
+      "why": "High betweenness centrality (0.026) - this node is a cross-community bridge."
+    }
+  ]
+}

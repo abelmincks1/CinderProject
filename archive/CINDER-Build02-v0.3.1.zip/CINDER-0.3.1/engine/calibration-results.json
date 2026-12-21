@@ -1,0 +1,178 @@
+[
+ {
+  "name": "C6 Z06: long-tubes, exhaust, tune",
+  "sim": 542,
+  "target": 560,
+  "err": -3.3,
+  "boost": 0,
+  "limit": "cam 93%",
+  "events": "",
+  "notes": "",
+  "basis": "owner brief benchmark"
+ },
+ {
+  "name": "Camaro SS: intake, long-tubes, cat-back, tune",
+  "sim": 484,
+  "target": 505,
+  "err": -4.2,
+  "boost": 0,
+  "limit": "cam 93%",
+  "events": "",
+  "notes": "AMBER Carbon Cold Air Intake",
+  "basis": "LS3/L99 bolt-ons +10%"
+ },
+ {
+  "name": "Camaro SS: Stage 2 cam, tune",
+  "sim": 509,
+  "target": 510,
+  "err": -0.1,
+  "boost": 0,
+  "limit": "piston 96%",
+  "events": "",
+  "notes": "",
+  "basis": "LS cam-only swaps +45 to +65"
+ },
+ {
+  "name": "Camaro SS: heads, cam, bolt-ons, tune",
+  "sim": 605,
+  "target": 610,
+  "err": -0.7,
+  "boost": 0,
+  "limit": "crank 100%",
+  "events": "",
+  "notes": "AMBER Carbon Cold Air Intake",
+  "basis": "LS3 heads/cam builds 580-640"
+ },
+ {
+  "name": "Camaro SS: 3.0L twin-screw kit",
+  "sim": 709,
+  "target": 690,
+  "err": 2.7,
+  "boost": 13.3,
+  "limit": "piston 116%",
+  "events": "",
+  "notes": "",
+  "basis": "LS3 positive-displacement kits 650-720"
+ },
+ {
+  "name": "Camaro SS: single 6766 turbo at 12 psi",
+  "sim": 752,
+  "target": 720,
+  "err": 4.4,
+  "boost": 12,
+  "limit": "piston 121%",
+  "events": "",
+  "notes": "",
+  "basis": "LS3 single turbo at 10-12 psi"
+ },
+ {
+  "name": "Camaro SS: 14-71 on E85, built",
+  "sim": 966,
+  "target": 1000,
+  "err": -3.4,
+  "boost": 28,
+  "limit": "cam 113%",
+  "events": "",
+  "notes": "",
+  "basis": "owner brief: 900-1,100 hp (drag combo: heads, boost cam and water-meth, as real 14-71 cars run)"
+ },
+ {
+  "name": "Camaro SS: 150 wet shot",
+  "sim": 599,
+  "target": 600,
+  "err": -0.1,
+  "boost": 0,
+  "limit": "piston 107%",
+  "events": "",
+  "notes": "",
+  "basis": "shot rating at the crank"
+ },
+ {
+  "name": "A90 Supra: Reflash, 21 psi",
+  "sim": 437,
+  "target": 420,
+  "err": 4,
+  "boost": 21,
+  "limit": "cam 93%",
+  "events": "",
+  "notes": "",
+  "basis": "B58 stage 1, +25%"
+ },
+ {
+  "name": "A90 Supra: stage 2+ (DP, intake, E50, pump)",
+  "sim": 507,
+  "target": 475,
+  "err": 6.7,
+  "boost": 23,
+  "limit": "drive 100%",
+  "events": "",
+  "notes": "",
+  "basis": "B58 stage 2+ 470-500 bhp (real E50 builds upgrade fuelling)"
+ },
+ {
+  "name": "335i N54: tune, downpipe, FMIC, 18 psi",
+  "sim": 415,
+  "target": 410,
+  "err": 1.2,
+  "boost": 18,
+  "limit": "fuel 102%",
+  "events": "Fuel trim",
+  "notes": "",
+  "basis": "N54 stock turbos 400-430"
+ },
+ {
+  "name": "A80 Supra: stock twins at 17 psi",
+  "sim": 408,
+  "target": 430,
+  "err": -5,
+  "boost": 17,
+  "limit": "drive 94%",
+  "events": "",
+  "notes": "",
+  "basis": "2JZ twins 17-18 psi"
+ },
+ {
+  "name": "A80 Supra: 6766 single at 25 psi, E85",
+  "sim": 640,
+  "target": 700,
+  "err": -8.5,
+  "boost": 25,
+  "limit": "piston 138%",
+  "events": "",
+  "notes": "",
+  "basis": "Garrett: cammed 2JZ on E85, 613 hp at 25 psi (wheel); build includes cams"
+ },
+ {
+  "name": "STI GD: tune, 21 psi, DP, intake, fuel",
+  "sim": 348,
+  "target": 370,
+  "err": -5.9,
+  "boost": 21,
+  "limit": "drive 100%",
+  "events": "",
+  "notes": "AMBER Cold Air Intake",
+  "basis": "STI stock turbo stage 2: 300-330 whp on 93; 12-15% AWD loss = 340-390 crank, mid-range"
+ },
+ {
+  "name": "STI GD: stock ECU, intake, exhaust, FMIC, DP, 17.4 psi",
+  "sim": 343,
+  "target": 340,
+  "err": 0.8,
+  "boost": 17.4,
+  "limit": "fuel 97%",
+  "events": "",
+  "notes": "AMBER Cold Air Intake",
+  "basis": "DSPORT GDB test: 264 whp stock to 299 whp, same dyno (ratio x 300 hp)"
+ },
+ {
+  "name": "R34 GT-R: stock turbos at 16 psi",
+  "sim": 360,
+  "target": 360,
+  "err": 0,
+  "boost": 16,
+  "limit": "drive 100%",
+  "events": "",
+  "notes": "",
+  "basis": "RB26 stock turbos ~1 bar"
+ }
+]

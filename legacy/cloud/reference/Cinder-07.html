@@ -1,0 +1,72 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cinder 07 · Tuning & Diagnostics</title><style>
+*{box-sizing:border-box}body{margin:0;background:#111316;color:#e9e9e9;font:15px system-ui,sans-serif}header{padding:22px 5%;border-bottom:1px solid #35383c;background:#191b1f}h1{margin:0;font-size:27px;letter-spacing:2px}h1 span{color:#f28b43}p{line-height:1.6}small,.muted{color:#a9adb5}button,input,select,textarea{font:inherit;color:inherit;background:#202329;border:1px solid #42464d;border-radius:6px;padding:10px}button{cursor:pointer}button:hover{border-color:#f28b43}button.primary{background:#f28b43;color:#171717;font-weight:700;border:0}main{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1500px;margin:auto}aside{padding:20px;position:sticky;top:0;height:100vh;overflow:auto;border-right:1px solid #333}aside button{display:block;width:100%;text-align:left;margin:5px 0;background:transparent;border-color:transparent}aside button.active{background:#32271f;color:#ffad72}article{padding:24px;min-width:0} .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.toolbar input{flex:1;min-width:160px}details{border:1px solid #363a40;background:#1a1d21;border-radius:8px;margin:10px 0}summary{cursor:pointer;padding:16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}summary:before{content:'+';color:#f28b43;font-size:20px}details[open] summary:before{content:'−'}summary strong{flex:1}.tag{font-size:11px;color:#c4c7cc;border:1px solid #484b50;border-radius:4px;padding:4px 7px}.content{padding:0 18px 18px;border-top:1px solid #333}.content h4{color:#f4a36b;margin:18px 0 4px;font-size:12px;letter-spacing:1px;text-transform:uppercase}.content p{margin:5px 0 12px}textarea{width:100%;min-height:105px;resize:vertical}label{display:block;margin:12px 0 5px;color:#c4c7cc}.stats{display:flex;gap:20px;flex-wrap:wrap}.stats b{color:#f28b43}#notice{color:#f4a36b;min-height:22px}#mobileNav{display:none}@media(max-width:760px){main{display:block}aside{display:none}article{padding:14px}#mobileNav{display:block;width:100%;margin-bottom:12px}header{padding:16px}summary{padding:12px}.toolbar button{font-size:13px}}
+header{background:linear-gradient(112deg,#1d2025 60%,#41291d);padding:24px 5%}h1{font-size:clamp(24px,4vw,40px);letter-spacing:-1px;margin:10px 0}small,h4,summary strong{font-family:monospace}summary strong{font-size:16px}small,b{color:#ffad72}aside button{font-size:14px}details[open]{border-color:#925a36}summary{cursor:pointer}section{padding:14px;background:#121519;border-radius:6px;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}select{max-width:100%}button,select{min-height:44px}#log{max-height:50vh;overflow:auto}label{cursor:pointer}input{accent-color:#f28b43}#stats{font-size:14px}article{padding-top:8px}</style><header><small>▰▰▰ CINDER　 /　 DESIGN STUDIO　 /　 07</small><h1>Tuning & Diagnostics</h1><div class="stats" id="stats"></div><div class="toolbar"><button class="primary" id="backup">Export review</button><button onclick="fileInput.click()">Import JSON</button><button id="report">Export notes</button><button onclick="log.hidden=!log.hidden">Decision log ↕</button><input type=file hidden id=fileInput accept=".json"></div><small id=notice>Browser-local notes · Export to move between devices · Review only</small><div hidden id=log></div></header><main><aside id=nav></aside><article><select id=mobileNav aria-label="Feature"></select><div class=toolbar><input id=search placeholder="Search features and notes…"><select id=filter aria-label="Decision"><option value="">All decisions</option></select><button id=expand>Expand all</button></div><div id=body></div></article></main><script>
+
+const sections=[{"name":"Tuning & diagnostics","features":[{"id":"07-01","title":"ECU unlocks","state":"Documented","detail":"Factory, reflash, piggyback, tuned factory, standalone, full standalone and race ECU expose different controls. Locked settings remain stock.","options":"Confirm exact feature matrix and sensor dependencies.","test":"Locked control cannot alter simulation."},{"id":"07-02","title":"Fuel and ignition maps","state":"Proposed","detail":"Use lambda internally, load/RPM fuel and timing maps; efficiency, knock and heat respond to calibration.","options":"Basic sliders versus advanced editable tables; tune coach explanations.","test":"No universal maximum slider tune."},{"id":"07-03","title":"Boost and launch","state":"Proposed","detail":"Target, gear-based boost, ramp, launch RPM, 2-step, anti-lag and transbrake depend on hardware and ECU.","options":"Choose time-based ramps, gear limits and launch controls.","test":"Lower launch torque can improve traction and ET."},{"id":"07-04","title":"Transmission tuning","state":"Proposed","detail":"Adjust supported ratios, final drive, shift RPM, shift pressure and converter behavior.","options":"Choose which gearboxes permit ratio changes versus fixed gears.","test":"Short ratios trade acceleration against extra shifts."},{"id":"07-05","title":"Dyno and data logging","state":"Prototype","detail":"Display crank/wheel power, torque, boost, lambda, temperatures and bottlenecks. Existing tune studio demo not verified wired to latest sim.","options":"Live throttle dyno, overlay saved runs, export logs and tune coach.","test":"Dyno and race use same engine model."},{"id":"07-06","title":"Tune protection","state":"Proposed","detail":"Limit output on knock, low fuel pressure, excessive heat or RPM; show exact cause.","options":"Decide consequences of disabling protections and whether failures are persistent.","test":"Warnings correspond to actual simulated state."}]}];
+const proposals=[
+['Swap the ECU while a saved tune is active. Check each channel against controller support and installed sensors. Show the missing requirement and fall back to stock when a channel loses support.','Tier matrix • One fixed list per ECU makes upgrades easy to compare but hides hardware exceptions.','Capability checks • Intersect firmware, wiring and sensor support per car. Explain why a boost target is locked even with a race ECU.'],
+['Sample adjacent RPM and load cells as the engine crosses a boundary. Compare requested and delivered lambda under limited fuel flow. Track changes to torque, knock and heat on the same pull.','Guided sliders • Apply corrections to a region and preview affected cells. Faster on mobile, less precise near transitions.','Editable tables • Inspect individual cells with a trace of the last pull. A coach can flag knock in a region without changing the tune.'],
+['Separate staging from release. Check transbrake support at staging, then release the launch limiter and compare requested boost to available gate control. Review wheel slip, 60 ft and elapsed time together.','Time ramp • Start the clock at release. Smooth delivery can lag behind grip on a prepared surface.','Gear caps • Limit early gears and allow more torque later. Inspect the torque step on the first upshift.'],
+['Preview RPM after a shift using current RPM × next ratio ÷ current ratio. Compare time in the powerband against shift time. Hide converter settings on manuals and check lockup support on automatics.','Fixed gearsets • Choose complete gearsets and a compatible final drive. Simple fitment with fewer ratio combinations.','Individual gears • Allow supported race boxes to change pairs independently. Validate ratio order and preview finish-line RPM.'],
+['Snapshot the build, tune and starting temperatures. Align traces by RPM for steady pulls or time for transient events. Mark the first limiting channel. Verify a matching race sample before claiming simulation parity.','Sweep • Repeat a fixed throttle program and overlay a baseline. Export channel names, units and sample times with the run.','Live session • Control throttle and inspect a paused sample. A coach explains the limiter, but changing inputs complicates comparisons.'],
+['Log the trigger, measured value, threshold and torque reduction. If two limits overlap, show both and identify the binding one. Check recovery after the signal stabilizes and distinguish a missing sensor from a safe reading.','Mandatory protection • Reduce output until the fault clears. Keep a run warning and reset temporary effects after the pass.','Optional override • Warn before bypassing eligible limits. Carry simulated wear into the garage and show the resulting service cost.']
+]
+const $=id=>document.getElementById(id),F=sections[0].features,K='cinder07-review-v1',D=['Unreviewed','Approved','Revise','Deferred','Rejected'],blank=()=>({decision:D[0],notes:'',choice:'Master scope only'})
+let db={reviews:{},history:[]},openIds=new Set(['07-01'])
+try{db=JSON.parse(localStorage.getItem(K))||db}catch{}
+for(let f of F)db.reviews[f.id]??=blank()
+function add(parent,tag,t,c){let n=document.createElement(tag);n.textContent=t||'';n.className=c||'';parent.append(n);return n}
+function line(e){return [e.time,e.id,e.action,e.from+' → '+e.decision,e.choice,e.notes].join('  ·  ')}
+function stats(){
+let rows=Object.values(db.reviews)
+$('stats').textContent='06 features　 /　 '+rows.filter(r=>r.decision==='Approved').length+' approved　 /　 '+rows.filter(r=>r.decision==='Unreviewed').length+' unreviewed'
+$('log').textContent=db.history.length?'':'No decisions recorded.'
+for(let e of [...db.history].reverse())add($('log'),'section',line(e))
+}
+function save(){try{localStorage.setItem(K,JSON.stringify(db));$('notice').textContent='Saved in this browser · Export before switching devices'}catch{$('notice').textContent='Storage unavailable · Export before closing'}stats()}
+function record(id,r,action){db.history.push({...r,time:new Date().toISOString(),id,action,from:db.reviews[id].decision});db.reviews[id]=r;save()}
+function jump(id){$('filter').value=$('search').value='';openIds=new Set([id]);draw();$(id).scrollIntoView();$('mobileNav').value=id}
+for(let d of D)add($('filter'),'option',d)
+for(let f of F){add($('mobileNav'),'option',f.id+' · '+f.title).value=f.id}
+$('mobileNav').onchange=e=>jump(e.target.value)
+function draw(){
+let b=$('body'),nav=$('nav');b.replaceChildren();nav.replaceChildren();add(nav,'small','07　/　FEATURE INDEX')
+F.forEach((f,i)=>{
+let id=f.id,r=db.reviews[id],p=proposals[i]
+let link=add(nav,'button',id+'　'+f.title);link.onclick=()=>jump(id)
+add(link,'div',r.decision,'muted')
+if(($('filter').value&&$('filter').value!==r.decision)||!JSON.stringify([f,p,r]).toLowerCase().includes($('search').value.toLowerCase()))return
+let d=add(b,'details');d.id=id;d.open=openIds.has(id);d.ontoggle=()=>{if(d.isConnected){d.open?openIds.add(id):openIds.delete(id);if(d.open)$('mobileNav').value=id;sync()}}
+let s=add(d,'summary');add(s,'strong',id+' · '+f.title);add(s,'span',f.state,'tag');add(s,'small',r.decision)
+let c=add(d,'div','','content')
+for(let [h,t] of [['Master mechanics',f.detail],['Open question',f.options],['Proposed walkthrough',p[0]],['Acceptance test · pending',f.test]]){add(c,'h4',h);add(c,'p',t)}
+add(c,'h4','Review scope · alternatives are proposals')
+let choices=['Master scope only',...p.slice(1),'Custom scope in notes']
+let inputs=choices.map(t=>{let l=add(c,'label'),a=add(l,'input');a.type='radio';a.name=id;a.checked=r.choice===t;l.append(' '+t);a.onchange=()=>{r.choice=t;edit()};return a})
+let label=add(c,'label','Notes & rationale'),n=add(c,'textarea');label.htmlFor=n.id='note'+id;n.value=r.notes;n.placeholder='Describe changes, questions or constraints…'
+let bar=add(c,'div','','toolbar'),sel=add(bar,'select');sel.ariaLabel='Decision for '+id;D.forEach(x=>add(sel,'option',x));sel.value=r.decision
+function edit(){if(r.decision!=='Unreviewed'){record(id,{...r,decision:D[0]},'Reopened after edit');r=db.reviews[id];sel.value=D[0];s.lastChild.textContent=link.lastChild.textContent=D[0]}else save()}
+n.oninput=()=>{r.notes=n.value;edit()}
+add(bar,'button','Record decision','primary').onclick=()=>{if(sel.value==='Approved'&&r.choice===choices[3]&&!r.notes.trim())return n.focus()
+if(sel.value==='Approved'&&!confirm('Approve '+id+' for design review only?\n'+r.choice))return
+record(id,{...r,decision:sel.value},'Decision');draw()}
+add(c,'small','Editing a recorded scope or note reopens review. Decisions never modify game code.')
+})
+if(!b.children.length)add(b,'p','No matching features. Clear the search or change the filter.')
+sync();stats()}
+function sync(){$('expand').textContent=document.querySelector('details:not([open])')?'Expand all':'Collapse all'}
+$('expand').onclick=()=>{let v=!!document.querySelector('details:not([open])');document.querySelectorAll('details').forEach(d=>d.open=v)}
+$('filter').onchange=$('search').oninput=draw
+function output(ext,t){let a=document.createElement('a');a.download='Cinder-07-review.'+ext;a.href=URL.createObjectURL(new Blob([t],{type:'text/plain'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+$('backup').onclick=()=>output('json',JSON.stringify({version:1,sections,proposals,...db},null,2))
+$('report').onclick=()=>output('txt',F.map(f=>[f.id,f.title,...Object.values(db.reviews[f.id])].join('\n')).join('\n\n')+'\n\nDECISION LOG\n'+db.history.map(line).join('\n'))
+$('fileInput').onchange=async e=>{try{
+let a=JSON.parse(await e.target.files[0].text()),rows=F.filter(f=>a.reviews?.[f.id])
+if(a.version!==1||!rows.length)throw Error()
+let updates=rows.map(({id})=>{let r={...blank(),...a.reviews[id]};if(!D.includes(r.decision)||typeof r.notes!=='string'||typeof r.choice!=='string')throw Error();return [id,r]})
+if(!confirm('Replace matching reviews for '+rows.length+' branch 07 features and merge history?'))return
+for(let h of a.history||[])if(F.some(f=>f.id===h.id)&&!db.history.some(x=>JSON.stringify(x)===JSON.stringify(h)))db.history.push(h)
+for(let [id,r] of updates)record(id,r,'Imported')
+draw()}catch{alert('Choose a valid Cinder review containing branch 07.')}finally{e.target.value=''}}
+draw()
+</script></html>

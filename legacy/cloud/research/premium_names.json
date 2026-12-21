@@ -1,0 +1,312 @@
+[
+  {
+    "id": "supercharger_ts_2_3_screw",
+    "brand": "Wipple",
+    "name": "W140AX 2.3L Twin-Screw",
+    "description": "A compact screw blower for early torque. Starts at 16 psi with an 8% drive load.",
+    "reference": "Whipple W140AX",
+    "before": "2.3L Twin-Screw Blower",
+    "before_brand": "Corkscrew Power",
+    "source": "https://whipplesuperchargers.com/i-2378-whipple-w140ax-2-3l-direct-drive-twin-screw-supercharger-black-or-polished.html?gQT=1"
+  },
+  {
+    "id": "sc_screw_29",
+    "brand": "Wipple",
+    "name": "W175AX 2.9L Twin-Screw",
+    "description": "18.5 psi with less drive load than the 3.0L. A middle step for a street build.",
+    "reference": "Whipple W175AX",
+    "before": null,
+    "before_brand": null,
+    "source": "https://whipplesuperchargers.com/i-2376-whipple-w175ax-2-9l-direct-drive-twin-screw-supercharger-black-or-polished.html"
+  },
+  {
+    "id": "supercharger_ts_3_0_screw",
+    "brand": "Wipple",
+    "name": "W185AX 3.0L Twin-Screw",
+    "description": "Big inlet, 20 psi and a 9% drive load. Check injector capacity before pulley changes.",
+    "reference": "Whipple W185AX",
+    "before": "3.0L Big-Inlet Twin-Screw",
+    "before_brand": "Corkscrew Power",
+    "source": "https://whipplesuperchargers.com/products/whipple-w185ax-3-0l-direct-drive-twin-screw-supercharger-black-or-polished"
+  },
+  {
+    "id": "sc_screw_38",
+    "brand": "Wipple",
+    "name": "W235AX 3.8L Twin-Screw",
+    "description": "22.5 psi on the base pulley. Saves 5 lb and half a point of drive load over the 4.0L.",
+    "reference": "Whipple W235AX",
+    "before": null,
+    "before_brand": null,
+    "source": "https://whipplesuperchargers.com/i-2388-whipple-w235ax-3-8l-extended-drive-ready-twin-screw-supercharger-black-or-polished.html"
+  },
+  {
+    "id": "supercharger_ts_4_0_pro_screw",
+    "brand": "Wipple",
+    "name": "W245AX 4.0L Twin-Screw",
+    "description": "Big-inlet race blower. Starts at 24 psi and takes 10% to drive. Build the fuel system first.",
+    "reference": "Whipple W245AX",
+    "before": "4.0L Big-Inlet Twin-Screw",
+    "before_brand": "Corkscrew Power",
+    "source": "https://whipplesuperchargers.com/i-2387-whipple-w245ax-4-0l-direct-drive-twin-screw-supercharger-black-or-polished.html"
+  },
+  {
+    "id": "supercharger_ts_4_5_screw",
+    "brand": "Wipple",
+    "name": "4.5L Race Twin-Screw",
+    "description": "The largest screw unit. Base boost is 26 psi. Budget for heat control and an 11% drive load.",
+    "reference": "Whipple 4.5L",
+    "before": "4.5L Big-Inlet Twin-Screw",
+    "before_brand": "Corkscrew Power",
+    "source": "https://whipplesuperchargers.com/i-2489-whipple-low-profile-gm-big-block-intercooler.html"
+  },
+  {
+    "id": "supercharger_rb_2_3_roots",
+    "brand": "Magnusyn",
+    "name": "TVS 2300 Roots",
+    "description": "2.3L factory-style blower. Delivers early torque at 14 psi with a 9% drive load.",
+    "reference": "Magnuson TVS2300",
+    "before": "2.3L Factory-Style Roots Blower",
+    "before_brand": "Roundhouse Blowers",
+    "source": "https://magnusonsuperchargers.com/products/05-00-23-003-bl"
+  },
+  {
+    "id": "supercharger_rb_2_65_roots",
+    "brand": "Magnusyn",
+    "name": "TVS 2650 Roots",
+    "description": "Low-profile 2.65L case. Base boost is 15.5 psi with room for a smaller pulley.",
+    "reference": "Magnuson TVS2650",
+    "before": "2.65L Low-Profile Roots Blower",
+    "before_brand": "Roundhouse Blowers",
+    "source": "https://magnusonsuperchargers.com/products/05-26-62-157-bl"
+  },
+  {
+    "id": "supercharger_cf_2_street_head_unit",
+    "brand": "ProCharge",
+    "name": "P-1SC-1 Centrifugal",
+    "description": "A belt-driven street unit. Boost rises with revs to 13 psi on the base drive.",
+    "reference": "ProCharger P-1SC-1",
+    "before": "C2 Sport Centrifugal Head Unit",
+    "before_brand": "Cyclonix",
+    "source": "https://downloads.procharger.com/uploads/catalogs/2025-ProCharger-INTERIM-AppGuide-RETAIL-web.pdf#page=90"
+  },
+  {
+    "id": "supercharger_cf_3_pro_head_unit",
+    "brand": "ProCharge",
+    "name": "D-1X Centrifugal",
+    "description": "18 psi near redline. Softer off the line than a screw blower, with a 6% drive load.",
+    "reference": "ProCharger D-1X",
+    "before": "C3 Pro Centrifugal Head Unit",
+    "before_brand": "Cyclonix",
+    "source": "https://www.procharger.com/supercharger-specs/"
+  },
+  {
+    "id": "supercharger_cf_4_drag_head_unit",
+    "brand": "ProCharge",
+    "name": "F-1X Centrifugal",
+    "description": "Billet race head unit. Base boost reaches 24 psi high in the rev range. Drive load is 6%.",
+    "reference": "ProCharger F-1X",
+    "before": "C4 Race Centrifugal Head Unit",
+    "before_brand": "Cyclonix",
+    "source": "https://downloads.procharger.com/uploads/catalogs/04292021_Mustang_catalog_Website_RSS.pdf#page=36"
+  },
+  {
+    "id": "sc_centrifugal_f2",
+    "brand": "ProCharge",
+    "name": "F-2 Centrifugal",
+    "description": "Large race head unit. Trades 11 lb and more drive load for 27 psi at high rpm.",
+    "reference": "ProCharger F-2",
+    "before": null,
+    "before_brand": null,
+    "source": "https://www.procharger.com/race-superchargers/"
+  },
+  {
+    "id": "turbo_kt_35_sport",
+    "brand": "Garret",
+    "name": "G30-770 Turbo",
+    "description": "58 mm ball-bearing single. Earlier spool than the 62 mm and a 30 psi limit.",
+    "reference": "Garrett G30-770",
+    "before": "Medium Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.garrettmotion.com/wp-content/uploads/2025/03/Garrett_Performance_Catalog_03252025.5.pdf#page=22"
+  },
+  {
+    "id": "turbo_kt_40_street_strip",
+    "brand": "Garret",
+    "name": "G30-900 Turbo",
+    "description": "62 mm ball-bearing single. A 34 psi limit and more top end than the 58 mm.",
+    "reference": "Garrett G30-900",
+    "before": null,
+    "before_brand": null,
+    "source": "https://www.garrettmotion.com/wp-content/uploads/2025/03/Garrett_Performance_Catalog_03252025.5.pdf#page=22"
+  },
+  {
+    "id": "turbo_kt_42_dual_ball_twin_scroll",
+    "brand": "Precizion",
+    "name": "6466 Billet Turbo",
+    "description": "64 mm twin-scroll. A divided housing helps it spool sooner than the 62 mm single in this game.",
+    "reference": "Precision 6466",
+    "before": "Medium Billet Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.precisionturbo.com/p372190-turbochargers-street-race-next-gen-next-gen-6466-s-27304210189"
+  },
+  {
+    "id": "turbo_kt_45_big_single",
+    "brand": "Precizion",
+    "name": "6766 Turbo",
+    "description": "67 mm single. Spools later than the 6466 but carries up to 38 psi.",
+    "reference": "Precision PT6766",
+    "before": "Large Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.precisionturbo.com/en/p372166-turbochargers-street-race-gen-1-gen-1-pt6766-s-11507010119"
+  },
+  {
+    "id": "turbo_68_70_billet",
+    "brand": "Precizion",
+    "name": "6870 Billet Turbo",
+    "description": "68 mm compressor. A small step up from the 6766 with less lag than the 71 mm.",
+    "reference": "Precision 6870",
+    "before": null,
+    "before_brand": null,
+    "source": "https://www.precisionturbo.com/p439332-turbochargers-mirror-image-next-gen-r-r-next-gen-pt6870-s-51605250289"
+  },
+  {
+    "id": "turbo_kt_50_forged_wheel",
+    "brand": "Garret",
+    "name": "G40-1150 Turbo",
+    "description": "71 mm single with a forged wheel. Needs more revs than the G30s. Limit of 40 psi.",
+    "reference": "Garrett G40-1150",
+    "before": null,
+    "before_brand": null,
+    "source": "https://www.garrettmotion.com/wp-content/uploads/2025/03/Garrett_Performance_Catalog_03252025.5.pdf#page=22"
+  },
+  {
+    "id": "turbo_kt_55_pro_mod_lite",
+    "brand": "Precizion",
+    "name": "7675 Billet Turbo",
+    "description": "76 mm single with a 42 psi limit. Suits a high-rpm build with plenty of fuel.",
+    "reference": "Precision 7675",
+    "before": "Large Billet Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.precisionturbo.com/p502384-turbochargers-street-race-next-gen-next-gen-7675"
+  },
+  {
+    "id": "turbo_kt_60_pro_series",
+    "brand": "Precizion",
+    "name": "8085 Sportsman Turbo",
+    "description": "80 mm race single. Spools later than the 7675 and carries up to 44 psi.",
+    "reference": "Precision Sportsman 8085",
+    "before": "Race Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.precisionturbo.com/p372206-next-gen-sportsman-8085"
+  },
+  {
+    "id": "turbo_kt_70_drag_single",
+    "brand": "Precizion",
+    "name": "8884 Pro Mod Turbo",
+    "description": "88 mm billet compressor. The 46 psi limit favors a built motor with a high shift point.",
+    "reference": "Precision PT8884",
+    "before": "Race Billet Turbo",
+    "before_brand": "Spoolhaus",
+    "source": "https://www.precisionturbo.com/en/p372127-turbochargers-sport-series-1100-1600hp-ls-pt8884-pro-mod-s-12816218399"
+  },
+  {
+    "id": "turbo_atmospheric_race_blow_off",
+    "brand": "Reedy",
+    "name": "Type FV2 Blow-Off Valve",
+    "description": "Vents pressure when the throttle closes. Cuts 15 ms from shifts on a turbo build.",
+    "reference": "GReddy Type FV2",
+    "before": "Blow-Off Valve",
+    "before_brand": "Hisswerks",
+    "source": "https://www.greddy.com/products/blow-off-valve-fv2-11501666"
+  },
+  {
+    "id": "turbo_electronic_boost_controller",
+    "brand": "Reedy",
+    "name": "Profec Boost Controller",
+    "description": "Solenoid control with 12 psi of adjustment. Brings turbo spool in 5% earlier.",
+    "reference": "GReddy Profec",
+    "before": "Electronic Boost Controller",
+    "before_brand": "Gatekeeper",
+    "source": "https://www.greddy.com/products/profec-boost-controller-15500214"
+  },
+  {
+    "id": "turbo_38mm_external_wastegate",
+    "brand": "TyAL",
+    "name": "MV-S 38 mm Wastegate",
+    "description": "Compact external gate for a street turbo. Game flow rating of 550 hp.",
+    "reference": "TiAL MV-S",
+    "before": "38mm External Wastegate",
+    "before_brand": "Gatekeeper",
+    "source": "https://tialsport.com/product/mvs-wastegate/"
+  },
+  {
+    "id": "turbo_44mm_external_wastegate",
+    "brand": "TyAL",
+    "name": "MV-R 44 mm Wastegate",
+    "description": "Larger external gate for a high-flow single. Game flow rating of 800 hp.",
+    "reference": "TiAL MV-R",
+    "before": "44mm External Wastegate",
+    "before_brand": "Gatekeeper",
+    "source": "https://tialsport.com/product/mvr-wastegate/"
+  },
+  {
+    "id": "ecu_full_standalone_ecu",
+    "brand": "",
+    "name": "Terminator X Max ECU",
+    "description": "Full standalone with 14 tune options including flex fuel, anti-lag and nitrous ramps.",
+    "reference": "Holley Terminator X Max",
+    "before": "Full Standalone ECU",
+    "before_brand": "Mapworks",
+    "source": "https://www.holley.com/products/fuel_systems/fuel_injection/terminator_x/terminator_x_service_parts/modules_and_sensors/parts/554-153"
+  },
+  {
+    "id": "ecu_pro_mod_multi_map_ecu",
+    "brand": "",
+    "name": "Dominator ECU",
+    "description": "All 17 tune options. Adds timing by gear, multi-stage boost and data logging over Tier 4.",
+    "reference": "Holley Dominator",
+    "before": "Race ECU",
+    "before_brand": "Mapworks",
+    "source": "https://documents.holley.com/techlibrary_hpdomecuuseanddiff.pdf#page=1"
+  },
+  {
+    "id": "intake_ls_high_ram",
+    "brand": "",
+    "name": "Hi-Ram LS Intake",
+    "description": "Tall EFI manifold for LS-style pushrod V8s. Rated at +18 hp before overlap with other intake mods.",
+    "reference": "Holley Hi-Ram",
+    "before": "High-Ram Intake",
+    "before_brand": "Highrise Speed",
+    "source": "https://www.holley.com/brands/holley_efi/products/ls_power/ls_intakes/hi_ram/"
+  },
+  {
+    "id": "fuel_1700cc_injector_set",
+    "brand": "Injector Dynamix",
+    "name": "ID1700-XDS Injectors",
+    "description": "1,700 cc/min each. A turbo V8 can fuel about 1,835 hp on gas or 1,411 hp on E85.",
+    "reference": "Injector Dynamics ID1700-XDS",
+    "before": "Race Injectors",
+    "before_brand": "Mistral Fuel Systems",
+    "source": "https://injectordynamics.com/polaris-utv-products/"
+  },
+  {
+    "id": "fuel_2600cc_injector_set",
+    "brand": "Injector Dynamix",
+    "name": "ID2600-XDS Injectors",
+    "description": "2,600 cc/min each. A turbo V8 can fuel about 2,806 hp on gas or 2,159 hp on E85.",
+    "reference": "Injector Dynamics ID2600-XDS",
+    "before": "Drag Race Injectors",
+    "before_brand": "Mistral Fuel Systems",
+    "source": "https://injectordynamics.com/polaris-utv-products/"
+  },
+  {
+    "id": "tires_drag_radial_275",
+    "brand": "",
+    "name": "ET Street R Radials",
+    "description": "Drag radials with 1.68× grip and 1.50× rolling resistance. Check your factory tire rating.",
+    "reference": "Mickey Thompson ET Street R",
+    "before": "Drag Radials",
+    "before_brand": "Hookline Tires",
+    "source": "https://restore.mickeythompsontires.com/drag-tires/et-street-r/"
+  }
+]

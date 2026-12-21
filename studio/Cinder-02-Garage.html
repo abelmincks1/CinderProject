@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cinder 02 · Garage & Interface</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1140px;background:#101215;color:#eeeae4;font:16px/1.55 system-ui;padding:24px}header,section,footer{display:flex;flex-wrap:wrap;gap:10px;align-items:center}header{border-bottom:1px solid #373a40;padding-bottom:18px}b{font:italic 1000 25px Arial;letter-spacing:2px;margin-right:auto}b:before{content:'/// ';color:coral}h1{font-size:clamp(29px,5vw,55px);letter-spacing:-.045em;margin:0}h2{margin:6px 0}small,label{display:block;color:#ffa574;font:bold 12px monospace;letter-spacing:1px;text-transform:uppercase;margin:20px 0 7px}p,aside,footer{color:#bfc4cd}button,select,textarea{background:#242830;border:1px solid #40454c;color:inherit;padding:11px;border-radius:7px;font:inherit;max-width:100%}button{cursor:pointer;font-size:14px}button:hover,.active{border-color:coral;background:#362620}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin:20px 0}nav button{text-align:left;font-weight:650}nav small{margin:0 0 5px}span{display:block;color:#bbc0ca;font:13px system-ui;margin-top:5px}article,details{background:#191c21;padding:22px;border-radius:12px;border:1px solid #31363d}main{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}article>*:first-child{margin-top:0}textarea,select{width:100%;font-size:16px}textarea{height:135px}strong{color:#99dbbc}summary{cursor:pointer;font-weight:bold}details,footer{margin-top:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-top:1px solid #42464e;padding-top:12px}footer{font-size:13px}#record{background:#ff915c;color:#171413;font-weight:bold}progress{accent-color:coral;width:120px} @media(max-width:760px){body{padding:14px}nav{grid-template-columns:1fr 1fr}main{display:block}article{padding:16px;margin-bottom:12px}header b{width:100%}button{padding:9px}}
+</style>
+<header><b>CINDER</b><button id=backup>Export JSON</button><button id=restore>Import JSON</button><button id=report>Review report</button><input hidden type=file id=file accept=".json"></header>
+<small>Design studio / Branch 02</small><h1>Garage & Interface</h1>
+<section><progress max=4 id=meter></progress><aside id=count></aside></section>
+<nav></nav><main><article id=design></article><article><small>Review desk</small><h2 id=status></h2><aside id=scope></aside>
+<label for=notes>Editable notes</label><textarea id=notes placeholder="Specify your preferred options, changes or questions…"></textarea>
+<label for=decision>Decision</label><section><select id=decision></select><button id=record>Record decision</button></section><span id=notice role=status></span><p>Approval records the master description and current notes. Unspecified options stay open. Editing approved notes reopens review.</p></article></main>
+<details><summary id=heading></summary><div id=history></div></details>
+<footer>Review only · Saved in this browser when available. Export JSON to transfer your work or share it in chat. Import accepts master reviews and uses only branch 02.</footer>
+<script>
+const F=[{"id": "02-01", "title": "Home workshop", "state": "Prototype", "detail": "Animated multi-bay workshop with selected vehicles, mechanic and screens; navigation to Drive, Garage, Store, On the Line and settings.", "options": "Choose bay capacity, expansion visuals and shortcut placement.", "test": "All destinations reachable with touch controls."}, {"id": "02-02", "title": "Single-car garage", "state": "Prototype", "detail": "Show selected car, installed parts, dyno summary, tune, condition and race history. Preserve vehicle selection when returning from shop.", "options": "Choose tabs versus hotspots; show crank or wheel power by default.", "test": "Switch cars without transferring parts accidentally."}, {"id": "02-03", "title": "Inventory & installation", "state": "Proposed", "detail": "Owned parts are individual instances; install into compatible slots, remove to inventory, compare before purchase. Red incompatible and amber no-effect warnings.", "options": "Instant installation versus labor cost; allow stock parts to be retained or sold.", "test": "No duplication or loss during install/remove/swap."}, {"id": "02-04", "title": "Build presets", "state": "Proposed", "detail": "Save named tune and hardware configurations per vehicle; preview missing parts and price before applying.", "options": "Tune-only presets versus complete builds.", "test": "Applying a preset never creates unowned items."}], D=['Unreviewed','Approved','Revise','Deferred','Rejected'], key='cinder.garage.review.v1', $=id=>document.getElementById(id)
+const extra=[
+['Select a parked car, open each destination and return. Repeat with every visible bay and check that the selected car stays identifiable.',
+'Two starting bays keep cars large on a phone. Four reduce switching. Compare visible locked bays with an expanding floor plan, and fixed bottom shortcuts with signs inside the scene.'],
+['Open car A’s parts and dyno results. Visit the shop, return and switch to car B. Compare both histories and verify that A’s tune and hardware stayed with A.',
+'Tabs keep data in predictable places. Hotspots let players inspect components directly. Wheel power emphasizes dyno results, while crank power makes engine comparisons easier. Label the active measurement.'],
+['Compare a candidate with the installed part. Try a wrong slot and a compatible part with no effect. Swap two identical items and track each individual copy through removal.',
+'Instant swaps encourage testing. A labor charge adds a cost to experimentation. Retaining stock parts makes reversal easy. Selling them frees funds but can make restoration expensive.'],
+['Save a named build, remove one required part and preview the build again. Check the missing item and price. Cancel and compare cash, inventory and installed hardware.',
+'Tune-only presets simplify switching on fixed hardware. Full builds capture the complete setup but require a check for every missing part. Compare blocking application with a separate confirmed purchase step.']]
+let i=0,s={reviews:{},log:[]},canSave=true
+try{s=JSON.parse(localStorage.getItem(key))||s}catch{canSave=false}
+const current=()=>s.reviews[F[i].id]??={decision:D[0],notes:''}
+function save(){try{if(!canSave)throw Error();localStorage.setItem(key,JSON.stringify(s));$('notice').textContent='Saved locally'}catch{$('notice').textContent='Session only. Export JSON before closing.'}}
+function log(id,action,r){s.log.push([new Date().toISOString(),id,action,r.decision,r.notes])}
+function refresh(){
+let n=0,a=0,nav=document.querySelector('nav');nav.replaceChildren()
+F.forEach((f,j)=>{let d=s.reviews[f.id]?.decision||D[0];n+=+(d!==D[0]);a+=+(d===D[1]);let b=document.createElement('button');b.innerHTML='<small>'+f.id+'</small>'+f.title+'<span>'+d+'</span>';b.className=i===j?'active':'';b.onclick=()=>{i=j;show()};nav.append(b)})
+$('meter').value=n;$('count').textContent=n+' of 4 reviewed · '+a+' approved';$('status').textContent=current().decision
+$('heading').textContent='Decision log ('+s.log.length+')';$('history').replaceChildren(...s.log.slice().reverse().map(([t,id,x,d,m])=>{let p=document.createElement('pre');p.textContent=new Date(t).toLocaleString()+' · '+id+' · '+x+' → '+d+'\n'+m;return p}))
+}
+function show(){let f=F[i],r=current();$('design').innerHTML='<small>'+f.id+' / '+f.state+'</small><h2>'+f.title+'</h2>'+f.detail+'<small>Open decisions</small>'+f.options+'<small>Alternatives for review</small>'+extra[i][1]+'<small>Acceptance criterion</small><strong>'+f.test+'</strong><small>Suggested walkthrough</small>'+extra[i][0];$('scope').textContent=f.id+' · '+f.title;$('notes').value=r.notes;$('decision').value=r.decision;refresh()}
+D.forEach(d=>$('decision').add(new Option(d,d)))
+$('notes').oninput=e=>{let r=current();if(r.decision===D[1]){r.decision=$('decision').value=D[0];log(F[i].id,'Approved notes reopened',r);refresh()}r.notes=e.target.value;save()}
+$('record').onclick=()=>{let r=current(),d=$('decision').value;if(d===D[1]&&!confirm('Approve '+F[i].id+' with these notes for design review only?'))return;let old=r.decision;r.decision=d;log(F[i].id,old,r);save();refresh()}
+function download(ext,data){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:ext==='json'?'application/json':'text/plain'}));a.download='Cinder-02-review.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+$('backup').onclick=()=>download('json',JSON.stringify({version:1,branch:'02',sections:[{name:'Garage & interface',features:F}],...s},null,2))
+$('report').onclick=()=>download('txt',F.map(f=>[f.id,f.title,s.reviews[f.id]?.decision||D[0],f.detail,f.options,f.test,s.reviews[f.id]?.notes].join('\n')).join('\n\n')+'\n\nDecision log\n'+$('history').textContent)
+$('restore').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text()),fs=F.filter(f=>Object.hasOwn(x.reviews,f.id));if(x.version!==1||!fs.length)throw Error()
+let rows=fs.map(({id})=>{let r=x.reviews[id];if(!D.includes(r.decision??D[0])||typeof(r.notes??'')!=='string')throw Error();return [id,{decision:r.decision??D[0],notes:r.notes??''}]})
+if(!confirm('Replace notes and decisions for '+fs.map(f=>f.id).join(', ')+'? Existing log entries stay.'))return
+if(Array.isArray(x.log))for(let l of x.log)if(Array.isArray(l)&&l.length===5&&l.every(v=>typeof v==='string')&&F.some(f=>f.id===l[1])&&!s.log.some(y=>JSON.stringify(y)===JSON.stringify(l)))s.log.push(l)
+s.log.sort((a,b)=>a[0].localeCompare(b[0]))
+for(let [id,r] of rows){if(s.reviews[id])log(id,'Before import',s.reviews[id]);s.reviews[id]=r;log(id,'Imported',r)}save();show()}catch{alert('Choose a version 1 review containing branch 02.')}finally{e.target.value=''}}
+show();save()
+</script>
