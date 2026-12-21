@@ -41,6 +41,13 @@ The two cursors inspect the same row. The pinned trace uses elapsed time. Averag
 - [Drive comparison](docs/DRIVE-COMPARISON.txt) and [reference comparisons](docs/INDUCTION-REFERENCE-v042.txt)
 - [Rules](engine/test-results.txt), [benchmarks](engine/calibration-results.txt), [legacy checks](docs/V042-TESTS.txt) and [v0.4.2 regression checks](docs/V042-INDUCTION-TESTS.txt)
 
+## Studio hub (bubbles)
+
+An editable bubble map of the whole project: https://claude.ai/artifact/Mb91c4FanvuSmyZEMKhNMZ (private to the owner). Click a bubble to zoom in. Each feature bubble holds its design, options, rules and notes. Set progress or design state, add notes, rules, ideas or tasks, and see progress per branch. Edits save in the hub's own database (collection `nodes`, one document per bubble).
+
+- Source: `roadmap/hub/index.html`. Starting bubbles: `roadmap/hub/seed/` (built from `roadmap/project.json`).
+- Claude can read the hub's database back to update `roadmap/project.json` and the roadmap graph.
+
 ## Project roadmap graph
 
 The whole-game roadmap is data in `roadmap/project.json`: 12 branches, 59 features with their Design Studio state and build progress, 6 phases, 13 decisions, feature dependencies and links to code and docs. Edit that file, then run:

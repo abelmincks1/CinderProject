@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1797837814.4833539,
-    "seen": 1797837816.1002665,
-    "ast_hash": "2bf4d5b3cb251060f964857981dc7ae7",
+    "mtime": 1797839299.2255652,
+    "seen": 1797839301.3009796,
+    "ast_hash": "b06c69a7d311274323b9d4be8cbf4955",
     "semantic_hash": ""
   },
   "REVIEW_BRIEF.md": {
@@ -393,6 +393,24 @@
     "mtime": 1797838818.522326,
     "seen": 1797838842.2050905,
     "ast_hash": "1bd432bf88dfb839d8e9ff312a4a82d6",
+    "semantic_hash": ""
+  },
+  "roadmap/project.json": {
+    "mtime": 1797839219.8184757,
+    "seen": 1797839301.300976,
+    "ast_hash": "785d5c7f0470cd3f97cbbfec6ee8b94d",
+    "semantic_hash": ""
+  },
+  "tools/roadmap_graph.py": {
+    "mtime": 1797839285.6358569,
+    "seen": 1797839301.3009782,
+    "ast_hash": "9eec9ebdf84ce1f63378dcf85d824c6f",
+    "semantic_hash": ""
+  },
+  "roadmap/PROGRESS.md": {
+    "mtime": 1797839287.724515,
+    "seen": 1797839301.3010225,
+    "ast_hash": "f65960a2c645c1f338819acc11f03185",
     "semantic_hash": ""
   }
 }
