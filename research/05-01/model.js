@@ -133,8 +133,42 @@ function breathe(b,n,m,pc,t,pe,te,exMass,loadP){
  const next=Math.min(crit,flow*pIn/(R*t)*Math.max(.10,trapped-residual));
  return {next,crit,pIn,pEx,ram,drop,exDrop,trapped,residual,exchange:back?exchange:-exchange};
 }
-function build(x){const c=config(x);return {c,g:geom(c)}}
-function initialState(b){return {coolant:88,oil:92,core:b.c.ambient,shaft:0,time:0,exposure:0}}
+// Physical loads and provisional material limits. Ratings never feed the gas solver.
+// Pressure in bar, forces in kN. Crank capacity uses original swept volume.
+const capacity={
+ lt1:[110,36],lt4:[165,39],jz:[162,30],n54:[155,31],b58:[192,33],coyote:[113,38],
+ f20:[112,43],ls7:[111,42],ls:[106,34],lsa:[153,38],ej:[158,34],rb:[150,31]
+};
+function mechanical(b,n,x,air,peak,peakAt,torque,vp,risk){
+ const {c,g,ref}=b,[pRated,tensionRated]=capacity[c.id],forged=c.hardware==='forged';
+ const scale=forged?1.65:1,spin=forged?1.15:1;
+ const inertia=.59*sq(c.bore/90)*g.s/2*sq(PI*n/30)/1000;
+ const rodPull=inertia*(1+1/3.36);
+ const rodPush=Math.max(0,(peak-c.baro*1000)*g.A/1000-inertia*(Math.cos(peakAt*rad)+Math.cos(2*peakAt*rad)/3.36));
+ const pressureUse=peak/1e5/(pRated*scale);
+ const speedUse=vp/(c.speed*spin);
+ const rodUse=Math.max(rodPull/(tensionRated*sq(spin)),rodPush/(pRated*100*ref.A*scale));
+ const crankUse=Math.max(Math.abs(torque)/(c.rating*1e5*ref.V/(4*PI)*scale),sq(n/((ref.red+500)*spin)));
+ const valveAccel=Math.max(...[g.cam.intake,g.cam.exhaust].map(l=>2*sq(PI)*l.lift*.001*sq(6*n/l.duration)));
+ // Each cam kit includes matched springs, sized from the host's stock acceleration.
+ const valveUse=valveAccel/(ref.accel*sq((ref.red+g.cam.margin+250)/ref.red));
+ const heatUse=Math.max((x.coolant-88)/27,(x.oil-92)/43,0);
+ const driveUse=Math.max(air.driveUse/(air.turbo?1.04:1),(air.tOut-273.15)/210);
+ const knockUse=c.protection?0:risk/3;
+ const loads=[pressureUse,speedUse,rodUse,crankUse,valveUse,air.turbo||air.pd||air.cent?driveUse:0,heatUse,knockUse];
+ const use=Math.max(...loads),over=Math.max(0,use-1);
+ const exposureRates=loads.map(u=>sq(Math.max(0,u-1)));
+ return {pressureUse,speedUse,rodUse,crankUse,valveUse,unitUse:loads[5],heatUse,knockUse,use,over,loads,exposureRates,
+   peakBar:peak/1e5,peakAt,rodPull,rodPush,valveAccel,weak:loadNames[loads.indexOf(use)],pressureLimit:pRated*scale};
+}
+const loadNames=['Cylinder pressure','Piston speed','Rod load','Crank load','Valve control','Induction unit','Fluid heat','Knock exposure'];
+function build(x){
+ const c=config(x),g=geom(c),p=presets.find(y=>y.id===c.id);
+ const A=PI*sq(p.bore*.001)/4,V=A*p.stroke*.001*p.cyl;
+ const ref={A,V,red:p.red,accel:2*sq(PI)*p.lift*.001*sq(6*p.red/p.duration)};
+ return {c,g,ref};
+}
+function initialState(b){return {coolant:88,oil:92,core:b.c.ambient,shaft:0,time:0,exposure:0,channels:loadNames.map(()=>0)}}
 function fueling(b,m,boost){
  const {c}=b,[stoich,lhv,rhoFuel]=fuels[c.fuel];
  const inj=c.injector*1e-6*c.cyl*rhoFuel/60,pump=c.pump*.001*rhoFuel/3600*cap(1-.008*boost,.50,1);
@@ -229,17 +263,25 @@ function point(b,n,state=null,dt=0){
  const {pIn,ram:ramp,drop:runLoss,crit,next:massNext}=breath;
  const ve=m/(flow*pc/(R*t)),boost=(pc-p0)/psi;
  // End-gas screening proxy. It is a game signal, not safe calibration advice.
- const ecr=vol(180+close)/rc;
- const tend=t*ecr**.31,pend=pIn/1e5*ecr**1.31;
+ const ecr=g.geometricDCR;
+ const tend=t*ecr**.31,pend=m*R*tend/(flow*rc*1e5);
  const index=(pend/30)**1.25*Math.exp(4800*(1/675-1/tend))*Math.sqrt(4000/n)*Math.exp(-.065*(oct-93)+1.9*(lambda-.88));
  const risk=cap(Math.log(Math.max(1e-10,index))*7+9-c.phase,0,28);
  const retard=c.protection?risk:0, ca50=c.phase+retard;
  // Integrated expansion of 40 heat packets, centered on the 50% burn angle.
  const width=34+.002*n+18*Math.abs(lambda-.88);
- let cycle=0;
+ // Pressure trace shares the same packet angles and release as the work integral.
+ let cycle=0,heatMoment=0,peak=0,peakAt=0;
+ const pressureAt=v=>pend*1e5*(rc/v)**1.31+.32*heatMoment/(flow*v**1.32);
+ let crossed=false;
  for(let j=0;j<40;j++){
    const xj=(j+.5)/40,theta=ca50+width*(Math.acos(1-2*xj)/PI-.5);
-   cycle+=Math.max(0,1-(vol(theta)/g.endExpansion)**.32)/40;
+   if(theta>=0&&!crossed){crossed=true;peak=Math.max(peak,pressureAt(rc))}
+   const v=vol(theta);
+   heatMoment+=release/40*v**.32;
+   cycle+=Math.max(0,1-(v/g.endExpansion)**.32)/40;
+   const p=pressureAt(v);
+   if(p>peak){peak=p;peakAt=theta}
  }
  const gross=release*cycle;
  const frictionP=(.42+.024*vp+.0016*vp*vp)*1e5;
@@ -248,12 +290,8 @@ function point(b,n,state=null,dt=0){
  const brake=gross-friction-pumping-belt;
  const work=brake/f,torque=work/(4*PI);
  const hp=brake/hpW,tq=torque/lbft,bar=work/V/1e5;
- const limit=c.hardware==='forged'?1.65:1;
- const pressureUse=Math.max(0,bar)/(c.rating*limit),speedUse=vp/(c.speed*(limit>1?1.15:1));
- const use=Math.max(pressureUse,speedUse),over=Math.max(0,use-1);
- const guard=[];
- if(pressureUse>1)guard.push('Cylinder load');
- if(speedUse>1)guard.push('Piston speed');
+ const stress=mechanical(b,n,x,air,peak,peakAt,torque,vp,risk);
+ const guard=loadNames.filter((k,i)=>stress.loads[i]>1);
  if(need>inj*.90)guard.push('Injector limit');
  if(need>pump)guard.push('Pump limit');
  if(retard>.1)guard.push('Timing retard');
@@ -265,7 +303,7 @@ function point(b,n,state=null,dt=0){
  if(hp<0)guard.push('Net drag');
  return {n,hp,tq,psi:boost,iat:t-273.15,mass:m*1000,cfm:m/standards.rho*60/standards.ft3,ve,lambda,
   fuel:fuel*1000,demand:need*1000,injDuty:fuel/inj,pumpDuty:fuel/pump,fuelUse,
-  retard,risk,ca50,cycle,eta,bar,vp,pressureUse,speedUse,use,over,guard,shaft,chemical:chemical/hpW,
+  retard,risk,ca50,cycle,eta,bar,vp,...stress,guard,shaft,chemical:chemical/hpW,
   gross:gross/hpW,friction:friction/hpW,pumping:pumping/hpW,belt:belt/hpW,work,
   bte:brake/chemical,bsfc:brake>0?fuel*3.6e9/brake:null,ratio,boostCommand:req,chargeP:pIn/1000,exhaustP:pe/1000,
   drop:runLoss/1000,ram:ramp/1000,manifold:pc/1000,tOut:tOut-273.15,compressor:compressorW/hpW,
@@ -275,30 +313,32 @@ function point(b,n,state=null,dt=0){
   turbineW:air.turbineW,compressorW,storageW:air.storeW,bearingW:air.drag,reliefW:air.reject,
   bypass:turbo?1-air.fraction:0,turbineMaxW:air.maxWork,exTemp:air.te-273.15,tail:air.tail/1000,
   limiter:air.bound,corrected:air.corrected*1000,capPsi:air.capPsi,releaseKW:release/1000,
-  core:x.core,coolant:x.coolant,oil:x.oil,exposure:x.exposure,heatLoss:(chemical-gross)/1000};
+  core:x.core,coolant:x.coolant,oil:x.oil,exposure:x.exposure,heatLoss:(chemical-gross)/1000,wallKW:(feed.burn-release)/1000};
 }
 function step(b,state,{rpm,dt}){
  const r=point(b,rpm,state,dt),c=b.c,lit=b.g.V*1000;
- const q=Math.max(0,r.heatLoss), oilHeat=.72*r.friction*hpW/1000,oilTransfer=.8*(state.oil-state.coolant);
+ const q=r.wallKW, oilHeat=.72*r.friction*hpW/1000,oilTransfer=.8*(state.oil-state.coolant);
  const sink=Math.max(0,(state.coolant-c.ambient)*cap((state.coolant-86)/9,0,1)*lit*.50);
- const coolant=state.coolant+dt*(.27*q+oilTransfer-sink)/(44+lit*18);
+ const coolant=state.coolant+dt*(q+.28*r.friction*hpW/1000+oilTransfer-sink)/(44+lit*18);
  const oil=state.oil+dt*(oilHeat-oilTransfer-.03*(state.oil-c.ambient))/(15+lit*5);
  const heat=1.005*(r.mass/1000)*(r.tOut-r.iat);
  const core=state.core+dt*((c.sys==='na'?0:heat)-.85*(state.core-c.ambient))/12;
+ // Dominant exposure only. Channel diagnostics may overlap and are never added together.
  const exposure=state.exposure+dt*r.over*r.over;
- return {state:{oil,coolant,core,exposure,time:r.time,shaft:r.shaft},row:r};
+ const channels=r.exposureRates.map((v,i)=>(state.channels?.[i]||0)+dt*v);
+ return {state:{oil,coolant,core,exposure,channels,time:r.time,shaft:r.shaft},row:{...r,exposure}};
 }
 function summary(rows){const top=k=>rows.reduce((a,b)=>b[k]>a[k]?b:a);return {rows,peakHp:top('hp').hp,peakHpRpm:top('hp').n,peakTq:top('tq').tq,peakTqRpm:top('tq').n,peakBoost:top('psi').psi,worst:top('use').use,events:[...new Set(rows.flatMap(r=>r.guard))]}}
 function sweep(b,state=initialState(b)){
  const rows=[];for(let n=1000;n<b.c.red;n+=100)rows.push(point(b,n,state));rows.push(point(b,b.c.red,state));return summary(rows);
 }
 function ramp(b,start=initialState(b)){
- let state={...start,shaft:0,time:0,exposure:0},rows=[],duration=(b.c.red-1000)/b.c.rate,steps=Math.ceil(duration/.02);
+ let state={...start,shaft:0,time:0,exposure:0,channels:loadNames.map(()=>0)},rows=[],duration=(b.c.red-1000)/b.c.rate,steps=Math.ceil(duration/.02);
  rows.push(point(b,1000,{...state,stopped:true}));
  for(let i=1;i<=steps;i++){let t=step(b,state,{rpm:1000+(b.c.red-1000)*i/steps,dt:duration/steps});state=t.state;rows.push(t.row)}
  return {...summary(rows),state,duration,wear:state.exposure};
 }
 function cool(b,x,dt){return {...x,shaft:0,core:relax(x.core,b.c.ambient,dt,12/.85),coolant:relax(x.coolant,88,dt,40),oil:relax(x.oil,92,dt,65)}}
-return {breathe,camCard,lobeLift,presets,profiles,compressors,fuels,config,build,point,sweep,initialState,step,ramp,cool,summary};
+return {loadNames,breathe,camCard,lobeLift,presets,profiles,compressors,fuels,config,build,point,sweep,initialState,step,ramp,cool,summary};
 })();
 if(typeof module!=='undefined')module.exports=EngineLab;
