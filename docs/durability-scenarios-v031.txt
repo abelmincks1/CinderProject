@@ -1,0 +1,56 @@
+DYNO  770 hp build, no cooling parts, 20 sessions back to back with no fan
+  peak hp session 1 / 10 / 20: 773.3 759.2 756.5 | coolant 88 | piston condition 80.0 (flat -1 per session)
+
+BLOWER  housing after a pull 84.2 C, then +10 / +30 / +60 / +120 s lifted: 66.3 / 46.7 / 36.0 / 32.0 | floor 31.67 C (ambient + 21 F)
+ROAD  hot day (38 C), 40 mph, full throttle 2 min, stock radiator: coolant 120 C | hp 711 -> 547 | soak modifier 0.9%
+ROAD  hot day (38 C), 40 mph, full throttle 2 min, dual radiator: coolant 107 C | hp 711 -> 677 | soak modifier 0.7%
+
+RACE  770 hp build on stock internals, 30 races, win every one
+race  peakHP  coolant  blower  weakest part   points   loss this race
+   1     774       90      84   Block and head    99.0     1.02
+   2     762       88      93   Block and head    97.9     1.04
+   3     758       87      93   Block and head    96.9     1.06
+   5     757       85      94   Block and head    94.7     1.10
+  10     754       81      94   Block and head    88.9     1.20
+  15     752       79      95   Block and head    82.9     1.20
+  20     750       78      95   Block and head    76.9     1.20
+  25     747       77      96   Block and head    70.9     1.20
+  30     745       76      96   Block and head    64.9     1.20
+
+RACE  same build, lose every other race
+race  peakHP  coolant  blower  weakest part   points   loss this race
+   1     774       90      84   Block and head    99.0     1.02
+   2     762       88      93   Block and head    98.5     0.52
+   3     759       87      93   Block and head    97.4     1.06
+   5     757       85      93   Block and head    95.8     1.10
+  10     756       81      94   Block and head    91.7     0.60
+  15     754       79      94   Block and head    86.9     1.20
+  20     752       78      95   Block and head    82.7     0.60
+  25     752       77      95   Block and head    77.9     1.20
+  30     750       76      95   Block and head    73.7     0.60
+
+RACE  stock Camaro, 60 races
+race  peakHP  coolant  blower  weakest part   points   loss this race
+   1     455       89       -   Block and head    99.0     1.00
+   2     454       87       -   Block and head    98.0     1.00
+   3     453       86       -   Block and head    97.0     1.00
+  10     452       78       -   Block and head    90.0     1.00
+  20     453       71       -   Block and head    80.0     1.00
+  30     453       68       -   Block and head    70.0     1.00
+  40     453       66       -   Block and head    60.0     1.00
+  50     453       65       -   Block and head    50.0     1.00
+  60     453       65       -   Block and head    40.0     1.00
+
+FAILURE  770 hp build on stock internals failed in race 42 -> Block and head
+  Overall ░░░░░░░░░░ 0/100 failed
+  Block and head             ░░░░░░░░░░     0/100 failed
+  Pistons and rings          █████░░░░░  50.5/100 worn
+  Rods and bearings          █████░░░░░  50.5/100 worn
+  Crank and mains            █████░░░░░  50.5/100 worn
+  Valvetrain                 ██████░░░░    58/100 worn
+  Clutch                     █████░░░░░  50.5/100 worn
+  Transmission               █████░░░░░  50.5/100 worn
+  Turbo or blower            ██████░░░░    58/100 worn
+  Shop quote: Block and head $1,299 (failed), Pistons and rings $195, Rods and bearings $156, Crank and mains $234, Clutch $365, Transmission $609, Valvetrain $231, Turbo or blower $1,347 | all: $4,436
+  Repair all with $100: repaired nothing | spent $0 | still out of action: Block and head
+  Then the rest (8 parts): $4,436 | engine out: no

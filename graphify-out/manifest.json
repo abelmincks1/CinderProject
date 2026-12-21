@@ -1,0 +1,536 @@
+{
+  "docs/archive/trial-v043.js": {
+    "mtime": 1797835793.6546054,
+    "seen": 1797837543.22033,
+    "ast_hash": "6bd8f46bb151b44fba2e733a66ddb91e",
+    "semantic_hash": ""
+  },
+  "engine/calibrate-induction-v041.js": {
+    "mtime": 1797835793.6561737,
+    "seen": 1797837543.220339,
+    "ast_hash": "6ada1ca3e7686bafa74033adf9264422",
+    "semantic_hash": ""
+  },
+  "engine/calibrate-induction.js": {
+    "mtime": 1797835793.656873,
+    "seen": 1797837543.2203434,
+    "ast_hash": "bcbf5f498dbdf28907c769130e788f84",
+    "semantic_hash": ""
+  },
+  "engine/calibrate.js": {
+    "mtime": 1797835793.6556818,
+    "seen": 1797837543.220346,
+    "ast_hash": "e8eafc65cf80a3bb43c95ecb2d8227d8",
+    "semantic_hash": ""
+  },
+  "engine/calibration-results.json": {
+    "mtime": 1797835793.6553864,
+    "seen": 1797837543.220348,
+    "ast_hash": "f3522383373c4fe74211be1360b5be4b",
+    "semantic_hash": ""
+  },
+  "engine/check-boost.js": {
+    "mtime": 1797835793.655261,
+    "seen": 1797837543.22035,
+    "ast_hash": "280ff9d603b678219b63ad367f3e988b",
+    "semantic_hash": ""
+  },
+  "engine/cinder-durability.js": {
+    "mtime": 1797836909.7023184,
+    "seen": 1797837543.2203517,
+    "ast_hash": "47b89c52f0e89ff312f1a6e8b53cd4b1",
+    "semantic_hash": ""
+  },
+  "engine/cinder-durability.v02-previous.js": {
+    "mtime": 1797835793.6650946,
+    "seen": 1797837543.2203534,
+    "ast_hash": "bfb5b973182585a1c66b8c6090d6ecac",
+    "semantic_hash": ""
+  },
+  "engine/cinder-durability.v03-previous.js": {
+    "mtime": 1797836814.4892275,
+    "seen": 1797837543.2203553,
+    "ast_hash": "90292f1a5eeb86bbe8eb73866780e5d3",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.js": {
+    "mtime": 1797835802.4501338,
+    "seen": 1797837543.2203572,
+    "ast_hash": "0eb0ba6a8562faac00ef74102048347d",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v02-previous.js": {
+    "mtime": 1797835793.655905,
+    "seen": 1797837543.220359,
+    "ast_hash": "0aba467f157ef1dab988a86f2fe8fabf",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v03-previous.js": {
+    "mtime": 1797835793.6565201,
+    "seen": 1797837543.2203612,
+    "ast_hash": "d4eaab9b5bb3b455a7bb2ff7c1c86500",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v031-previous.js": {
+    "mtime": 1797835793.655444,
+    "seen": 1797837543.2203634,
+    "ast_hash": "75f9621e5c45139afc16a9ba2395c6b5",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v04-previous.js": {
+    "mtime": 1797835793.655834,
+    "seen": 1797837543.220365,
+    "ast_hash": "82dedc1158b88431385a6bf188bf57bc",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v041-previous.js": {
+    "mtime": 1797835793.655986,
+    "seen": 1797837543.2203672,
+    "ast_hash": "69a1b60bd03fa8f61f390bd433bb827a",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v042-previous.js": {
+    "mtime": 1797835793.656304,
+    "seen": 1797837543.220369,
+    "ast_hash": "48490d51cb87b1be734ef80d4787b440",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v043-previous.js": {
+    "mtime": 1797835793.6569421,
+    "seen": 1797837543.220371,
+    "ast_hash": "93f8c5bb7aff0f7aedf1c77c7b6704f4",
+    "semantic_hash": ""
+  },
+  "engine/cinder-engine.v045-previous.js": {
+    "mtime": 1797835793.663249,
+    "seen": 1797837543.2203727,
+    "ast_hash": "59d9eb99497a5571a9ca34bf63f219d0",
+    "semantic_hash": ""
+  },
+  "engine/compare-drive.js": {
+    "mtime": 1797835793.6566896,
+    "seen": 1797837543.2203746,
+    "ast_hash": "054f0909369a9903fbb44278aaa8906c",
+    "semantic_hash": ""
+  },
+  "engine/durability-scenarios.js": {
+    "mtime": 1797836073.065264,
+    "seen": 1797837543.2203763,
+    "ast_hash": "4e2f7828d49cf858240a119eaf3c34dd",
+    "semantic_hash": ""
+  },
+  "engine/test-durability.js": {
+    "mtime": 1797836909.70274,
+    "seen": 1797837543.2203784,
+    "ast_hash": "a4fe9f433e56361fda92fe9eda38a478",
+    "semantic_hash": ""
+  },
+  "engine/test-v031.js": {
+    "mtime": 1797835793.6564586,
+    "seen": 1797837543.2203798,
+    "ast_hash": "908f4191c4da1af09cdfb9986db4ac5a",
+    "semantic_hash": ""
+  },
+  "engine/test-v04.js": {
+    "mtime": 1797835793.6556163,
+    "seen": 1797837543.2203822,
+    "ast_hash": "715ac14ab03b2c439abc0c74c53251cd",
+    "semantic_hash": ""
+  },
+  "engine/test-v041.js": {
+    "mtime": 1797835793.6564083,
+    "seen": 1797837543.2203844,
+    "ast_hash": "93b974cae0580522fd47304fc96fcd90",
+    "semantic_hash": ""
+  },
+  "engine/test-v042.js": {
+    "mtime": 1797835793.6566002,
+    "seen": 1797837543.2203856,
+    "ast_hash": "04bb63e5b060bc1c49b5ee7658c2c480",
+    "semantic_hash": ""
+  },
+  "engine/test-v043.js": {
+    "mtime": 1797835793.6570175,
+    "seen": 1797837543.220387,
+    "ast_hash": "2552b8a92237c0e53245eec1eb6b258e",
+    "semantic_hash": ""
+  },
+  "engine/test-v046.js": {
+    "mtime": 1797835875.1932268,
+    "seen": 1797837543.220389,
+    "ast_hash": "7bb17b9d7efa68aad4dbf82e2e6b0412",
+    "semantic_hash": ""
+  },
+  "engine/test.js": {
+    "mtime": 1797835793.655771,
+    "seen": 1797837543.2203913,
+    "ast_hash": "ba450922df422112e8537a946dbe04d3",
+    "semantic_hash": ""
+  },
+  "engine_studio/engine.cjs": {
+    "mtime": 1797835793.657624,
+    "seen": 1797837543.2203927,
+    "ast_hash": "efff140b1766bece5571032657794a64",
+    "semantic_hash": ""
+  },
+  "engine_studio/model.js": {
+    "mtime": 1797835793.6583405,
+    "seen": 1797837543.220395,
+    "ast_hash": "e708c673198c4084f1be531d98226ea0",
+    "semantic_hash": ""
+  },
+  "engine_studio/test.cjs": {
+    "mtime": 1797835793.6584024,
+    "seen": 1797837543.2203968,
+    "ast_hash": "91376f7dbf560ef4a771a5e9574d33c0",
+    "semantic_hash": ""
+  },
+  "game/data/car_database.json": {
+    "mtime": 1797835793.6599157,
+    "seen": 1797837543.220399,
+    "ast_hash": "7499c018f526e0ecffad7f0598839ada",
+    "semantic_hash": ""
+  },
+  "game/data/engine_specs.json": {
+    "mtime": 1797835793.6600142,
+    "seen": 1797837543.2204008,
+    "ast_hash": "c0da4f1550af38e67426a81ed17a38d7",
+    "semantic_hash": ""
+  },
+  "game/data/engine_swaps.json": {
+    "mtime": 1797835793.659789,
+    "seen": 1797837543.220403,
+    "ast_hash": "268898bca4619e7d1eea42023f1eaced",
+    "semantic_hash": ""
+  },
+  "game/data/factory_boost.json": {
+    "mtime": 1797835793.6596951,
+    "seen": 1797837543.2204053,
+    "ast_hash": "e19f3ad65b79db526abe933e9f5bf2c8",
+    "semantic_hash": ""
+  },
+  "game/data/parts_database.json": {
+    "mtime": 1797835793.6591141,
+    "seen": 1797837543.220407,
+    "ast_hash": "5df4c2efb34b97ab71602a6c64da944c",
+    "semantic_hash": ""
+  },
+  "game/sim/scenarios.py": {
+    "mtime": 1797835793.658868,
+    "seen": 1797837543.2204087,
+    "ast_hash": "c97cb5d47f2beebdcfbea589c2dbcbdf",
+    "semantic_hash": ""
+  },
+  "game/sim/sim_engine.py": {
+    "mtime": 1797835793.658695,
+    "seen": 1797837543.2204103,
+    "ast_hash": "2464bdf3d0314c93c2ab2c900ebb4474",
+    "semantic_hash": ""
+  },
+  "game/sim/test_build02_step1.py": {
+    "mtime": 1797835793.6588187,
+    "seen": 1797837543.2204125,
+    "ast_hash": "505d4b88111b2bfc626c02ec3590a9aa",
+    "semantic_hash": ""
+  },
+  "game/sim/test_sim.py": {
+    "mtime": 1797835793.6587675,
+    "seen": 1797837543.220414,
+    "ast_hash": "6556a3368cdeb97b1d6a177d1dd7d44d",
+    "semantic_hash": ""
+  },
+  "game/web/sim_lab/build_data.py": {
+    "mtime": 1797835793.6607194,
+    "seen": 1797837543.220415,
+    "ast_hash": "267dfb57966ae2ca048bb90974680800",
+    "semantic_hash": ""
+  },
+  "game/web/sim_lab/data.json": {
+    "mtime": 1797835793.6602416,
+    "seen": 1797837543.2204165,
+    "ast_hash": "b8a1ad39c113ffeedc827753f4e8b0d1",
+    "semantic_hash": ""
+  },
+  "game/web/sim_lab/engine.js": {
+    "mtime": 1797835793.6606293,
+    "seen": 1797837543.2204177,
+    "ast_hash": "7151ffc7e0314c5409c907d76bdcf1e7",
+    "semantic_hash": ""
+  },
+  "lab/build.py": {
+    "mtime": 1797835877.1052659,
+    "seen": 1797837543.22042,
+    "ast_hash": "28f692b7a87f44ed6ccfaa887e8bca40",
+    "semantic_hash": ""
+  },
+  "lab/smoke.cjs": {
+    "mtime": 1797835877.105646,
+    "seen": 1797837543.2204208,
+    "ast_hash": "2e1769853c5065977f0a76b897482847",
+    "semantic_hash": ""
+  },
+  "Cinder-Induction-Lab-v0.4.3.html": {
+    "mtime": 1797835793.6526227,
+    "seen": 1797837543.2204216,
+    "ast_hash": "96abf556928bec5b8b9da8e38d886890",
+    "semantic_hash": ""
+  },
+  "Cinder-Induction-Lab-v0.4.4.html": {
+    "mtime": 1797835793.660826,
+    "seen": 1797837543.220423,
+    "ast_hash": "769b600f14979add8b92a61fe31df927",
+    "semantic_hash": ""
+  },
+  "Cinder-Induction-Lab-v0.4.6.html": {
+    "mtime": 1797836204.6223981,
+    "seen": 1797837543.2204242,
+    "ast_hash": "25f67cd396caf58df792af8ed9c3566b",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1797836940.776796,
+    "seen": 1797837543.2204254,
+    "ast_hash": "90426cf4a0e9d899e419980ca999f309",
+    "semantic_hash": ""
+  },
+  "REVIEW_BRIEF.md": {
+    "mtime": 1797835793.6522374,
+    "seen": 1797837543.2204266,
+    "ast_hash": "9c2578e32fa0604501b487a8e99f96ea",
+    "semantic_hash": ""
+  },
+  "docs/BUILD02_CHANGELOG.md": {
+    "mtime": 1797836940.7764966,
+    "seen": 1797837543.2204275,
+    "ast_hash": "47885b4f438c5b43720823e73302152e",
+    "semantic_hash": ""
+  },
+  "docs/CALIBRATION-v041.md": {
+    "mtime": 1797835793.6538363,
+    "seen": 1797837543.2204285,
+    "ast_hash": "ef27d3e4d4eeb991ccedbe712ec0ce39",
+    "semantic_hash": ""
+  },
+  "docs/DRIVE-COMPARISON.txt": {
+    "mtime": 1797835793.6538866,
+    "seen": 1797837543.2204297,
+    "ast_hash": "b222ba57fbe1c1277869fa1e4afc41ff",
+    "semantic_hash": ""
+  },
+  "docs/DURABILITY-CONCEPT-v01.md": {
+    "mtime": 1797835793.6548703,
+    "seen": 1797837543.2204306,
+    "ast_hash": "1c1e8be07c419003664a08a6309e7619",
+    "semantic_hash": ""
+  },
+  "docs/DURABILITY-CONCEPT-v02.md": {
+    "mtime": 1797836136.1845691,
+    "seen": 1797837543.2204316,
+    "ast_hash": "b86fafb73c395fbb6a19724f5e0462fe",
+    "semantic_hash": ""
+  },
+  "docs/DURABILITY-CONCEPT-v03.md": {
+    "mtime": 1797836940.7759833,
+    "seen": 1797837543.2204328,
+    "ast_hash": "2d50f55293db087aa53c18bb6eefb541",
+    "semantic_hash": ""
+  },
+  "docs/DURABILITY-CONCEPT-v031.md": {
+    "mtime": 1797836940.7283015,
+    "seen": 1797837543.2204335,
+    "ast_hash": "4c81bc7a360abb52c7b7bdee540b9666",
+    "semantic_hash": ""
+  },
+  "docs/INDUCTION-REFERENCE-v042.txt": {
+    "mtime": 1797835793.6544716,
+    "seen": 1797837543.2204347,
+    "ast_hash": "adcecd46a012e7e2fc824f0bafb985b4",
+    "semantic_hash": ""
+  },
+  "docs/INDUCTION-v04.md": {
+    "mtime": 1797835793.6541746,
+    "seen": 1797837543.2204354,
+    "ast_hash": "c348142849be94de5c6231f7b7f17050",
+    "semantic_hash": ""
+  },
+  "docs/INDUCTION-v042.md": {
+    "mtime": 1797835793.6537385,
+    "seen": 1797837543.2204368,
+    "ast_hash": "25477669f7349e4e045246a0a6dd9b1d",
+    "semantic_hash": ""
+  },
+  "docs/POWER-PROGRESSION-v044.md": {
+    "mtime": 1797835793.6549218,
+    "seen": 1797837543.2204375,
+    "ast_hash": "691b27228f15c89ea769fd4d95ee219f",
+    "semantic_hash": ""
+  },
+  "docs/SIM_MATH_AUDIT.md": {
+    "mtime": 1797835793.6540601,
+    "seen": 1797837543.2204385,
+    "ast_hash": "2152826edd7a69c07bc774d26b790814",
+    "semantic_hash": ""
+  },
+  "docs/V031-README.md": {
+    "mtime": 1797835793.6543293,
+    "seen": 1797837543.2204394,
+    "ast_hash": "66508abc01161b5441b7e9c80d779941",
+    "semantic_hash": ""
+  },
+  "docs/V031-TESTS.txt": {
+    "mtime": 1797835793.6542747,
+    "seen": 1797837543.2204404,
+    "ast_hash": "e433186394fe6e2a8ae02b68a283ea42",
+    "semantic_hash": ""
+  },
+  "docs/V04-TESTS.txt": {
+    "mtime": 1797835793.6533914,
+    "seen": 1797837543.2204413,
+    "ast_hash": "c12795c4ed93c7e6810424006bf330cb",
+    "semantic_hash": ""
+  },
+  "docs/V041-README.md": {
+    "mtime": 1797835793.6536887,
+    "seen": 1797837543.2204423,
+    "ast_hash": "9768672cd52d24de0f96b1351e2d1c32",
+    "semantic_hash": ""
+  },
+  "docs/V041-TESTS.txt": {
+    "mtime": 1797835793.6539385,
+    "seen": 1797837543.2204432,
+    "ast_hash": "5d0458d0e5f760c0792383cd54f0a920",
+    "semantic_hash": ""
+  },
+  "docs/V042-INDUCTION-TESTS.txt": {
+    "mtime": 1797835793.654422,
+    "seen": 1797837543.2204442,
+    "ast_hash": "515f895146892818fa35f529b93bcc34",
+    "semantic_hash": ""
+  },
+  "docs/V042-TESTS.txt": {
+    "mtime": 1797835793.654519,
+    "seen": 1797837543.2204452,
+    "ast_hash": "032f46d1465df838b35d8beeb24c2702",
+    "semantic_hash": ""
+  },
+  "docs/WEAR-SYSTEM-PROPOSAL-v01.md": {
+    "mtime": 1797837419.933558,
+    "seen": 1797837543.220446,
+    "ast_hash": "7e734958b7c77a91bd97f6c7bfb0b888",
+    "semantic_hash": ""
+  },
+  "docs/durability-hold-v01.txt": {
+    "mtime": 1797835793.6547701,
+    "seen": 1797837543.220447,
+    "ast_hash": "c4d73524f2166580b2793717ce79aea7",
+    "semantic_hash": ""
+  },
+  "docs/durability-hold-v02.txt": {
+    "mtime": 1797835793.6550896,
+    "seen": 1797837543.220448,
+    "ast_hash": "5d3e9dcf703c228a1f3cb68a1567f871",
+    "semantic_hash": ""
+  },
+  "docs/durability-scenarios-v01.txt": {
+    "mtime": 1797835793.654722,
+    "seen": 1797837543.220449,
+    "ast_hash": "a3de6efdef4cb31695ad48a1e57f597d",
+    "semantic_hash": ""
+  },
+  "docs/durability-scenarios-v02.txt": {
+    "mtime": 1797835793.6550357,
+    "seen": 1797837543.2204497,
+    "ast_hash": "61067d45b08214470cc987b9847663d8",
+    "semantic_hash": ""
+  },
+  "docs/durability-scenarios-v03.txt": {
+    "mtime": 1797836103.1233132,
+    "seen": 1797837543.2204509,
+    "ast_hash": "5fff33065eed31eed099f02b7e914107",
+    "semantic_hash": ""
+  },
+  "docs/durability-scenarios-v031.txt": {
+    "mtime": 1797836940.700507,
+    "seen": 1797837543.2204518,
+    "ast_hash": "7ef6c8701aafed44052145fcfd755f47",
+    "semantic_hash": ""
+  },
+  "docs/durability-wear-v01.txt": {
+    "mtime": 1797835793.6548178,
+    "seen": 1797837543.2204528,
+    "ast_hash": "271d000637eaf0d4725a477a786cee0e",
+    "semantic_hash": ""
+  },
+  "docs/durability-wear-v02.txt": {
+    "mtime": 1797835793.65514,
+    "seen": 1797837543.220454,
+    "ast_hash": "b1568d4fa18933c0a62efe14c4e139bd",
+    "semantic_hash": ""
+  },
+  "docs/induction-results.txt": {
+    "mtime": 1797835793.6541219,
+    "seen": 1797837543.220455,
+    "ast_hash": "f904103985c8e7b8b45a97e8fa62b8b8",
+    "semantic_hash": ""
+  },
+  "docs/reference43.txt": {
+    "mtime": 1797835793.653999,
+    "seen": 1797837543.220456,
+    "ast_hash": "29f00439a7160510c09b4a7adeda8714",
+    "semantic_hash": ""
+  },
+  "docs/rules43.txt": {
+    "mtime": 1797835793.6543746,
+    "seen": 1797837543.2204573,
+    "ast_hash": "7c10a59a268d6e3352699919e14ad510",
+    "semantic_hash": ""
+  },
+  "docs/trial43.txt": {
+    "mtime": 1797835793.6542253,
+    "seen": 1797837543.2204583,
+    "ast_hash": "8b892851c7081b479f0faa451c3706a3",
+    "semantic_hash": ""
+  },
+  "engine/README.md": {
+    "mtime": 1797835793.656754,
+    "seen": 1797837543.2204592,
+    "ast_hash": "d63e5e9bd4863a7bc9da72c18937e957",
+    "semantic_hash": ""
+  },
+  "engine/calibration-results.txt": {
+    "mtime": 1797835793.656819,
+    "seen": 1797837543.2204607,
+    "ast_hash": "29f00439a7160510c09b4a7adeda8714",
+    "semantic_hash": ""
+  },
+  "engine/regression-v031.txt": {
+    "mtime": 1797835793.6555636,
+    "seen": 1797837543.2204618,
+    "ast_hash": "28f74ecbd3c2786fdea4655a0dbec9e6",
+    "semantic_hash": ""
+  },
+  "engine/test-results.txt": {
+    "mtime": 1797835793.6553407,
+    "seen": 1797837543.2204628,
+    "ast_hash": "7c10a59a268d6e3352699919e14ad510",
+    "semantic_hash": ""
+  },
+  "engine_studio/Cinder-Engine-Studio.html": {
+    "mtime": 1797835793.6579258,
+    "seen": 1797837543.2204654,
+    "ast_hash": "d76e2bd41973c2d2f889ee537bcfdc98",
+    "semantic_hash": ""
+  },
+  "engine_studio/README.md": {
+    "mtime": 1797835793.6584587,
+    "seen": 1797837543.2204666,
+    "ast_hash": "cd9caa72ae8c08a7a015331e295593cb",
+    "semantic_hash": ""
+  },
+  "engine_studio/test-results.txt": {
+    "mtime": 1797835793.6574244,
+    "seen": 1797837543.220468,
+    "ast_hash": "ab43e6ad87f74d571837484939e83837",
+    "semantic_hash": ""
+  }
+}

@@ -1,0 +1,45 @@
+stock | 5200 rpm full load, 80 mph, 20C
+    10s coolant 92 oil 94 trans 71 charge 21 hp 420
+    30s coolant 93 oil 97 trans 65 charge 24 hp 417
+    60s coolant 93 oil 100 trans 59 charge 26 hp 415
+   120s coolant 93 oil 103 trans 52 charge 27 hp 412
+stock | same, 38C day, 40 mph
+    10s coolant 94 oil 94 trans 74 charge 39 hp 398
+    30s coolant 99 oil 99 trans 73 charge 40 hp 396
+    60s coolant 104 oil 105 trans 72 charge 42 hp 393
+   120s coolant 110 oil 114 trans 70 charge 44 hp 374
+stock | dyno no fan 0 mph
+    10s coolant 96 oil 95 trans 75 charge 21 hp 422
+    20s coolant 103 oil 98 trans 75 charge 21 hp 421
+    40s coolant 113 oil 105 trans 76 charge 22 hp 384
+    60s coolant 120 oil 112 trans 76 charge 24 hp 349
+blown 770hp stock radiator | 5200 rpm full load, 80 mph, 20C
+    10s coolant 98 oil 96 trans 74 charge 22 hp 758
+    30s coolant 107 oil 105 trans 72 charge 24 hp 717
+    60s coolant 113 oil 116 trans 70 charge 27 hp 650
+   120s coolant 116 oil 127 trans 65 charge 30 hp 606
+blown 770hp stock radiator | same, 38C day, 40 mph
+    10s coolant 101 oil 97 trans 76 charge 39 hp 708
+    30s coolant 116 oil 107 trans 79 charge 41 hp 605
+    60s coolant 124 oil 120 trans 80 charge 44 hp 526
+   120s coolant 128 oil 134 trans 79 charge 47 hp 457
+blown 770hp stock radiator | dyno no fan 0 mph
+    10s coolant 105 oil 97 trans 77 charge 21 hp 760
+    20s coolant 117 oil 103 trans 80 charge 21 hp 641
+    40s coolant 132 oil 116 trans 83 charge 23 hp 499
+    60s coolant 140 oil 126 trans 84 charge 24 hp 426
+blown + dual radiator | 5200 rpm full load, 80 mph, 20C
+    10s coolant 94 oil 96 trans 74 charge 22 hp 758
+    30s coolant 94 oil 103 trans 72 charge 24 hp 728
+    60s coolant 95 oil 109 trans 71 charge 26 hp 713
+   120s coolant 96 oil 115 trans 68 charge 28 hp 696
+blown + dual radiator | same, 38C day, 40 mph
+    10s coolant 98 oil 96 trans 76 charge 39 hp 708
+    30s coolant 107 oil 105 trans 80 charge 41 hp 672
+    60s coolant 113 oil 116 trans 82 charge 43 hp 617
+   120s coolant 116 oil 128 trans 84 charge 46 hp 575
+blown + dual radiator | dyno no fan 0 mph
+    10s coolant 103 oil 97 trans 77 charge 21 hp 760
+    20s coolant 114 oil 103 trans 80 charge 21 hp 676
+    40s coolant 126 oil 114 trans 84 charge 23 hp 554
+    60s coolant 132 oil 124 trans 86 charge 24 hp 496

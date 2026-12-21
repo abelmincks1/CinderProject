@@ -1,0 +1,75 @@
+PASS 002 · blocked shot has no combustion or fuel effects
+PASS 003 · bad inputs fail explicitly, including sparse and non-finite cells
+PASS 003 · stock ECU and controller enforce both bounds
+PASS 003 · partial heat input, zero RPM and high gears
+PASS 004 · direct points equal dyno rows including swaps
+PASS 005 · wet fuel bypasses primary injectors, both systems consume pump flow
+PASS 005 · dry shot blocked when only the pump has headroom
+PASS 006 · restricted inlet plateaus at 150% and compressed stages respect local flow
+PASS 007 · full angle correction at partial load, protection off still works
+PASS v0.3 stock power, torque and boost curves unchanged for 105 cars and 31 swaps
+10 regression groups passed.
+PASS No positive pressure on lift, independent turbo energy, faster reapplication
+PASS Turbo size and RPM ramp change response
+PASS Same inputs converge across tick sizes, old state remains untouched
+PASS Boost by gear reaches different regulated pressures
+PASS Centrifugal speed squared, positive displacement low end, drive losses and gearing
+PASS Progressive time, bottle depletion, cutoff, re-arm, shared fuel budget
+PASS Every stock engine settles to the same full-load result as the dyno
+PASS 58 catalog kits on Camaro, no skipped installations, finite and consistent output
+PASS 116 kit and vehicle combinations, including unchanged turbo and nitrous traces
+PASS exhaust support still helps both drive families on both cars
+PASS no wider absolute errors at comparison pressures within 0.1 hp rounding
+stock cars checked: 105 worst hp error: 0.0%
+big-adder-on-stock tests: 46
+  0 stock                               455 hp  ET 13.00  limiting: airflow  flags:0
+  1 14-71 Drag Blower                    24 hp  ET 33.16  limiting: tune  flags:7
+  2 Big-Bore Injectors                   24 hp  ET 33.16  limiting: tune  flags:7
+  3 Dual Race Fuel Pumps                414 hp  ET 13.24  limiting: tune  flags:5
+  4 Full Standalone ECU                 626 hp  ET 12.61  limiting: heat  flags:5
+  5 Drag Intake Plenum                  634 hp  ET 12.60  limiting: heat  flags:6
+  6 Stepped Race Headers                690 hp  ET 12.53  limiting: heat  flags:6
+  7 Titanium Race Exhaust               690 hp  ET 12.53  limiting: heat  flags:6
+  8 Race Radiator                       693 hp  ET 12.53  limiting: heat  flags:6
+  9 Race Ice-Box Intercooler            755 hp  ET 12.47  limiting: heat  flags:4
+ 10 Billet Rods                         756 hp  ET 12.43  limiting: heat  flags:4
+ 11 Billet Pro Mod Pistons              756 hp  ET 12.43  limiting: heat  flags:4
+ 12 Sleeved Block                       756 hp  ET 12.43  limiting: heat  flags:4
+ 13 Billet Crankshaft                   756 hp  ET 12.40  limiting: heat  flags:4
+ 14 Race Multi-Disc Clutch              756 hp  ET 12.21  limiting: heat  flags:4
+ 15 Drag Gear Set                       756 hp  ET 12.10  limiting: heat  flags:4
+ 16 Billet 9-Inch Rear End              756 hp  ET 11.88  limiting: heat  flags:4
+ 17 Billet Axles                        756 hp  ET 11.87  limiting: heat  flags:4
+swap engines checked: 31
+realism: Z06 typical bolt-ons 559 hp | NA bolt-on median +12%
+PROBLEMS: 0
+fitment checks: 36 failed: 0
+intercooler 389->429 hp | boost 15.5/16.8/18.7 psi with pulleys | nitrous 505->647 hp
+PROBLEMS: 0
+ok   billet internals raise the Camaro SS limit  (910 -> 2600 hp)
+ok   one strong part alone does not raise the limit (weakest link)  (rods only: 910 hp)
+ok   apex seals raise a rotary's limit  (328 -> 1600 hp)
+ok   FD RX-7 is not blocked from any turbo kit by its aspiration
+ok   factory turbo runs its own stock boost without a tune  (16.0 psi)
+ok   factory turbo follows a raised boost target  (20.0 psi, 345 -> 377 hp)
+ok   factory turbo stops at its max and fades near redline  (peak 23.0, at redline 18.3 psi)
+ok   every stock car still makes factory hp with per-engine boost
+ok   boost target stays locked on a stock ECU  (16.0 psi)
+ok   no amber (no-effect) part changes any stock car's dyno curve  (0 pairs, e.g. [])
+ok   Miata drivetrain stays at its own rating after a V8 swap  (cap 160 lb-ft, slip factor 0.57)
+ok   rotary injector support uses 4 injectors on a 2-rotor  (1403 hp)
+PROBLEMS: 0
+All 32 factory profiles match advertised hp and torque within 0.01. No stock overloads.
+Compatible single-item sweeps 10075 unique upgrades in base pass 125
+0 5.3 V8 · Test mule · Turbo · 6,200 RPM 517.2 516.2 crank 1.094
+1 LS · 6.2L · NA · 7,600 RPM 583.5 464.6 cam 0.891
+2 2JZ · 3.0L · Twin turbo · 7,500 RPM 387.3 363.8 cam 0.937
+3 LT4 · 6.2L · Supercharged · 6,500 RPM 684.0 686.1 drive 1.027
+4 Coyote · 5.0L · NA · 7,500 RPM 605.7 551.9 crank 1.092
+5 13B · 1.3L · Turbo · 8,000 RPM 266.2 209.3 rotor 0.804
+6 6BT · 5.9L · Turbo · 3,000 RPM 215.0 440.0 cam 0.852
+7 TESRA EV · Electric · 15,500 RPM 670.0 700.0 motor 0.890
+Bottom-end sweeps 4608
+Workshop, dyno visits, heat, snapshots, decisions and exports passed.
+Cross-system tests passed, including two additional conditional catalog items. ID 114 is bundled.
+Preview channels, UI panels and complete fit passed.

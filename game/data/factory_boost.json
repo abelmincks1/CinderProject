@@ -1,0 +1,503 @@
+{
+ "_note": "Build 02 step 1b, PROPOSED 2026-12-20, pending owner check. Factory-turbo boost per car and swap engine, gauge psi. stock_psi = factory peak; max_psi = most a tuned car holds on the factory turbo(s); taper_psi = what that maxed turbo holds near redline. Cars not listed fall back to the old aspiration table and 1.5x stock.",
+ "cars": {
+  "fiat_500_abarth_312_2012": {
+   "engine": "TJET14",
+   "stock_psi": 14,
+   "max_psi": 19,
+   "taper_psi": 16,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mazda_rx_7_fd3s_1993": {
+   "engine": "13B_REW",
+   "stock_psi": 10,
+   "max_psi": 14,
+   "taper_psi": 12,
+   "confidence": "published",
+   "source": "robrobinette.com: stock 10 psi; stock turbos good to ~14"
+  },
+  "mazda_rx_7_turbo_ii_fc3s_1986": {
+   "engine": "13B_T",
+   "stock_psi": 7,
+   "max_psi": 12,
+   "taper_psi": 10,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "grassrootsmotorsports: FC Turbo II stock 7 psi"
+  },
+  "toyota_chaser_tourer_v_jzx100_1996": {
+   "engine": "1JZ",
+   "stock_psi": 12,
+   "max_psi": 17,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "clublexus: 1JZ stock 12 psi, ~15-18 on stock turbos"
+  },
+  "audi_s4_b5_2000": {
+   "engine": "27T",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "toyota_supra_turbo_a80_1993": {
+   "engine": "2JZ",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 16,
+   "confidence": "published",
+   "source": "supramania: stock 11 psi, JDM twins ~17, USDM ~20"
+  },
+  "buick_grand_national_gnx_g_body_1987": {
+   "engine": "GN38",
+   "stock_psi": 15,
+   "max_psi": 20,
+   "taper_psi": 18,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "turbobuick: stock turbo done past 20 psi"
+  },
+  "toyota_celica_gt_four_st205_1994": {
+   "engine": "3SGTE_ST205",
+   "stock_psi": 13,
+   "max_psi": 17,
+   "taper_psi": 15,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "toyota_mr2_turbo_sw20_1991": {
+   "engine": "3SGTE_SW20",
+   "stock_psi": 10,
+   "max_psi": 15,
+   "taper_psi": 13,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "audi_rs6_avant_c7_2014": {
+   "engine": "40TFSI",
+   "stock_psi": 17,
+   "max_psi": 24,
+   "taper_psi": 20,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mitsubishi_lancer_evolution_x_gsr_cz4a_2008": {
+   "engine": "4B11T",
+   "stock_psi": 22,
+   "max_psi": 27,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mitsubishi_lancer_evolution_ix_mr_ct9a_2006": {
+   "engine": "4G63_EVO",
+   "stock_psi": 17.4,
+   "max_psi": 26,
+   "taper_psi": 22,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "automotiveforums: Evo stock 17.4 psi"
+  },
+  "mitsubishi_eclipse_gsx_2g_1995": {
+   "engine": "4G63_2G",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "dsmtuners: 2G stock 11 psi"
+  },
+  "alfa_romeo_giulia_quadrifoglio_952_2017": {
+   "engine": "690T",
+   "stock_psi": 20,
+   "max_psi": 26,
+   "taper_psi": 22,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mitsubishi_3000gt_vr_4_z16a_1991": {
+   "engine": "6G72",
+   "stock_psi": 9,
+   "max_psi": 15,
+   "taper_psi": 13,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "automotiveforums: 91-93 ~9 psi, 94-99 11-12"
+  },
+  "toyota_gr_supra_3_0_a90_2020": {
+   "engine": "B58",
+   "stock_psi": 16,
+   "max_psi": 23,
+   "taper_psi": 18,
+   "confidence": "published",
+   "source": "bmwtuning.co B58 max boost; bootmod3 guide; g05 bimmerpost"
+  },
+  "audi_rs3_8v_2017": {
+   "engine": "DAZA",
+   "stock_psi": 20,
+   "max_psi": 28,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "audi_tt_rs_8s_2018": {
+   "engine": "DAZA",
+   "stock_psi": 20,
+   "max_psi": 28,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "ford_focus_rs_mk2_2010": {
+   "engine": "DURATEC_RS",
+   "stock_psi": 20,
+   "max_psi": 24,
+   "taper_psi": 21,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "volkswagen_golf_gti_mk7_5_2018": {
+   "engine": "EA888_3_GTI",
+   "stock_psi": 15,
+   "max_psi": 23,
+   "taper_psi": 18,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "volkswagen_golf_r_mk7_2015": {
+   "engine": "EA888_3_R",
+   "stock_psi": 17.4,
+   "max_psi": 26,
+   "taper_psi": 20,
+   "confidence": "published",
+   "source": "seatcupra: Gen3 S3/300PS stock 17.4 psi, remaps ~26"
+  },
+  "volkswagen_golf_r_mk8_2022": {
+   "engine": "EA888_4",
+   "stock_psi": 18,
+   "max_psi": 26,
+   "taper_psi": 21,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "subaru_impreza_22b_sti_gc8_1998": {
+   "engine": "EJ22G",
+   "stock_psi": 14,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "subaru_wrx_sti_gd_2004": {
+   "engine": "EJ257",
+   "stock_psi": 15,
+   "max_psi": 21,
+   "taper_psi": 17,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "DSPORT STI on stock turbo at 21 psi"
+  },
+  "subaru_wrx_sti_va_2015": {
+   "engine": "EJ257",
+   "stock_psi": 15,
+   "max_psi": 21,
+   "taper_psi": 17,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "DSPORT STI on stock turbo at 21 psi"
+  },
+  "ford_focus_rs_mk3_2016": {
+   "engine": "ECOBOOST23",
+   "stock_psi": 19,
+   "max_psi": 25,
+   "taper_psi": 21,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "ferrari_f40_f40_1987": {
+   "engine": "F120A",
+   "stock_psi": 16,
+   "max_psi": 22,
+   "taper_psi": 19,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "renault_megane_rs_275_trophy_mk3_2014": {
+   "engine": "F4RT",
+   "stock_psi": 18,
+   "max_psi": 23,
+   "taper_psi": 20,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "toyota_gr_yaris_gxpa16_2020": {
+   "engine": "G16E",
+   "stock_psi": 20,
+   "max_psi": 26,
+   "taper_psi": 22,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "honda_civic_type_r_fk8_2017": {
+   "engine": "K20C1",
+   "stock_psi": 22,
+   "max_psi": 27,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "honda_civic_type_r_fl5_2023": {
+   "engine": "K20C1",
+   "stock_psi": 22,
+   "max_psi": 27,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mercedes_amg_a45_w176_2016": {
+   "engine": "M133",
+   "stock_psi": 26,
+   "max_psi": 30,
+   "taper_psi": 27,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mercedes_amg_gt_s_c190_2016": {
+   "engine": "M178",
+   "stock_psi": 17,
+   "max_psi": 25,
+   "taper_psi": 21,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "porsche_944_turbo_951_1986": {
+   "engine": "M44_51",
+   "stock_psi": 11,
+   "max_psi": 16,
+   "taper_psi": 14,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "porsche_911_turbo_993_1996": {
+   "engine": "M64_60",
+   "stock_psi": 12,
+   "max_psi": 17,
+   "taper_psi": 15,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mclaren_720s_p14_2018": {
+   "engine": "M840T",
+   "stock_psi": 22,
+   "max_psi": 28,
+   "taper_psi": 24,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "porsche_911_turbo_s_992_2021": {
+   "engine": "MA101",
+   "stock_psi": 20,
+   "max_psi": 26,
+   "taper_psi": 22,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "mazda_mazdaspeed3_bl_2010": {
+   "engine": "MZR_DISI",
+   "stock_psi": 15.6,
+   "max_psi": 22,
+   "taper_psi": 18,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "bmw_335i_e92_2007": {
+   "engine": "N54",
+   "stock_psi": 9,
+   "max_psi": 21,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "e90post threads: stock ~8.8 psi, 21+ seen, falls off past 5,500 rpm"
+  },
+  "nissan_skyline_gt_t_r34_1998": {
+   "engine": "RB25",
+   "stock_psi": 10,
+   "max_psi": 15,
+   "taper_psi": 13,
+   "confidence": "published",
+   "source": "hybridz / nicoclub RB25 threads"
+  },
+  "nissan_skyline_gt_r_r32_1989": {
+   "engine": "RB26_R32",
+   "stock_psi": 11.5,
+   "max_psi": 16,
+   "taper_psi": 14,
+   "confidence": "published",
+   "source": "gtrusablog: stock R32 11.5 / R33 13 / R34 14.5 psi, wheels fail past ~16"
+  },
+  "nissan_skyline_gt_r_r33_1995": {
+   "engine": "RB26_R33",
+   "stock_psi": 13,
+   "max_psi": 16,
+   "taper_psi": 14,
+   "confidence": "published",
+   "source": "gtrusablog"
+  },
+  "nissan_skyline_gt_r_r34_1999": {
+   "engine": "RB26_R34",
+   "stock_psi": 14.5,
+   "max_psi": 16,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "gtrusablog"
+  },
+  "bmw_m3_f80_2015": {
+   "engine": "S55",
+   "stock_psi": 17,
+   "max_psi": 30,
+   "taper_psi": 25,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "bmwtuning.co S55 max boost"
+  },
+  "bmw_m3_competition_g80_2021": {
+   "engine": "S58",
+   "stock_psi": 18,
+   "max_psi": 28,
+   "taper_psi": 23,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "nissan_240sx_silvia_s13_1989": {
+   "engine": "SR20_S13",
+   "stock_psi": 7,
+   "max_psi": 15,
+   "taper_psi": 13,
+   "confidence": "published",
+   "source": "zilvia T25 spec: stock 7, safe 13-15, max 17"
+  },
+  "nissan_silvia_spec_r_s15_1999": {
+   "engine": "SR20_S15",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "nicoclub: T28 good for ~18 psi"
+  },
+  "nissan_z_rz34_2023": {
+   "engine": "VR30",
+   "stock_psi": 14.5,
+   "max_psi": 20,
+   "taper_psi": 17,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "Stillen VR30 turbo analysis: Red Sport 14.5 psi"
+  },
+  "nissan_gt_r_r35_2009": {
+   "engine": "VR38",
+   "stock_psi": 13,
+   "max_psi": 20,
+   "taper_psi": 17,
+   "confidence": "estimate",
+   "source": ""
+  }
+ },
+ "swaps": {
+  "eng_kaze_i4_2_0l_t_mk2": {
+   "engine": "SR20_S15",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "nicoclub: T28 good for ~18 psi"
+  },
+  "eng_kaze_i4_2_0l_t_mk3": {
+   "engine": "4G63_EVO",
+   "stock_psi": 17.4,
+   "max_psi": 26,
+   "taper_psi": 22,
+   "confidence": "published (stock) / estimate (max)",
+   "source": "automotiveforums: Evo stock 17.4 psi"
+  },
+  "eng_kaze_flat_4_2_5l_t": {
+   "engine": "EJ257",
+   "stock_psi": 15,
+   "max_psi": 21,
+   "taper_psi": 17,
+   "confidence": "published (max) / estimate (stock)",
+   "source": "DSPORT STI on stock turbo at 21 psi"
+  },
+  "eng_kaze_i6_2_5l_t": {
+   "engine": "1JZ",
+   "stock_psi": 12,
+   "max_psi": 17,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "clublexus: 1JZ stock 12 psi, ~15-18 on stock turbos"
+  },
+  "eng_kaze_i6_2_6l_tt": {
+   "engine": "RB26_R34",
+   "stock_psi": 14.5,
+   "max_psi": 16,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "gtrusablog"
+  },
+  "eng_kaze_i6_3_0l_tt": {
+   "engine": "2JZ",
+   "stock_psi": 11,
+   "max_psi": 18,
+   "taper_psi": 16,
+   "confidence": "published",
+   "source": "supramania: stock 11 psi, JDM twins ~17, USDM ~20"
+  },
+  "eng_kaze_i6_3_0l_t": {
+   "engine": "B58",
+   "stock_psi": 16,
+   "max_psi": 23,
+   "taper_psi": 18,
+   "confidence": "published",
+   "source": "bmwtuning.co B58 max boost; bootmod3 guide; g05 bimmerpost"
+  },
+  "eng_kaze_v6_3_8l_tt": {
+   "engine": "VR38",
+   "stock_psi": 13,
+   "max_psi": 20,
+   "taper_psi": 17,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "eng_kaze_rotary_r2_1_3l_st": {
+   "engine": "13B_REW",
+   "stock_psi": 10,
+   "max_psi": 14,
+   "taper_psi": 12,
+   "confidence": "published",
+   "source": "robrobinette.com: stock 10 psi; stock turbos good to ~14"
+  },
+  "eng_alpen_i6_3_0l_tt": {
+   "engine": "N54",
+   "stock_psi": 9,
+   "max_psi": 21,
+   "taper_psi": 15,
+   "confidence": "published",
+   "source": "e90post threads: stock ~8.8 psi, 21+ seen, falls off past 5,500 rpm"
+  },
+  "eng_barra": {
+   "engine": "BARRA",
+   "stock_psi": 9,
+   "max_psi": 18,
+   "taper_psi": 15,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "eng_6bt": {
+   "engine": "6BT",
+   "stock_psi": 18,
+   "max_psi": 30,
+   "taper_psi": 26,
+   "confidence": "estimate",
+   "source": ""
+  },
+  "eng_w16": {
+   "engine": "W16",
+   "stock_psi": 18,
+   "max_psi": 22,
+   "taper_psi": 20,
+   "confidence": "estimate",
+   "source": ""
+  }
+ }
+}
