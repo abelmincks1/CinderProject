@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const data = require('../game/web/sim_lab/data.json');
 const fit = require('../game/web/sim_lab/engine.js');
 const E = require('./cinder-engine.js').make(data, fit);
-const previous = require('./cinder-engine.v03-previous.js').make(data, fit);
+const previous = require('../backup_misc/engine-history/cinder-engine.v03-previous.js').make(data, fit);
 const supra = 'toyota_gr_supra_3_0_a90_2020', camaro = 'chevrolet_camaro_ss_6th_gen_2016';
 const ecu = 'Tuned ECU', swapCar = 'toyota_sprinter_trueno_corolla_levin_ae86_1983';
 let passed = 0;

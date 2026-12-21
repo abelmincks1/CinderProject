@@ -1,7 +1,7 @@
 // Independent comparison. Hold the kit and drive ratio constant between versions.
 // Ratios avoid treating measured wheel horsepower as crank horsepower.
 const D=require('../game/web/sim_lab/data.json'), fit=require('../game/web/sim_lab/engine');
-const engines=['./cinder-engine.v04-previous.js','./cinder-engine.v041-previous.js'].map(x=>require(x).make(D,fit));
+const engines=['../backup_misc/engine-history/cinder-engine.v04-previous.js','../backup_misc/engine-history/cinder-engine.v041-previous.js'].map(x=>require(x).make(D,fit));
 const C='chevrolet_camaro_ss_6th_gen_2016', M='ford_mustang_gt_s550_2018';
 const P='P-1SC-1 Centrifugal', R='TVS 2650 Roots', T='W185AX 3.0L Twin-Screw', F='F-1X Centrifugal';
 const cases=[

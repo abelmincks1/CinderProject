@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {data,engines:[prev],build,pull,peak,kits,cam,mustang}=require('./compare-drive');
-const E=require('./cinder-engine.v042-previous').make(data,require('../game/web/sim_lab/engine'));
+const E=require('../backup_misc/engine-history/cinder-engine.v042-previous').make(data,require('../game/web/sim_lab/engine'));
 const S='honda_s2000_ap1_2000', B='subaru_brz_zd8_2022', cars=[cam,mustang,S,B];
 const tests=(name,fn)=>{fn(); console.log('PASS',name)};
 function ok(row){

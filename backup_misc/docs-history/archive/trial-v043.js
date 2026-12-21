@@ -1,7 +1,7 @@
 // Calibration benchmark: real-world builds with approximate crank-hp targets. Run: node engine/calibrate.js
 // Targets are community and magazine figures, rounded; tolerance agreed with the owner: +/-10% (aim for +/-5%).
-const path = require('path'), root = path.join(__dirname, '..');
-const D = require(path.join(root, 'game/web/sim_lab/data.json')), E = require('./cinder-engine.js').make(D, require(path.join(root, 'game/web/sim_lab/engine.js')));
+const path = require('path'), root = path.join(__dirname, '..', '..', '..');
+const D = require(path.join(root, 'game/web/sim_lab/data.json')), E = require('../../../engine/cinder-engine.js').make(D, require(path.join(root, 'game/web/sim_lab/engine.js')));
 const P = n => { const p = D.parts.find(p => p.name === n); if (!p) throw Error('no part ' + n); return p.id };
 const CAM = 'chevrolet_camaro_ss_6th_gen_2016';
 const B = [

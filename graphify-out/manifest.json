@@ -1,20 +1,14 @@
 {
-  "docs/archive/trial-v043.js": {
-    "mtime": 1797835793.6546054,
-    "seen": 1797837543.22033,
-    "ast_hash": "6bd8f46bb151b44fba2e733a66ddb91e",
-    "semantic_hash": ""
-  },
   "engine/calibrate-induction-v041.js": {
-    "mtime": 1797835793.6561737,
-    "seen": 1797837543.220339,
-    "ast_hash": "6ada1ca3e7686bafa74033adf9264422",
+    "mtime": 1797837809.1925948,
+    "seen": 1797837816.1001756,
+    "ast_hash": "0429cda62d19f06bce609225fb25e06b",
     "semantic_hash": ""
   },
   "engine/calibrate-induction.js": {
-    "mtime": 1797835793.656873,
-    "seen": 1797837543.2203434,
-    "ast_hash": "bcbf5f498dbdf28907c769130e788f84",
+    "mtime": 1797837809.192817,
+    "seen": 1797837816.1001859,
+    "ast_hash": "01cdc466071ca679f07ff8bc080bbf05",
     "semantic_hash": ""
   },
   "engine/calibrate.js": {
@@ -41,76 +35,16 @@
     "ast_hash": "47b89c52f0e89ff312f1a6e8b53cd4b1",
     "semantic_hash": ""
   },
-  "engine/cinder-durability.v02-previous.js": {
-    "mtime": 1797835793.6650946,
-    "seen": 1797837543.2203534,
-    "ast_hash": "bfb5b973182585a1c66b8c6090d6ecac",
-    "semantic_hash": ""
-  },
-  "engine/cinder-durability.v03-previous.js": {
-    "mtime": 1797836814.4892275,
-    "seen": 1797837543.2203553,
-    "ast_hash": "90292f1a5eeb86bbe8eb73866780e5d3",
-    "semantic_hash": ""
-  },
   "engine/cinder-engine.js": {
     "mtime": 1797835802.4501338,
     "seen": 1797837543.2203572,
     "ast_hash": "0eb0ba6a8562faac00ef74102048347d",
     "semantic_hash": ""
   },
-  "engine/cinder-engine.v02-previous.js": {
-    "mtime": 1797835793.655905,
-    "seen": 1797837543.220359,
-    "ast_hash": "0aba467f157ef1dab988a86f2fe8fabf",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v03-previous.js": {
-    "mtime": 1797835793.6565201,
-    "seen": 1797837543.2203612,
-    "ast_hash": "d4eaab9b5bb3b455a7bb2ff7c1c86500",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v031-previous.js": {
-    "mtime": 1797835793.655444,
-    "seen": 1797837543.2203634,
-    "ast_hash": "75f9621e5c45139afc16a9ba2395c6b5",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v04-previous.js": {
-    "mtime": 1797835793.655834,
-    "seen": 1797837543.220365,
-    "ast_hash": "82dedc1158b88431385a6bf188bf57bc",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v041-previous.js": {
-    "mtime": 1797835793.655986,
-    "seen": 1797837543.2203672,
-    "ast_hash": "69a1b60bd03fa8f61f390bd433bb827a",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v042-previous.js": {
-    "mtime": 1797835793.656304,
-    "seen": 1797837543.220369,
-    "ast_hash": "48490d51cb87b1be734ef80d4787b440",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v043-previous.js": {
-    "mtime": 1797835793.6569421,
-    "seen": 1797837543.220371,
-    "ast_hash": "93f8c5bb7aff0f7aedf1c77c7b6704f4",
-    "semantic_hash": ""
-  },
-  "engine/cinder-engine.v045-previous.js": {
-    "mtime": 1797835793.663249,
-    "seen": 1797837543.2203727,
-    "ast_hash": "59d9eb99497a5571a9ca34bf63f219d0",
-    "semantic_hash": ""
-  },
   "engine/compare-drive.js": {
-    "mtime": 1797835793.6566896,
-    "seen": 1797837543.2203746,
-    "ast_hash": "054f0909369a9903fbb44278aaa8906c",
+    "mtime": 1797837809.1929576,
+    "seen": 1797837816.1002095,
+    "ast_hash": "e1e211e4155c8e31ccf476d6e00846c5",
     "semantic_hash": ""
   },
   "engine/durability-scenarios.js": {
@@ -126,9 +60,9 @@
     "semantic_hash": ""
   },
   "engine/test-v031.js": {
-    "mtime": 1797835793.6564586,
-    "seen": 1797837543.2203798,
-    "ast_hash": "908f4191c4da1af09cdfb9986db4ac5a",
+    "mtime": 1797837809.1921475,
+    "seen": 1797837816.1002162,
+    "ast_hash": "45358b0faca7e07321346f94acb4767c",
     "semantic_hash": ""
   },
   "engine/test-v04.js": {
@@ -144,9 +78,9 @@
     "semantic_hash": ""
   },
   "engine/test-v042.js": {
-    "mtime": 1797835793.6566002,
-    "seen": 1797837543.2203856,
-    "ast_hash": "04bb63e5b060bc1c49b5ee7658c2c480",
+    "mtime": 1797837809.1916544,
+    "seen": 1797837816.1002233,
+    "ast_hash": "ae881a78ee8f90c3b1adebc13cb1c8dd",
     "semantic_hash": ""
   },
   "engine/test-v043.js": {
@@ -165,12 +99,6 @@
     "mtime": 1797835793.655771,
     "seen": 1797837543.2203913,
     "ast_hash": "ba450922df422112e8537a946dbe04d3",
-    "semantic_hash": ""
-  },
-  "engine_studio/engine.cjs": {
-    "mtime": 1797835793.657624,
-    "seen": 1797837543.2203927,
-    "ast_hash": "efff140b1766bece5571032657794a64",
     "semantic_hash": ""
   },
   "engine_studio/model.js": {
@@ -251,12 +179,6 @@
     "ast_hash": "b8a1ad39c113ffeedc827753f4e8b0d1",
     "semantic_hash": ""
   },
-  "game/web/sim_lab/engine.js": {
-    "mtime": 1797835793.6606293,
-    "seen": 1797837543.2204177,
-    "ast_hash": "7151ffc7e0314c5409c907d76bdcf1e7",
-    "semantic_hash": ""
-  },
   "lab/build.py": {
     "mtime": 1797835877.1052659,
     "seen": 1797837543.22042,
@@ -269,28 +191,10 @@
     "ast_hash": "2e1769853c5065977f0a76b897482847",
     "semantic_hash": ""
   },
-  "Cinder-Induction-Lab-v0.4.3.html": {
-    "mtime": 1797835793.6526227,
-    "seen": 1797837543.2204216,
-    "ast_hash": "96abf556928bec5b8b9da8e38d886890",
-    "semantic_hash": ""
-  },
-  "Cinder-Induction-Lab-v0.4.4.html": {
-    "mtime": 1797835793.660826,
-    "seen": 1797837543.220423,
-    "ast_hash": "769b600f14979add8b92a61fe31df927",
-    "semantic_hash": ""
-  },
-  "Cinder-Induction-Lab-v0.4.6.html": {
-    "mtime": 1797836204.6223981,
-    "seen": 1797837543.2204242,
-    "ast_hash": "25f67cd396caf58df792af8ed9c3566b",
-    "semantic_hash": ""
-  },
   "README.md": {
-    "mtime": 1797836940.776796,
-    "seen": 1797837543.2204254,
-    "ast_hash": "90426cf4a0e9d899e419980ca999f309",
+    "mtime": 1797837814.4833539,
+    "seen": 1797837816.1002665,
+    "ast_hash": "2bf4d5b3cb251060f964857981dc7ae7",
     "semantic_hash": ""
   },
   "REVIEW_BRIEF.md": {
@@ -315,18 +219,6 @@
     "mtime": 1797835793.6538866,
     "seen": 1797837543.2204297,
     "ast_hash": "b222ba57fbe1c1277869fa1e4afc41ff",
-    "semantic_hash": ""
-  },
-  "docs/DURABILITY-CONCEPT-v01.md": {
-    "mtime": 1797835793.6548703,
-    "seen": 1797837543.2204306,
-    "ast_hash": "1c1e8be07c419003664a08a6309e7619",
-    "semantic_hash": ""
-  },
-  "docs/DURABILITY-CONCEPT-v02.md": {
-    "mtime": 1797836136.1845691,
-    "seen": 1797837543.2204316,
-    "ast_hash": "b86fafb73c395fbb6a19724f5e0462fe",
     "semantic_hash": ""
   },
   "docs/DURABILITY-CONCEPT-v03.md": {
@@ -419,30 +311,6 @@
     "ast_hash": "7e734958b7c77a91bd97f6c7bfb0b888",
     "semantic_hash": ""
   },
-  "docs/durability-hold-v01.txt": {
-    "mtime": 1797835793.6547701,
-    "seen": 1797837543.220447,
-    "ast_hash": "c4d73524f2166580b2793717ce79aea7",
-    "semantic_hash": ""
-  },
-  "docs/durability-hold-v02.txt": {
-    "mtime": 1797835793.6550896,
-    "seen": 1797837543.220448,
-    "ast_hash": "5d3e9dcf703c228a1f3cb68a1567f871",
-    "semantic_hash": ""
-  },
-  "docs/durability-scenarios-v01.txt": {
-    "mtime": 1797835793.654722,
-    "seen": 1797837543.220449,
-    "ast_hash": "a3de6efdef4cb31695ad48a1e57f597d",
-    "semantic_hash": ""
-  },
-  "docs/durability-scenarios-v02.txt": {
-    "mtime": 1797835793.6550357,
-    "seen": 1797837543.2204497,
-    "ast_hash": "61067d45b08214470cc987b9847663d8",
-    "semantic_hash": ""
-  },
   "docs/durability-scenarios-v03.txt": {
     "mtime": 1797836103.1233132,
     "seen": 1797837543.2204509,
@@ -453,18 +321,6 @@
     "mtime": 1797836940.700507,
     "seen": 1797837543.2204518,
     "ast_hash": "7ef6c8701aafed44052145fcfd755f47",
-    "semantic_hash": ""
-  },
-  "docs/durability-wear-v01.txt": {
-    "mtime": 1797835793.6548178,
-    "seen": 1797837543.2204528,
-    "ast_hash": "271d000637eaf0d4725a477a786cee0e",
-    "semantic_hash": ""
-  },
-  "docs/durability-wear-v02.txt": {
-    "mtime": 1797835793.65514,
-    "seen": 1797837543.220454,
-    "ast_hash": "b1568d4fa18933c0a62efe14c4e139bd",
     "semantic_hash": ""
   },
   "docs/induction-results.txt": {
@@ -513,12 +369,6 @@
     "mtime": 1797835793.6553407,
     "seen": 1797837543.2204628,
     "ast_hash": "7c10a59a268d6e3352699919e14ad510",
-    "semantic_hash": ""
-  },
-  "engine_studio/Cinder-Engine-Studio.html": {
-    "mtime": 1797835793.6579258,
-    "seen": 1797837543.2204654,
-    "ast_hash": "d76e2bd41973c2d2f889ee537bcfdc98",
     "semantic_hash": ""
   },
   "engine_studio/README.md": {

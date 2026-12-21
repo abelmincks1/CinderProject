@@ -1,22 +1,27 @@
 # Graph Report - b02_v046  (2026-12-21)
 
 ## Corpus Check
-- 62 files · ~276,940 words
+- 47 files · ~136,747 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 4 file(s) not represented in the graph (top: .log 3, .in 1)
+- Unclassified: 4 file(s) not represented in the graph (top: (none) 3, .in 1)
 
 ## Summary
-- 564 nodes · 881 edges · 38 communities (27 shown, 11 thin omitted)
-- Extraction: 96% EXTRACTED · 4% INFERRED · 0% AMBIGUOUS · INFERRED: 36 edges (avg confidence: 0.85)
+- 425 nodes · 624 edges · 19 communities (18 shown, 1 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 19 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `370663af`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - Build
-- engine.cjs
+- sim_engine.py
 - model.js
 - test-v04.js
 - test-v042.js
-- Build
+- test-v031.js
 - test.js
 - smoke.cjs
 - test-durability.js
@@ -24,44 +29,31 @@
 - CINDER Build 02, step 1: bug fixes (2026-12-20)
 - CINDER wear and durability system: playability proposal v0.1
 - CINDER shared engine, Build 02 v0.1 (2026-12-20)
-- trial-v043.js
-- Heat and durability: concept sim v0.1 (superseded by v0.2, kept as decision history)
-- calibrate.js
 - README.md
-- Heat and durability: concept sim v0.2
-- CINDER • Build 02 • Induction lab v0.4.6
 - CINDER – engine simulation review pack
-- Ownership
 - CINDER · Build 02 · Shared engine v0.3.1
 - Cinder 05 / Engine Studio
-- Induction calibration • v0.4.1 candidate
-- Heat and durability: concept sim v0.3
-- Branches 05, 06 and 07 • Shared engine v0.4.2
 - CINDER • Build 02 • Shared engine v0.4.1
-- Heat and durability: concept sim v0.3.1
-- Removing the +14% trial: what changed and what is left to decide
-- cinder-durability.v02-previous.js
-- cinder-durability.v03-previous.js
-- cinder-engine.v02-previous.js
-- cinder-engine.v031-previous.js
-- cinder-engine.v043-previous.js
-- cinder-engine.v045-previous.js
-- cinder-engine.v04-previous.js
-- chain
 
 ## God Nodes (most connected - your core abstractions)
 1. `Build` - 30 edges
-2. `Build` - 29 edges
-3. `point()` - 14 edges
-4. `point()` - 14 edges
-5. `normalize()` - 12 edges
-6. `normalize()` - 12 edges
-7. `sweep()` - 11 edges
-8. `sweep()` - 11 edges
-9. `clamp()` - 10 edges
-10. `clamp()` - 10 edges
+2. `point()` - 14 edges
+3. `normalize()` - 12 edges
+4. `sweep()` - 11 edges
+5. `clamp()` - 10 edges
+6. `sp()` - 9 edges
+7. `build()` - 7 edges
+8. `fit()` - 7 edges
+9. `visit()` - 7 edges
+10. `dens()` - 6 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `engines` --indirect_call--> `fit()`  [INFERRED]
+  engine/calibrate-induction.js → engine_studio/model.js
+- `engines` --indirect_call--> `fit()`  [INFERRED]
+  engine/compare-drive.js → engine_studio/model.js
+- `engines` --indirect_call--> `fit()`  [INFERRED]
+  engine/calibrate-induction-v041.js → engine_studio/model.js
 - `strongest()` --calls--> `Build`  [EXTRACTED]
   game/sim/test_build02_step1.py → game/sim/sim_engine.py
 - `fits()` --calls--> `run()`  [EXTRACTED]
@@ -70,31 +62,35 @@
 ## Import Cycles
 - None detected.
 
-## Communities (38 total, 11 thin omitted)
+## Communities (19 total, 1 thin omitted)
 
 ### Community 0 - "Build"
-Cohesion: 0.06
-Nodes (13): Build, shp(), potential(), nos_frac(), tq_at(), default_tune(), dens(), interp() (+5 more)
+Cohesion: 0.09
+Nodes (9): Build, shp(), potential(), nos_frac(), tq_at(), default_tune(), dens(), interp() (+1 more)
 
-### Community 1 - "engine.cjs"
-Cohesion: 0.07
-Nodes (60): airPath(), anchor(), area(), area0, best(), blocks, boostAt(), boosted() (+52 more)
+### Community 1 - "sim_engine.py"
+Cohesion: 0.15
+Nodes (4): is_rotary(), _load(), strongest(), fits()
 
 ### Community 2 - "model.js"
 Cohesion: 0.07
-Nodes (59): airPath(), anchor(), area(), area0, best(), blocks, boostAt(), boosted() (+51 more)
+Nodes (60): engines, airPath(), anchor(), area(), area0, best(), blocks, boostAt() (+52 more)
 
 ### Community 3 - "test-v04.js"
-Cohesion: 0.06
-Nodes (23): cases, engines, sample(), support, CinderEngine, CinderEngine, assert, E (+15 more)
+Cohesion: 0.20
+Nodes (8): assert, base, E, finite(), large, near(), parts, turbo
 
 ### Community 4 - "test-v042.js"
-Cohesion: 0.09
-Nodes (22): cases, engines, sample(), support, off, on, parts, setup (+14 more)
+Cohesion: 0.06
+Nodes (28): cases, engines, sample(), support, cases, sample(), support, off (+20 more)
+
+### Community 5 - "test-v031.js"
+Cohesion: 0.28
+Nodes (5): assert, E, finite(), near(), previous
 
 ### Community 6 - "test.js"
-Cohesion: 0.07
-Nodes (24): camRow, D, drops, E, ecu2, ev, fd, Fit (+16 more)
+Cohesion: 0.05
+Nodes (34): B, D, E, out, path, root, CinderEngine, camRow (+26 more)
 
 ### Community 7 - "smoke.cjs"
 Cohesion: 0.09
@@ -120,33 +116,13 @@ Nodes (13): 10. How long things last, 11. What would change in code (not done, n
 Cohesion: 0.18
 Nodes (10): Changes from Engine Studio, CINDER shared engine, Build 02 v0.1 (2026-12-20), Engine data (v0.3): game/data/engine_specs.json, Files, Not done yet, PROPOSED values (need owner sign-off), Test results (v0.3), Turbo maps and knock (v0.3) (+2 more)
 
-### Community 13 - "trial-v043.js"
-Cohesion: 0.20
-Nodes (6): B, D, E, out, path, root
-
-### Community 14 - "Heat and durability: concept sim v0.1 (superseded by v0.2, kept as decision history)"
-Cohesion: 0.20
-Nodes (9): Heat, Heat and durability: concept sim v0.1 (superseded by v0.2, kept as decision history), Interface, Limits, Questions for the owner, Service (proposed), Wear, What a failure could do (not built) (+1 more)
-
-### Community 15 - "calibrate.js"
-Cohesion: 0.20
-Nodes (7): B, D, E, out, path, root, target()
-
-### Community 17 - "Heat and durability: concept sim v0.2"
-Cohesion: 0.22
-Nodes (9): Display, Failure, Heat and durability: concept sim v0.2, Heat, softened, Interface, Limits and open choices, Owner decisions applied, The shop (+1 more)
-
-### Community 18 - "CINDER • Build 02 • Induction lab v0.4.6"
-Cohesion: 0.25
-Nodes (8): CINDER • Build 02 • Induction lab v0.4.6, Files, Overdrive and wear (from v0.4.3), Reproduction, Try these comparisons, v0.4.4 changes, v0.4.6 changes, v0.4.7 changes
+### Community 18 - "README.md"
+Cohesion: 0.05
+Nodes (36): Cross-checks without calibration changes, Dyno comparisons, Induction calibration • v0.4.1 candidate, Model changes, Reading the numbers, Decisions for you, Heat and durability: concept sim v0.3.1, How it plays (from the printout) (+28 more)
 
 ### Community 19 - "CINDER – engine simulation review pack"
 Cohesion: 0.25
 Nodes (7): 1. What CINDER is, 2. What is in this pack, 3. How to run, 4. How the model works (v0.3), 5. Calibration (16 builds, tolerance ±10%, aim ±5%), 6. What we'd like reviewed, CINDER – engine simulation review pack
-
-### Community 20 - "Ownership"
-Cohesion: 0.33
-Nodes (5): Model limits and calibration status, Node example from package root, Ownership, Shared induction and nitrous contract • v0.4, Time, units and lifecycle
 
 ### Community 21 - "CINDER · Build 02 · Shared engine v0.3.1"
 Cohesion: 0.33
@@ -156,47 +132,27 @@ Nodes (5): Branch decision · 20 December 2026, CINDER · Build 02 · Shared eng
 Cohesion: 0.33
 Nodes (5): Cinder 05 / Engine Studio, First test, Model scope, Rebuild and test, Using the engine outside the review screen
 
-### Community 23 - "Induction calibration • v0.4.1 candidate"
-Cohesion: 0.40
-Nodes (5): Cross-checks without calibration changes, Dyno comparisons, Induction calibration • v0.4.1 candidate, Model changes, Reading the numbers
-
-### Community 24 - "Heat and durability: concept sim v0.3"
-Cohesion: 0.40
-Nodes (5): API (what changed), Decisions for you, Heat and durability: concept sim v0.3, How it plays, What changed from v0.2, from your notes
-
-### Community 25 - "Branches 05, 06 and 07 • Shared engine v0.4.2"
-Cohesion: 0.40
-Nodes (5): 475 hp reproduction, Background references, Branches 05, 06 and 07 • Shared engine v0.4.2, Four calculations, Validation boundaries
-
 ### Community 26 - "CINDER • Build 02 • Shared engine v0.4.1"
 Cohesion: 0.40
 Nodes (4): CINDER • Build 02 • Shared engine v0.4.1, First comparison, Integration, Verification
 
-### Community 27 - "Heat and durability: concept sim v0.3.1"
-Cohesion: 0.50
-Nodes (4): Decisions for you, Heat and durability: concept sim v0.3.1, How it plays (from the printout), Your notes, applied
-
-### Community 28 - "Removing the +14% trial: what changed and what is left to decide"
-Cohesion: 0.50
-Nodes (3): Removing the +14% trial: what changed and what is left to decide, The owner's goal is still open, Why
-
 ## Knowledge Gaps
-- **11 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **1 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `CINDER Build 02, step 1: bug fixes (2026-12-20)` connect `CINDER Build 02, step 1: bug fixes (2026-12-20)` to `README.md`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+- **Why does `fit()` connect `model.js` to `test-v042.js`?**
+  _High betweenness centrality (0.160) - this node is a cross-community bridge._
 - **Should `Build` be split into smaller, more focused modules?**
-  _Cohesion score 0.060528559249786874 - nodes in this community are weakly interconnected._
-- **Should `engine.cjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.06861239119303636 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08816326530612245 - nodes in this community are weakly interconnected._
+- **Why does `engines` connect `test-v042.js` to `model.js`?**
+  _High betweenness centrality (0.077) - this node is a cross-community bridge._
 - **Should `model.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07033315705975675 - nodes in this community are weakly interconnected._
-- **Should `test-v04.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.05919661733615222 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.06861239119303636 - nodes in this community are weakly interconnected._
+- **Why does `engines` connect `model.js` to `test-v042.js`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Should `test-v042.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.09411764705882353 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.0593990216631726 - nodes in this community are weakly interconnected._
 - **Should `test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.07142857142857142 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04983388704318937 - nodes in this community are weakly interconnected._
