@@ -36,7 +36,7 @@ $('groups').innerHTML=group('air','Induction',choice('sys','Air supply',E.compre
 $('groups').addEventListener('input',e=>{const a=e.target,k=a.dataset.key;if(!k||run)return;c[k]=a.type==='range'?+a.value:a.type==='checkbox'?a.checked:a.value;if(k==='ambient')delete states[c.id];preview()});
 function setup(i){if(run)return;$('profile').value=i;c={...setups[i]};preview(true)}
 $('profile').onchange=e=>setup(+e.target.value);$('reset').onclick=()=>{setup(+$('profile').value);toast('Selected setup restored.')};
-function mobile(show){$('setupPanel').classList.toggle('open',show);$('mobileTune').innerHTML=ico('tune')+(show?'Close':'Setup');$('mobileTune').setAttribute('aria-expanded',show);if(!show&&(innerWidth<=850||innerHeight<520&&innerWidth<=1020))window.scrollTo(0,0)}
+function mobile(show){if(show)$('setupPanel').scrollTop=0;$('setupPanel').classList.toggle('open',show);$('mobileTune').innerHTML=ico('tune')+(show?'Close':'Setup');$('mobileTune').setAttribute('aria-expanded',show);if(!show&&(innerWidth<=850||innerHeight<520&&innerWidth<=1020))window.scrollTo(0,0)}
 $('mobileTune').onclick=()=>mobile(!$('setupPanel').classList.contains('open'));$('done').onclick=()=>mobile(false);
 function preview(change=false){
  replay=null;complete=false;b=E.build(c);syncControls();test=E.sweep(b,dynoState());if(change)comparisonOptions(true);
@@ -224,4 +224,8 @@ function format(md){
 }
 $('report').innerHTML=format(reportText);$('reportSave').onclick=()=>download('CINDER-05-01-Audit.md',reportText,'text/markdown');
 for(const [id,str] of [['raw',oldSource],['proposed',modelSource]])$(id).textContent=str.split('\n').map((s,i)=>String(i+1).padStart(4)+'  '+s).join('\n');
-setup(0);document.fonts.ready.then(draw);
+setup(0);
+$('launch').remove();
+if(document.fonts)document.fonts.ready.then(draw);
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('setupPanel').classList.contains('open'))mobile(false)});
+

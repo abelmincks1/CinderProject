@@ -29,7 +29,37 @@ main{padding:6px 0}.headline{margin:0 0 6px}.headline h1{font-size:22px}.headlin
 .chartfoot{padding:4px 11px}.stack>section:not(.chart),.session{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#launch{padding:22px;text-align:center;background:#191b1f}
+#launch a{display:inline-block;padding:14px 20px;border-radius:10px;background:#ff733e;color:#101113;font-weight:700}
+@media(max-width:850px),(max-width:1020px) and (max-height:520px){
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(20px + env(safe-area-inset-bottom)) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+button,select,summary{touch-action:manipulation}
+#setupPanel.open{position:fixed;inset:0;z-index:1000;width:100%;margin:0;overflow:auto;overscroll-behavior:contain;border-radius:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);background:#191b1f}
+#setupPanel.open .mobile{z-index:5;padding:8px 15px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #383b40}
+body:has(#setupPanel.open){overflow:hidden}
+#done,#profile,.ctrl select,#compare,.ctrl input[type=range],#cursor{min-height:44px}
+#setupPanel select,#compare{font-size:16px;max-width:100%}
+#setupPanel select{width:100%}
+.chartfoot,.session,.logitem .actions{flex-wrap:wrap}
+#compare{max-width:50vw}
+}
+@media(max-width:630px){
+.headline button{min-height:45px}
+.chartTop{display:grid;grid-template-columns:minmax(0,1fr)}
+.chartTop>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+#modes{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
+#modes button{min-height:40px;font-size:14px;padding:3px}
+.graph{height:clamp(185px,29svh,265px)}
+#setupPanel .engineArt{gap:9px}#engine{max-width:43%}
+}
+@media(max-width:365px){
+.headline .actions{grid-template-columns:40px 1fr 1fr}
+#pull{grid-column:1/-1}.headline button{justify-content:center}
+header .wrap{flex-wrap:wrap;gap:3px}header .wrap>.actions{display:none}
+.stat strong{font-size:27px}.stat small{font-size:10px}.stat .row{font-size:11px}
+}
 </style></head><body>
+<div id="launch"><strong>CINDER · Engine Lab</strong><p>If the controls stay inactive, open the simulator in Safari or Chrome.</p><a href="https://cinder-05-engine-bench.sassyspool40.chatgpt.site">Open live engine lab ↗</a></div>
 <header><div class="wrap between"><div class="brand"><div class="logo"><svg viewBox="0 0 38 32" aria-hidden="true"><path fill="#ff6333" d="M10 1h28l-5 8H15l-7 14h15l-3 8H-1z"/><path fill="#ff9466" d="M17 13h15l-4 7H14z"/></svg>CINDER</div><span class="micro">Engine lab</span></div>
 <nav class="tabs"><button data-view="dyno" class="active"><i data-i="graph"></i>Dyno</button><button data-view="log"><i data-i="log"></i>Run log <b id="count">0</b></button><button data-view="math"><i data-i="book"></i>Math audit</button></nav>
 <div class="actions"><button id="audio" class="quiet" title="Toggle synthesized engine audio"></button><button class="desktop" id="session"><i data-i="reset"></i>New session</button></div></div></header>
