@@ -1,0 +1,45 @@
+PASS Reproduce the legacy plateau and check the new 5–26 psi response on both V8s and both four-cylinders
+PASS Five pulley steps across Roots, screw and two centrifugal units on the Camaro
+PASS Stacked crank, head and step-up ratios multiply while absolute head and speed warnings remain active
+PASS Better breathing can lower pressure while raising trapped mass
+PASS Restricted downpipe raises drive pressure and costs power
+PASS High charge temperature reduces timing margin and power. Higher octane recovers timing
+PASS 58 kits × 4 cars, 220 valid builds plus 12 expected fitment rejections, unchanged standalone nitrous
+PASS Exhaust upgrades still useful after pressure correction
+PASS Matched-pressure comparisons actually attain the requested test pressure
+W185AX 3.0L Twin-Screw 0 13.28465 672.16802 672.16802 46.45410 0.00192
+W185AX 3.0L Twin-Screw 4 14.40387 688.21895 688.21895 48.27543 0.00216
+W185AX 3.0L Twin-Screw 8 15.52310 703.72364 703.72364 50.06483 0.00242
+W185AX 3.0L Twin-Screw 12 16.64232 718.69142 718.69142 51.82464 0.00269
+W185AX 3.0L Twin-Screw 16 17.76155 733.13178 733.13178 53.55908 0.00300
+W185AX 3.0L Twin-Screw 28 21.11923 773.30000 773.30000 58.73883 0.00531
+W185AX 3.0L Twin-Screw 42 25.03652 788.97378 788.97378 65.08234 0.01598
+F-1X Centrifugal 0 23.90897 822.92532 822.92532 43.30114 0.00176
+F-1X Centrifugal 4 25.85994 845.30288 845.30288 44.81946 0.00198
+F-1X Centrifugal 8 27.88742 855.68125 855.68125 46.37193 0.00222
+F-1X Centrifugal 12 29.99141 862.83660 862.83660 47.95777 0.00248
+F-1X Centrifugal 16 32.17191 868.05087 868.05087 49.57633 0.00275
+F-1X Centrifugal 28 39.17246 859.04793 859.04793 54.68399 0.00427
+F-1X Centrifugal 42 46.97598 847.09534 847.09534 61.41347 0.01162
+P-1SC-1 Centrifugal 0 11.55505 624.30487 624.30487 35.57704 0.00176
+P-1SC-1 Centrifugal 4 12.59685 639.49862 639.49862 36.69331 0.00198
+P-1SC-1 Centrifugal 8 13.65326 654.14293 654.14293 37.83999 0.00221
+P-1SC-1 Centrifugal 12 14.72465 668.27060 668.27060 39.01180 0.00247
+P-1SC-1 Centrifugal 16 15.81072 681.90174 681.90174 40.20974 0.00274
+P-1SC-1 Centrifugal 28 19.14599 719.86993 719.86993 44.01760 0.00422
+P-1SC-1 Centrifugal 42 23.05674 758.11186 758.11186 49.17826 0.01143
+TVS 2650 Roots 0 15.50000 635.12867 635.12867 57.21307 0.00192
+TVS 2650 Roots 4 16.70784 649.02989 649.02989 59.63995 0.00216
+TVS 2650 Roots 8 17.91568 662.31093 662.31093 62.02281 0.00242
+TVS 2650 Roots 12 19.12352 674.97640 674.97640 64.36507 0.00269
+TVS 2650 Roots 16 20.33136 687.08655 687.08655 66.65708 0.00300
+TVS 2650 Roots 28 23.95488 720.23410 720.23410 73.51220 0.00531
+TVS 2650 Roots 42 28.18232 721.97212 721.97212 81.88839 0.01610
+1.9L Factory-Style Roots Blower 0 5.11071 492.68094 492.68094 36.21949 0.00192
+1.9L Factory-Style Roots Blower 4 5.90298 505.24610 505.24610 38.39105 0.00216
+1.9L Factory-Style Roots Blower 8 6.69525 517.43918 517.43918 40.53523 0.00242
+1.9L Factory-Style Roots Blower 12 7.48751 529.22676 529.22676 42.63787 0.00269
+1.9L Factory-Style Roots Blower 16 8.27978 540.60902 540.60902 44.71971 0.00300
+1.9L Factory-Style Roots Blower 28 10.65659 572.27637 572.27637 50.89357 0.00531
+1.9L Factory-Style Roots Blower 42 13.42953 604.24670 604.24670 58.37450 0.01598
+PASS Overdrive, wear, cooling, torque identity, continuity, and the removed +14% trial flag
