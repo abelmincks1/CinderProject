@@ -1,6 +1,12 @@
 {
+  "3": "test-v041.js",
   "5": "3. Phases",
   "8": "test-durability.js",
   "13": "CINDER progress",
-  "18": "README.md"
+  "14": "test-v04.js",
+  "15": "durability-scenarios.js",
+  "16": "test-v031.js",
+  "17": "test-v046.js",
+  "18": "README.md",
+  "20": "scorecard.sh"
 }

@@ -2,7 +2,6 @@
   "0": "Python sim: build and power model",
   "1": "Python sim: part fitment and loading",
   "2": "Engine Studio model (JS)",
-  "3": "Regression tests: induction, blower, turbo",
   "4": "Induction calibration and drive comparison",
   "6": "Main engine suite and calibration",
   "7": "Lab and Engine Studio smoke tests",
