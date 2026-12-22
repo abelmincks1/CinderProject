@@ -20,7 +20,7 @@ h2{font:700 22px/1.1 var(--head)}h3{font:700 18px/1.15 var(--head)}
 .top{position:sticky;top:0;z-index:5;background:#0c0f12;border-bottom:1px solid var(--line);padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
 .bar{display:flex;align-items:center;gap:8px;height:50px}
 .logo{font:700 21px/1 var(--head);letter-spacing:1.5px;white-space:nowrap;margin-right:auto}.logo i{display:inline-block;width:6px;height:15px;background:var(--ember);transform:skew(-18deg);margin-right:5px}
-.chip{font-size:13px;white-space:nowrap;background:var(--panel);border:1px solid #2b363f;border-radius:20px;padding:4px 10px}.chip b{font:700 17px/1 var(--head)}
+.wallet{display:flex;gap:6px}.chip{font-size:13px;white-space:nowrap;background:var(--panel);border:1px solid #2b363f;border-radius:20px;padding:4px 10px}.chip b{font:700 17px/1 var(--head)}
 #soundBtn{width:auto;min-width:52px;padding:4px 8px;font-size:13px;white-space:nowrap}
 nav{display:grid;grid-template-columns:1fr 1.2fr .9fr 1fr;height:46px}
 nav button{min-height:46px;border:0;border-radius:0;background:none;color:var(--sub);font-size:13px;line-height:1.1;padding:2px;border-bottom:3px solid transparent}
@@ -78,9 +78,15 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 .reel.locked{box-shadow:inset 0 0 0 2px var(--r),0 0 12px color-mix(in srgb,var(--r) 60%,transparent)}
 .reel.tease{box-shadow:0 0 0 2px var(--gold),0 0 26px var(--gold);animation:pulse .42s ease-in-out infinite alternate}
 #stage.jackpot #payline{border-color:var(--gold);box-shadow:0 0 22px var(--gold),inset 0 0 18px rgba(255,207,92,.5)}
-#batch{position:absolute;inset:0;z-index:3;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:#0c1013}
-#batch button{height:100%;padding:6px 2px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;overflow:hidden;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--r) 45%,#12171b),#12171b 75%);color:var(--ink)}
-#batch .px{width:48px;height:48px}#batch .nm{font-size:11.5px;line-height:1.15;font-weight:600;max-height:54px;overflow:hidden}#batch em{font-style:normal;font-size:11.5px;font-weight:700}
+#stage.list{height:auto}#batch{position:relative;z-index:3;display:grid;gap:5px;padding:6px;background:#0c1013}
+#batch button{padding:6px 8px;border-radius:8px;display:flex;align-items:center;gap:9px;text-align:left;background:radial-gradient(circle at 24px 50%,color-mix(in srgb,var(--r) 45%,#12171b),#12171b 60%);color:var(--ink)}
+#batch .px{width:44px;height:44px;flex:none}#batch .txt{flex:1}#batch .nm{display:block;font-size:13.5px}#batch .end{flex:none;display:grid;gap:4px;justify-items:end}#batch em{font-style:normal;font-size:12px;font-weight:700}
+/* craftsmanship prefix: sign, mark and border style all repeat what the color says */
+.traits{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-weight:500}.badges .traits{margin:0;width:100%;gap:6px}
+.prefix{font:700 15px/1.1 var(--head);letter-spacing:.3px;color:#fff;background:#2c363e;border-left:3px solid var(--r);border-radius:4px;padding:3px 7px}.prefix.flat{border-left-style:dotted;color:var(--sub)}.badges .prefix{font-size:19px;padding:5px 9px}
+.purity{font-size:12px;color:var(--sub)}.badges .purity{font-size:13px;color:var(--mint)}
+.pill{display:inline-block;font-size:12px;line-height:1.25;font-weight:650;border-radius:5px;padding:1px 6px;border:1px solid currentColor}.badges .pill{font-size:13.5px;padding:3px 8px}
+.pill.good{color:var(--mint);background:rgba(112,230,195,.1)}.pill.good:before{content:"✓ "}.pill.bad{color:var(--coral);border-style:dashed}.pill.bad:before{content:"✕ "}.pill.flat{color:var(--sub);border-style:dotted}
 .pop{animation:pop .32s cubic-bezier(.2,1.5,.5,1) backwards}
 #stageNote{min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.3;color:var(--sub);padding:3px 0}#stageNote.gold{color:var(--gold);font-weight:700}
 .spins{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.spins button{min-height:52px;font:700 21px/1 var(--head);letter-spacing:.3px}#skipBtn{grid-column:1/-1}
@@ -98,7 +104,7 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 .item{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}
 .open{display:flex;align-items:center;gap:10px;text-align:left;background:#12181c;padding:6px 8px;border-color:#34414b;border-left:4px solid var(--r)}
 .open .px{width:44px;height:44px;flex:none}.open .txt{flex:1}.open .nm{display:block;font-size:14px}.open .meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font-weight:500;font-size:12.5px;color:var(--sub);margin-top:3px}
-.item .act{width:92px;font-size:13px;padding:4px}
+.side{display:grid;gap:4px}.item .act{width:92px;height:100%;font-size:13px;padding:4px}
 table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid #2b363f}th:first-child,td:first-child{text-align:left}td{white-space:nowrap}thead th{color:var(--sub);font-size:12.5px;line-height:1.2;vertical-align:bottom}tfoot td,tfoot th{font-weight:700;border-bottom:0;color:var(--mint)}tr.zero td{color:var(--sub)}
 .up{color:var(--gold)}.lines{display:grid;gap:5px;margin-top:8px;font-size:13.5px}
 #editions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin:10px 0}
@@ -118,24 +124,32 @@ dialog::backdrop{background:rgba(4,6,8,.8)}
 .finline{display:flex;align-items:center;gap:7px;font-size:14px}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.specs div{background:#0f1418;border-radius:7px;padding:5px 8px}.specs dt{font-size:12px;color:var(--sub)}.specs dd{font-size:14px;font-weight:650;line-height:1.25}
 .jack{border:1px solid var(--gold);background:#2d2510;color:var(--gold);border-radius:9px;padding:9px 12px;margin-bottom:10px;font:700 19px/1.2 var(--head)}.jack span{display:block;font:500 12.5px/1.3 system-ui,sans-serif;color:var(--ink)}
-.acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px;background:linear-gradient(transparent,#151b20 16%)}.acts .wide{grid-column:1/-1}
+.acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px;background:linear-gradient(transparent,#151b20 16%)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}.choices button{display:flex;align-items:center;gap:8px;text-align:left;font-size:13px;padding:5px 8px}.choices small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.till{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.till p{font-weight:650;font-size:14px}
+.shop{background:#0f1418;border:1px solid #2b363f;border-radius:10px;padding:10px;margin-top:10px;display:grid;gap:7px}.shop small{display:block;font-weight:500;font-size:12px;color:var(--amber)}.shop .two{align-items:stretch}
+.result{border:1px solid var(--gold);border-radius:8px;padding:8px 10px;display:grid;gap:3px}.result b{font:700 18px/1.15 var(--head)}
+summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;font-size:14px;color:#ffc9ad;list-style:none;touch-action:manipulation}summary::-webkit-details-marker{display:none}summary:before{content:"▸"}details[open]>summary:before{content:"▾"}
+.pool{display:grid;gap:5px;margin-top:6px}.pool li{margin:0;padding-top:5px;border-top:1px solid #222b32}
+.compare{display:grid;gap:5px}.compare div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding-top:5px;border-top:1px solid #222b32}.compare dt{font-size:13px;color:var(--sub)}.compare dd{font-weight:650;font-size:14px;text-align:right}.compare .was{text-align:left;font-weight:500;font-size:12.5px;color:var(--sub)}.compare .pill{justify-self:end;font-size:12px}
 #toast{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));z-index:9;background:#2b2118;border:1px solid var(--ember);border-radius:10px;padding:10px 14px;font-size:14px;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @keyframes pulse{to{box-shadow:0 0 0 3px #fff0b8,0 0 42px var(--gold)}}@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes rays{to{transform:rotate(360deg)}}@keyframes burst{from{opacity:0;scale:.2}}@keyframes rise{from{transform:scale(.82);opacity:0}}
 dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
-@media(max-width:379px){.kind{display:none}#tokenWord{font-size:0}#tokenWord:after{content:"↻";font-size:14px}#machines button{font-size:13px}#pick{padding:8px}.chip{padding:4px 8px}#batch .nm{display:none}#batch .px{width:36px;height:36px}.item .act{width:78px}.hero{gap:10px;padding:12px}.hero .art,.hero .px{width:84px;height:84px}.card{width:100px}}
+@media(max-width:379px){.kind{display:none}#machines button{font-size:13px}#pick{padding:8px}#batch .px,.open .px{width:36px;height:36px}#batch button,.open{gap:7px;padding:6px}.item .act{width:78px}.hero{gap:10px;padding:12px}.hero .art,.hero .px{width:84px;height:84px}.card{width:100px}}
+@media(max-width:999px){#tokenWord{font-size:0}#tokenWord:after{content:"↻";font-size:14px}}
+@media(max-width:479px){main{padding-top:6px}.bar{flex-wrap:wrap;height:auto;gap:0 8px;padding-top:2px}.wallet{order:1;width:100%;padding:2px 0 3px}.chip{flex:1;text-align:center;padding:3px 6px}}
 @media(min-width:760px){
  #drop{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"stage pick" "stage pity" "stage opts" "recent recent";grid-template-rows:auto auto 1fr;align-items:start}
- .top{display:flex;gap:20px;justify-content:center}.bar{flex:1;max-width:560px}nav{flex:1;max-width:600px;height:50px}nav button{min-height:50px;font-size:14px}
+ .top{display:flex;gap:20px;justify-content:center}.bar{flex:none}nav{flex:1;max-width:600px;height:50px}nav button{min-height:50px;font-size:14px}
  .cols{grid-template-columns:1fr 1fr;align-items:start}.cols>.box{margin:0}#coll .box:nth-child(2){grid-row:span 2}.items{grid-template-columns:1fr 1fr}#stageBox{position:sticky;top:60px}
 }
-@media(min-width:900px){#machines button{min-height:58px;font-size:15px}#stage{height:262px}#tape{top:24px}.card{width:140px;height:210px}.card .px{width:96px;height:96px}.card .nm{font-size:13.5px}.stop{height:80px}.stop .px{position:relative;left:auto;top:auto;margin:0;width:38px;height:38px;opacity:1}.stop .nm{font-size:14px;max-height:32px}.stop .big{font-size:26px}#payline{height:82px;margin-top:-41px}#batch .px{width:72px;height:72px}#batch .nm{font-size:13px}nav button{font-size:15px}}
-@media(max-height:480px) and (min-width:700px){main{padding-top:6px}#stageBox{top:52px;padding:7px}#views{margin-bottom:5px}#stage{height:172px}#tape{top:7px}.card{height:154px;padding-top:4px;gap:2px}.card .px{width:60px;height:60px}.stop{height:50px;gap:1px}#payline{height:52px;margin-top:-26px}#stageNote{min-height:34px}.spins button{min-height:46px}.stop .px{width:48px;height:48px;margin:-24px}#sheetIn .hero{padding:8px 14px}.acts{grid-template-columns:repeat(3,1fr);padding:8px 14px}.acts .wide{grid-column:auto}.hero .art,.hero .px{width:72px;height:72px}#batch .nm{max-height:40px}}
+@media(min-width:900px){#machines button{min-height:58px;font-size:15px}#stage{height:262px}#tape{top:24px}.card{width:140px;height:210px}.card .px{width:96px;height:96px}.card .nm{font-size:13.5px}.stop{height:80px}.stop .px{position:relative;left:auto;top:auto;margin:0;width:38px;height:38px;opacity:1}.stop .nm{font-size:14px;max-height:32px}.stop .big{font-size:26px}#payline{height:82px;margin-top:-41px}#batch .nm{font-size:15px}nav button{font-size:15px}}
+@media(max-height:480px) and (min-width:700px){main{padding-top:6px}#stageBox{top:52px;padding:7px}#views{margin-bottom:5px}#stage{height:172px}#tape{top:7px}.card{height:154px;padding-top:4px;gap:2px}.card .px{width:60px;height:60px}.stop{height:50px;gap:1px}#payline{height:52px;margin-top:-26px}#stageNote{min-height:34px}.spins button{min-height:46px}.stop .px{width:48px;height:48px;margin:-24px}#sheetIn .hero{padding:8px 14px}#stageBox:has(#stage.list){position:static}.acts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));padding:8px 14px}.hero .art,.hero .px{width:72px;height:72px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
 <header class="top">
- <div class="bar"><h1 class="logo"><i></i>DROP LAB</h1><span class="chip"><b id="credits">0</b> CC</span><span class="chip"><b id="tokens">0</b> <span id="tokenWord">respins</span></span><button id="soundBtn" type="button" aria-pressed="false" aria-label="Sound">♪ Off</button></div>
+ <div class="bar"><h1 class="logo"><i></i>DROP LAB</h1><div class="wallet"><span class="chip"><b id="cash">$0</b><span class="sr"> cash</span></span><span class="chip"><b id="credits">0</b> CC</span><span class="chip"><b id="tokens">0</b> <span id="tokenWord">respins</span></span></div><button id="soundBtn" type="button" aria-pressed="false" aria-label="Sound">♪ Off</button></div>
  <nav role="tablist" aria-label="Drop Lab">
   <button id="tabDrop" type="button" role="tab" aria-controls="drop" aria-selected="true">Drop Machine</button>
   <button id="tabInv" type="button" role="tab" aria-controls="inv" aria-selected="false" tabindex="-1">Inventory &amp; Craft</button>
@@ -174,8 +188,9 @@ dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
  <div class="box">
   <div class="seg" role="group" aria-label="Inventory or craft"><button id="modeOwned" type="button">Owned</button><button id="modeCraft" type="button">Direct Craft</button></div>
   <div class="filters"><label>Search<input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Name or type"></label><label>Rarity<select id="rarity"></select></label></div>
-  <div id="ownedTools"><button id="dupesBtn" type="button"></button><p class="note mt">Keeps one copy of each item and finish, plus every numbered edition.</p></div>
-  <div id="craftTools" hidden><p class="note">Pick an item, then its finish. Crafting has no luck in it. The cost is fixed by tier.</p><p class="note mt" id="craftRates"></p><button id="grantBtn" class="mt" type="button">Add 5,000 Test CC</button></div>
+  <div id="ownedTools"><button id="dupesBtn" type="button"></button><p class="note mt">Keeps the best copy of each item and finish: highest rarity, then best prefix. Every numbered edition stays.</p></div>
+  <div id="craftTools" hidden><p class="note">Pick an item, then its finish. The item, finish and cost are fixed. Only the prefix is rolled, and the Machine Shop can change it.</p><p class="note mt" id="craftRates"></p></div>
+  <div class="two mt"><button id="grantBtn" type="button">Add 5,000 Test CC</button><button id="cashBtn" type="button">Add $10,000 Test Cash</button></div>
  </div>
  <p class="note" id="listNote"></p><div id="list"></div><button id="moreBtn" class="mt" type="button" hidden>Show More</button>
 </section>
