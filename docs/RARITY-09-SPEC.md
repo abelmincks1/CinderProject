@@ -284,15 +284,15 @@ Adopted by owner decision (`09-02`, grounded in `context/CINDER-Export/PRIOR_CON
 
 Every catalog part and swap engine maps deterministically to one of **7 hardware groups** so prefixes only roll physically meaningful, real-unit traits (e.g., tires never roll `spoolPct`, ECUs never roll `gripPct`):
 
-| # | Hardware Group | Mapped Catalog Categories | Primary Real-Unit Delta Axes |
+| # | Hardware Group | Mapped Catalog Subcategories (`GROUPS` in `core/modifiers.js`) | Primary Real-Unit Delta Axes |
 |---:|---|---|---|
-| **1** | `induction` | Turbos, superchargers, intake manifolds, intercoolers, air filters, throttle bodies, blow-off valves, nitrous | `flowPct`, `spoolPct`, `boostCapPct`, `heatPct`, `nitrousPct`, `weightPct` |
-| **2** | `exhaust` | Headers, turbo manifolds, downpipes, exhaust systems | `flowPct`, `spoolPct`, `heatPct`, `weightPct` |
-| **3** | `engine` | Swap engines, blocks, internals, cylinder heads, camshafts | `flowPct`, `boostCapPct`, `heatPct`, `weightPct`, `revDeltaRpm` |
-| **4** | `fuel_cooling` | Fuel injectors, fuel pumps, fuel systems, radiators, oil/intercooler cooling | `fuelFlowPct`, `coolingPct`, `heatPct`, `weightPct` |
-| **5** | `electronics` | ECUs, ignition, sensors & boost control | `boostCapPct`, `spoolPct`, `revDeltaRpm`, `shiftMsPct` |
-| **6** | `drivetrain` | Transmissions, clutches, torque converters, axles, differentials, flywheels | `shiftMsPct`, `weightPct`, `stiffnessPct` |
-| **7** | `chassis_grip` | Tires, wheels, suspension/coilovers, brakes, weight/aero chassis hardware | `gripPct`, `stiffnessPct`, `weightPct`, `heatPct` |
+| **1** | `induction` | `air_filter`, `air_intake`, `throttle_body`, `intake_manifold`, `single_turbo`, `multi_turbo`, `supercharger_kit`, `wastegate`, `boost_controller`, `blow_off_valve`, `blower_pulley`, `crank_pulley`, `drive_ratio_gears` | `flowPct`, `spoolPct`, `boostCapPct`, `heatPct`, `shiftMsPct`, `weightPct` |
+| **2** | `exhaust` | `header`, `turbo_manifold`, `downpipe`, `exhaust_system`, `muffler` | `flowPct`, `spoolPct`, `heatPct`, `weightPct` |
+| **3** | `engine` | `camshaft`, `cylinder_head`, `pistons`, `connecting_rods`, `crankshaft`, `block_upgrade`, `apex_seals`, `rotary_port_apex`, `rotary_housing`, `rotary_shaft`, plus swap engines | `flowPct`, `boostCapPct`, `heatPct`, `weightPct`, `revDeltaRpm` |
+| **4** | `fuel_cooling` | `fuel_pump`, `injectors`, `fuel_type_kit`, `methanol_system`, `radiator`, `intercooler`, `nitrous_system`, `nitrous_support` | `fuelFlowPct`, `coolingPct`, `heatPct`, `nitrousPct`, `weightPct` |
+| **5** | `electronics` | `ecu`, `ignition`, `nitrous_controller` | `flowPct`, `boostCapPct`, `spoolPct`, `revDeltaRpm`, `shiftMsPct` |
+| **6** | `drivetrain` | `clutch`, `flywheel`, `transmission`, `final_drive`, `differential`, `axles_driveshaft` | `shiftMsPct`, `weightPct`, `stiffnessPct` |
+| **7** | `chassis_grip` | `suspension`, `weight_reduction`, `tire`, `wheel` | `gripPct`, `stiffnessPct`, `weightPct`, `heatPct` |
 
 ### 5.3 Exact `DELTA_BOUNDS` (Verbatim) & Durability Exclusion
 
@@ -373,13 +373,12 @@ Following `AGENTS.md` (*"Do not silently promote candidates into game code"*) an
 - **`core/rarity.js` + `core/test-rarity.cjs`:** Pure-JS UMD/CJS module (zero DOM, zero file I/O, deterministic `mulberry32`). Exports:
   - Tables: `RARITY_ORDER`, `RARITIES`, `FINISHES`, `MACHINES`, `PITY_RULES`, `EDITION_CHANCE`, `JACKPOTS`, `TAPE_LENGTH`, `WINNER_INDEX`
   - State & Odds: `defaultEditions()`, `initialState(seed, opts)`, `effectiveOdds(machineId, state, editions?, opts?)`
-  - Spins, Inventory & Audit: `spin(catalog, machineId, state, opts)`, `spinBatch(catalog, machineId, state, count, opts)`, `salvageItem(state, instanceId)`, `salvageDuplicates(state)`, `craftItem(catalog, state, req)`, `prestigeSummary(state)`, `runOddsAudit(catalog, machineId, spins, seed, opts)`
+  - Spins, Inventory, Machine Shop & Audit: `spin(catalog, machineId, state, opts)`, `spinBatch(catalog, machineId, state, count, opts)`, `salvageItem(state, instanceId)`, `salvageDuplicates(state)`, `craftItem(catalog, state, req)`, `reforgeItem(catalog, state, instanceId, opts?)`, `gradeUpItem(catalog, state, instanceId)`, `prestigeSummary(state)`, `runOddsAudit(catalog, machineId, spins, seed, opts)`
 - **`core/modifiers.js` + `core/test-modifiers.cjs`:** Pure-JS UMD/CJS Terraria craftsmanship prefix & Machine Shop module (zero DOM, zero file I/O, deterministic seeded draws, strict `DELTA_BOUNDS` enforcement). Exports:
-  - Tables & Mapping: `DELTA_BOUNDS`, `HARDWARE_GROUPS`, `PREFIX_BANDS`, `REFORGE_CONFIG`, `GRADE_UP_COSTS`, hardware-group classifier
-  - Prefix Rolling & Spec-Class Parity: deterministic prefix roller per `(hardwareGroup, rarity)` (with `Mythic` capped to `Legendary` band) and modifier application helper honoring `{ ignoreModifiers: true }` (`1.00×` factory baseline)
-  - Machine Shop Actions: `reforgeItem()` (Cash or optional `CC` payment, non-repeat guarantee when pool `> 1`, `+0` prestige) and `gradeUpItem()` (`Common → Legendary` Cash + `CC` ladder, enforcing `MAX_GRADE`, `EDITION_LOCKED`, and `+0` prestige farming)
-  - Automated Node Suite (`core/test-modifiers.cjs`): Verifies all 6 bands, 7 hardware groups, strict `DELTA_BOUNDS` adherence, exclusion of durability/wear keys, `Mythic === Legendary` ceiling parity, exact Reforge/Grade-Up costs & error codes, and `ignoreModifiers: true` baseline parity.
-- **`research/09-rarity/` (`shell.in`, `app.js`, `build.py`, `check.cjs`, `README.md`, `CINDER-09-rarity.html`):** Self-contained single-file offline HTML bench built with `PYTHONUTF8=0 python research/09-rarity/build.py` embedding `game/data/parts_database.json`, `game/data/engine_swaps.json`, `core/catalog-order.js`, `core/rarity.js`, `core/modifiers.js`, `app.js`, and the Barlow font from `research/05-01/`.
+  - Tables & Mapping: `GROUPS`, `BANDS`, `MODIFIERS`, `REFORGE_CONFIG`, `GRADE_UP_COSTS`, `DELTA_BOUNDS`, `effectiveBand`, `groupOf`, `modifiersFor`
+  - Prefix Rolling, Scoring & Spec-Class Parity: `rollModifier`, `reforgeModifier` (non-repeat guarantee when pool `> 1`), `reforgeCost`, `gradeUpInfo`, `scoreModifier`, `formatDeltas`, `applyPartModifier(part, modifier, { ignoreModifiers })` (`1.00×` factory baseline when `ignoreModifiers: true`)
+  - Automated Node Suite (`core/test-modifiers.cjs`): Verifies all 5 mechanical bands (with `Mythic === Legendary` ceiling parity), 7 hardware groups across all 295 parts & 31 swap engines, strict `DELTA_BOUNDS` adherence, exclusion of durability/wear keys, exact Reforge/Grade-Up costs, dyno/1/4-mile integration ordering, and `ignoreModifiers: true` baseline parity.
+- **`research/09-rarity/` (`shell.in`, `app.js`, `build.py`, `check.cjs`, `README.md`, `CINDER-09-rarity.html`):** Self-contained single-file offline HTML bench built with `PYTHONUTF8=0 python research/09-rarity/build.py` embedding `game/data/parts_database.json`, `game/data/engine_swaps.json`, `core/catalog-order.js`, `core/modifiers.js` (**before** `core/rarity.js`), `core/rarity.js`, `app.js`, and the Barlow font from `research/05-01/`.
 - **`research/09-rarity/check.cjs --browser`:** Automated Node + headless Edge CDP verification suite across `1280×900`, `320×720`, `844×390`, and `390×844` checking offline reproducibility, zero `http(s)` links, zero `innerHTML` catalog interpolation, `tape[44]` alignment, `rarity.statMult === 1`, craftsmanship prefix badges & numeric delta display, Machine Shop Reforge & Blueprint Grade-Up flows (`MAX_GRADE` / `EDITION_LOCKED`), jackpots, respin tokens, soft/hard pity & sell-out redistribution to `100.00%`, duplicate salvage preserving serials, direct crafting rejecting `"Serialized Mythic"`, `10,000`-spin audits, and blocked `localStorage` resilience.
 
 ### 6.2 Dual-Mode Drop Stage & Procedural Pixel Art
@@ -389,7 +388,7 @@ The drop stage uses CINDER's dark-asphalt (`#121417`) / carbon-panel (`#1B1F24`)
 1. **Mode A — PCR Horizontal Crate Tape (`56` Slots, `winnerIndex: 44`):**
    - Horizontal scrolling ribbon with crisp `2px` pixel-art borders, top/bottom anodized tier accent bar (`tier_colors`), centered vertical ember needle (`#FF5A1F`) with top/bottom triangular pointers, and subtle dark edge vignette.
    - **Procedural 16-Bit Pixel-Art Silhouettes (Zero External Images):** Compact offscreen `<canvas>` / crisp `image-rendering: pixelated` SVG sprite generator drawing recognizable category silhouettes (`turbo snail`, `V8 block`, `supercharger blower`, `ECU box`, `coilover`, `slick wheel`, `nitrous bottle`, `coupe profile`) tinted with the item's cosmetic finish gradient & `tier_colors` highlight row (`parts_database.json:19561`).
-   - **Prefix & Numeric Delta Reveal:** Winner card (slot `44`) displays the rolled **Craftsmanship Prefix badge** (e.g. `[Rough-Cast]`, `[Quick-Spool]`, `[Blueprinted]`) alongside explicit real-unit numeric deltas (e.g. `+3.5% Spool`, `-6% Heat`, `+150 RPM`), color-independent rarity tag (`[COM]`..`[MYTH]`), and explicit `rarity.statMult: 1.00×` transparency.
+   - **Prefix & Numeric Delta Reveal:** Scrolling tape cards intentionally omit prefix badges (only `tape[44]` carries `modifier`, so the tape never spoils the winner while spinning). Once stopped, the reveal card, `Spin 5×` stacked rows, Inventory rows, and Machine Shop drawer display the rolled **Craftsmanship Prefix badge** (e.g. `[Rough-Cast]`, `[Quick-Spool]`, `[Blueprinted]`) alongside explicit real-unit numeric deltas from `formatDeltas()`, color-independent rarity tag (`[COM]`..`[MYTH]`), and explicit `rarity.statMult: 1.00×` transparency.
    - **Animation Timing:** `3.6 s` cubic-out deceleration from high-speed blur into slot `44` with sub-slot offset landing (`u_offset`) + gentle `120 ms` spring center-snap on reveal.
 2. **Mode B — 3-Reel Vertical Slot Machine:**
    - Three vertical mechanical-drum windows framed in machined gunmetal housing with side payout indicator LEDs:
