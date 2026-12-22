@@ -287,7 +287,7 @@ test('Diff engine reports zero on identical data and detects every section chang
   d = M.addFeature(d, '13', { id: '13-01', title: 'CSV export', progress: 'not_started' });
   d = M.updateFeature(d, '01-01', { progress: 'in_progress' });
   d = M.addPhase(d, { id: 'P6', name: 'Phase 6', features: ['13-01'] });
-  d = M.updateDecision(d, 'D-P2', { status: 'decided' });
+  d = M.updateDecision(d, 'D-P6', { status: 'decided' });
   d = M.addDepend(d, '13-01', '07-05');
   d = M.addFlow(d, '13', '07');
   d = M.addLink(d, 'code', '13-01', 'tools/export.js');
@@ -315,7 +315,7 @@ test('Markdown export includes branch table, open decisions, phases, and custom 
   const md = M.exportMarkdown(d, { includeFull: true });
   assert.match(md, /\| Branch \| Done \| In progress \| Not started \|/);
   assert.match(md, /## Open decisions/);
-  assert.match(md, /\*\*D-P2\*\*/);
+  assert.match(md, /\*\*D-P6\*\*/);
   assert.match(md, /## Phases/);
   assert.match(md, /owner: physics/);
   assert.match(md, /tags: dyno, r2/);

@@ -27,6 +27,7 @@ FILES = [
         ('Original project brief', 'context/PROJECT_BRIEF (1).md')]),
     ('Current work', 'The preserved baseline and the isolated research bench.', [
         ('Branch 07 tuning & dyno lab', 'research/07-tuning/CINDER-07-tuning.html'), ('Tuning lab notes', 'research/07-tuning/README.md'), ('Branch 07 architecture & parity spec', 'docs/TUNING-07-SPEC.md'),
+        ('Unified mobile strip & part picker', 'research/08-unified-strip/CINDER-08-unified-strip.html'), ('Unified strip notes', 'research/08-unified-strip/README.md'), ('MVP vertical slice & starter spec', 'docs/MVP-VERTICAL-SLICE-SPEC.md'),
         ('Branch 08 quarter mile', 'research/08-racing/CINDER-08-racing.html'), ('Racing model and tests', 'research/08-racing/README.md'),
         ('Branch 08 suspension & track lab', 'research/08-suspension/CINDER-08-suspension.html'), ('Suspension lab notes', 'research/08-suspension/README.md'), ('Branch 08-03 suspension & track spec', 'docs/SUSPENSION-08-03-SPEC.md'),
         ('Engine Lab R2 bench', 'research/05-01/CINDER-05-01.html'), ('R2 run and test notes', 'research/05-01/README.md'),

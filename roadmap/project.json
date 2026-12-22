@@ -240,7 +240,7 @@
      "detail": "Headers determine single or twin configuration, engine fit, flange, runner geometry and wastegate provisions. Turbo is a separate purchase.",
      "options": "Choose paired turbo slots, matching requirements, sequential support and adapters.",
      "test": "Single header accepts one turbo; twin accepts two compatible units.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "06-02",
@@ -258,7 +258,7 @@
      "detail": "Match outlet and configuration; diameter and routing influence restriction, pressure loss and response.",
      "options": "Choose single/twin sizes, catted/catless and materials.",
      "test": "Undersized pipe limits flow rather than granting flat gains.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "06-04",
@@ -276,7 +276,7 @@
      "detail": "Model pressure release during throttle closure, sealing, response and surge; mechanical preload and electronic control where supported.",
      "options": "Choose atmospheric/recirculating variants, electronic thresholds and sound assets.",
      "test": "BOV changes transient response, not steady-state horsepower bonus.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "06-06",
@@ -715,8 +715,8 @@
   },
   {
    "id": "D-P2",
-   "name": "MVP scope",
-   "status": "open",
+   "name": "MVP scope (offline single-player vertical slice: 3 starters, garage, sorted store, paid dyno, strip vs AI, cash payouts, local save)",
+   "status": "decided",
    "blocks": [
     "11-06",
     "01-01"
@@ -745,7 +745,7 @@
   },
   {
    "id": "D-P5",
-   "name": "Progression model",
+   "name": "Progression model (starters & $27.5k budget decided: NA V8, JDM 4-cyl, Import V6 + 1-2 basic mods; career/payout curve open)",
    "status": "open",
    "blocks": [
     "01-03",
@@ -765,8 +765,8 @@
   },
   {
    "id": "D-P7",
-   "name": "Installation time",
-   "status": "open",
+   "name": "Installation time (instant swaps, zero labor time)",
+   "status": "decided",
    "blocks": [
     "02-03",
     "01-01"
@@ -1095,9 +1095,26 @@
    "engine/cinder-durability.js",
    "engine/test-durability.js"
   ],
+  "04-01": [
+   "core/catalog-order.js",
+   "core/test-catalog-order.cjs"
+  ],
+  "06-01": [
+   "research/06-boost/headers.js",
+   "research/06-boost/boost.js",
+   "research/06-boost/check.cjs"
+  ],
   "06-02": [
    "engine/cinder-engine.js",
    "engine/check-boost.js"
+  ],
+  "06-03": [
+   "research/06-boost/boost.js",
+   "research/06-boost/check.cjs"
+  ],
+  "06-05": [
+   "research/06-boost/boost.js",
+   "research/06-boost/check.cjs"
   ],
   "06-06": [
    "engine/cinder-engine.js",
@@ -1143,6 +1160,12 @@
    "research/08-racing/race.js",
    "research/08-racing/check.cjs"
   ],
+  "08-02": [
+   "research/08-racing/race.js",
+   "core/suspension.js",
+   "research/08-unified-strip/app.js",
+   "research/08-unified-strip/check.cjs"
+  ],
   "08-03": [
    "core/suspension.js",
    "core/test-suspension.cjs",
@@ -1164,9 +1187,17 @@
   ]
  },
  "docs": {
+  "01-01": [
+   "docs/MVP-VERTICAL-SLICE-SPEC.md"
+  ],
   "05-06": [
    "docs/WEAR-SYSTEM-PROPOSAL-v01.md",
    "docs/DURABILITY-CONCEPT-v031.md"
+  ],
+  "06-01": [
+   "docs/BOOST-06-PROPOSAL-v01.md",
+   "research/06-boost/README.md",
+   "research/06-boost/CINDER-06-boost.html"
   ],
   "11-05": [
    "docs/SIM_MATH_AUDIT.md"
@@ -1187,6 +1218,10 @@
   "08-01": [
    "research/08-racing/README.md",
    "research/08-racing/CINDER-08-racing.html"
+  ],
+  "08-02": [
+   "research/08-unified-strip/README.md",
+   "research/08-unified-strip/CINDER-08-unified-strip.html"
   ],
   "08-03": [
    "docs/SUSPENSION-08-03-SPEC.md",
