@@ -58,7 +58,7 @@ function make(M,Sim){
      !Number.isFinite(launch)||launch<chassis.minLaunch||launch>chassis.maxLaunch||
      !Number.isFinite(shiftAt)||shiftAt<chassis.minShift||shiftAt>chassis.maxShift)throw Error('Check launch, shift and surface settings');
   const g=x.g, rows=[],rawTimes={},shifts=[];
-  let state=M.E.initialState(g),distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0,rollout=null;
+  let state=M.E.initialState(g),overState=x.creepPsi>0?M.E.initialState(g):null,distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0,rollout=null;
   let gripTime=0,capTime=0,rawZero60=null,peakLoad=0,peakKey='',transfer=0;
   const wheelRpm=v=>v*60/(2*Math.PI*radius);
   for(let i=0;i*dt<40;i++){
@@ -78,6 +78,17 @@ function make(M,Sim){
    const step=M.E.step(g,state,{rpm,dt,gear:gear+1,load:cut?0:x.load,nitrous:!cut&&g.tune.nitrous_on});
    state=step.state;
    const r=step.row,delivered=M.delivery(r,x.hold,x.efficiency);
+   // Wastegate overshoot never adds power or ET: power stays at target boost while actual manifold
+   // boost and mechanical loads are evaluated at the creeping boost state.
+   let overRow=null;
+   if(overState){
+    g.tune.boost=x.boost+x.creepPsi;
+    try{
+     const over=M.E.step(g,overState,{rpm,dt,gear:gear+1,load:cut?0:x.load,nitrous:!cut&&g.tune.nitrous_on});
+     overState=over.state;overRow=over.row;
+    }finally{g.tune.boost=x.boost}
+   }
+   const loadRow=overRow||r;
    // Launch holds the engine at the requested RPM until road speed catches up.
    const wheelTq=cut?0:delivered.tq*ratio*x.efficiency;
    const wheelHp=wheelTq*wheelRpm(v)/5252;
@@ -90,11 +101,11 @@ function make(M,Sim){
    const acceleration=(force-drag-rolling)/effective;
    transfer+=(.18*acceleration/G-transfer)*(1-Math.exp(-dt/.12));
 
-   for(const [key,load] of Object.entries(M.loads(c,g,r))){
+   for(const [key,load] of Object.entries(M.loads(c,g,loadRow))){
     if(load.use>peakLoad){peakLoad=load.use;peakKey=key}
    }
    const row={time,feet:distance/FT,mph:v/MPH,gear:gear+1,rpm,crankHp:r.hp,crankTq:r.tq,
-    cappedTq:delivered.tq,wheelTq,wheelHp,wheelRpm:wheelRpm(v),psi:r.psi,force,drag,rolling,acceleration,
+    cappedTq:delivered.tq,wheelTq,wheelHp,wheelRpm:wheelRpm(v),psi:loadRow.psi,force,drag,rolling,acceleration,
     status:shifting?'Shifting':limiter?'Rev limit':gripLimited?'Grip limited':r.tq>x.hold?'Torque capped':locked<rpm?'Launching':'Hooked'};
    rows.push(row);
    yield row;

@@ -76,3 +76,14 @@ for(const car of M.D.cars.filter(car=>car.engine_layout!=='Electric')){
  check(c);n++;
 }
 console.log('PASS',n,'combustion cars, compatible drivetrain layouts and every induction type');
+// Live race tracks wastegate overshoot boost and load without rewarding creep with free power or ET.
+{
+ const creepBuild={...fit(M.start(cam,null,'turbo'),'ID2600-XDS Injectors','Dual Race Fuel Pumps','Terminator X Max ECU'),boost:20,mode:'override'};
+ const fixedGate=fit(creepBuild,'60mm External Wastegate');
+ const x=M.solve(creepBuild),v=check(creepBuild),vFixed=check(fixedGate);
+ const peakPsi=Math.max(...v.rows.map(r=>r.psi));
+ assert(x.creepPsi>1&&peakPsi>=x.effectiveBoost-1,'overshoot psi '+peakPsi+' vs '+x.effectiveBoost);
+ assert(v.peakLoad>vFixed.peakLoad+.1,'overshoot load '+v.peakLoad+' vs '+vFixed.peakLoad);
+ assert(vFixed.et<=v.et+.05,'larger wastegate should not be slower than creeping build '+vFixed.et+' vs '+v.et);
+ console.log('PASS live race wastegate overshoot',peakPsi.toFixed(1),'psi,',Math.round(v.peakLoad*100)+'% load');
+}

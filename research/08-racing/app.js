@@ -181,10 +181,11 @@ function diagnostics(){
  }
  for(const warning of new Set(warnings))add(warning,true);
  if(x.action!=='none'){
-  const part=ImpactLab.LABEL[x.limit?.k];
+  const part=ImpactLab.LABEL[x.limit?.k||x.w?.k];
   const action=x.shotOff?'Nitrous disabled':engineActions[x.action];
   add(action+(part?' · '+part:''),true);
  }
+ if(x.creepPsi>0)add('Wastegate overshoot · +'+fmt(x.creepPsi,1)+' psi past target (judged at '+fmt(x.effectiveBoost,1)+' psi; fit a larger wastegate).',true);
  for(const flag of Object.keys(x.o.events))add('Dyno · '+flag,true);
  if(pass.peakLoad>1.001)add(ImpactLab.LABEL[pass.peakKey]+' reached '+fmt(pass.peakLoad*100)+'% load in the live run.',true);
  if(!list.childElementCount)add('No grip or torque limit during this pass.');
@@ -280,7 +281,7 @@ try{
   const bench=imported.parts.map(id=>M.byId[id]).filter(p=>p.bench);
   if(bench.length){
    imported.parts=imported.parts.filter(id=>!M.byId[id].bench);
-   $('importWarning').textContent='Bench-only '+(bench.length===1?'part':'parts')+' ignored by fitment · '+bench.map(p=>p.name).join(', ');
+   $('importWarning').textContent='Bench-only '+(bench.length===1?'part':'parts')+' removed for race · '+bench.map(p=>p.name).join(', ');
   }
  }
 }catch(e){imported=null;$('importWarning').textContent='Could not load the bench build. '+e.message}
