@@ -147,8 +147,8 @@ function finish(result){
 function compare(){
  $('pin').disabled=!!live||(!pass&&!pin);
  $('pin').textContent=pin?'Clear pin':'Pin run';
- $('pinned').textContent=pin?'Pinned · '+name(pin.chassis.car)+' · '+fmt(pin.chassis.x.crankHp)+' hp · '+pin.surface+' · '+fmt(pin.et,3)+' s':'';
- const splits=[['60 ft',v=>v.times[60]],['330 ft',v=>v.times[330]],['⅛ mile',v=>v.times[660]],['⅛ mph',v=>v.eighthTrap],['1,000 ft',v=>v.times[1000]],['¼ mile',v=>v.et],['¼ mph',v=>v.trap],['0–60 mph',v=>v.zero60]];
+ $('pinned').textContent=pin?'Pinned · '+name(pin.chassis.car)+' · '+fmt(pin.chassis.x.crankHp)+' hp · '+pin.surface+' · '+fmt(pin.et,3)+' s (raw '+fmt(pin.rawEt,3)+' s)':'';
+ const splits=[['60 ft',v=>v.times[60]],['330 ft',v=>v.times[330]],['⅛ mile',v=>v.times[660]],['⅛ mph',v=>v.eighthTrap],['1,000 ft',v=>v.times[1000]],['¼ mile',v=>v.et],['¼ mph',v=>v.trap],['0–60 mph',v=>v.zero60],['1 ft rollout',v=>v.rollout],['60 ft · raw',v=>v.rawTimes[60]],['¼ mi · raw',v=>v.rawEt],['0–60 · raw',v=>v.rawZero60]];
  $('slip').innerHTML=splits.map(([label,get])=>{
   const a=pass?get(pass):null,b=pin?get(pin):null,speed=label.endsWith('mph')&&!label.startsWith('0'),d=speed?1:3;
   const delta=a==null||b==null?null:Number((a-b).toFixed(d));
@@ -161,7 +161,7 @@ function chart(){
  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
  const key=$('channel').value,power=key==='power',series=power?['crankHp','wheelHp']:[key];
- $('legend').innerHTML=(power?'<span class="hot">Crank</span> · <span class="mint">Wheel</span>':'<span class="mint">Current</span>')+(pin?' · Dashed = pinned':'')+' · Seconds';
+ $('legend').innerHTML=(power?'<span class="hot">Crank</span> · <span class="mint">Wheel</span>':'<span class="mint">Current</span>')+(pin?' · Dashed = pinned':'')+' · Seconds from launch';
  const end=Math.max(1,current?.rows.at(-1)?.time||0,pin?.rows.at(-1).time||0);
  let top=1;
  for(const v of [current,pin])if(v)for(const r of v.rows)for(const k of series)top=Math.max(top,r[k]);

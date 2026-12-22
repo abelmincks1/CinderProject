@@ -57,14 +57,14 @@ function make(M,Sim){
   if(!Object.hasOwn(prep,surface)||!(dt===.01||dt===.005)||
      !Number.isFinite(launch)||launch<chassis.minLaunch||launch>chassis.maxLaunch||
      !Number.isFinite(shiftAt)||shiftAt<chassis.minShift||shiftAt>chassis.maxShift)throw Error('Check launch, shift and surface settings');
-  const g=x.g, rows=[],times={},shifts=[];
-  let state=M.E.initialState(g),distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0;
-  let gripTime=0,capTime=0,zero60=null,peakLoad=0,peakKey='',transfer=0;
+  const g=x.g, rows=[],rawTimes={},shifts=[];
+  let state=M.E.initialState(g),distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0,rollout=null;
+  let gripTime=0,capTime=0,rawZero60=null,peakLoad=0,peakKey='',transfer=0;
   const wheelRpm=v=>v*60/(2*Math.PI*radius);
   for(let i=0;i*dt<40;i++){
    // Append a display sample exactly at the interpolated finish beam.
-   const finished=times[1320]!=null;
-   const time=finished?times[1320]:i*dt;
+   const finished=rawTimes[1320]!=null;
+   const time=finished?rawTimes[1320]:i*dt;
    let ratio=gears[gear]*final,locked=wheelRpm(v)*ratio;
    if(!finished&&time>=shiftEnd&&locked>=shiftAt&&gear+1<gears.length){
     shiftFrom=locked; shiftEnd=time+shift;
@@ -100,17 +100,24 @@ function make(M,Sim){
    yield row;
    if(finished)break;
    const nextV=Math.max(0,v+acceleration*dt),nextD=distance+(v+nextV)*dt/2;
-   for(const ft of beams)if(distance<ft*FT&&nextD>=ft*FT)times[ft]=time+dt*(ft*FT-distance)/(nextD-distance);
-   if(zero60===null&&nextV>=60*MPH)zero60=time+dt*(60*MPH-v)/(nextV-v);
-   const elapsed=times[1320]!=null?times[1320]-time:dt;
+   if(rollout===null&&distance<FT&&nextD>=FT)rollout=time+dt*(FT-distance)/(nextD-distance);
+   for(const ft of beams)if(distance<ft*FT&&nextD>=ft*FT)rawTimes[ft]=time+dt*(ft*FT-distance)/(nextD-distance);
+   if(rawZero60===null&&nextV>=60*MPH)rawZero60=time+dt*(60*MPH-v)/(nextV-v);
+   const elapsed=rawTimes[1320]!=null?rawTimes[1320]-time:dt;
    if(gripLimited)gripTime+=elapsed;
    if(r.tq>x.hold)capTime+=elapsed;
-   if(zero60>times[1320])zero60=null;
+   if(rawZero60>rawTimes[1320])rawZero60=null;
    v+=(nextV-v)*elapsed/dt;distance=Math.min(1320*FT,nextD);
   }
+  // Strip clock starts after 1 ft of rollout; rawTimes keep elapsed time from first movement.
+  const times={};
+  if(rollout!=null)for(const ft of beams)if(rawTimes[ft]!=null)times[ft]=rawTimes[ft]-rollout;
+  const zero60=rawZero60!=null&&rollout!=null&&rawZero60>=rollout?rawZero60-rollout:null;
   const trap=ft=>times[ft]?66*FT/(times[ft]-times[ft-66])/MPH:null;
-  return {chassis,config:{...c,parts:[...c.parts]},surface,launch,shiftAt,rows,times,shifts,zero60,
-   et:times[1320]??null,trap:trap(1320),eighthTrap:trap(660),gripTime,capTime,peakLoad,peakKey};
+  return {chassis,config:{...c,parts:[...c.parts]},surface,launch,shiftAt,rows,rollout,
+   times,rawTimes,shifts,zero60,rawZero60,
+   et:times[1320]??null,rawEt:rawTimes[1320]??null,trap:trap(1320),eighthTrap:trap(660),
+   gripTime,capTime,peakLoad,peakKey};
  }
  function run(c,opts){
   const pass=stream(c,opts);

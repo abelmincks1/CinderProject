@@ -18,24 +18,24 @@ The Camaro SS (LT1 V8), BMW 335i (N54 inline-six) and RX-7 (13B rotary) start wi
 - **Gears** multiply transmitted torque by the selected ratio, final drive and efficiency. The live wheel HP trace uses axle torque and road-equivalent wheel RPM, so it starts at zero even when the engine is revving. It shows available power before the tire force limit. The tire model has no separate spinning-wheel state yet. During a shift drive force falls to zero while RPM falls toward the next gear. The rev limiter cuts drive at the top of the last gear.
 - **Launch and grip** use a launch RPM floor in first gear, a driven-axle load estimate with delayed weight transfer, tire grip and surface. Launch perks taper to zero at 60 mph. A differential's grip and capacity can improve performance without adding engine power. The lightweight flywheel's physical weight, rotational inertia and shift time are separate effects.
 - **Motion** uses the lesser of available force and traction, minus rolling resistance and aerodynamic drag, divided by vehicle mass plus reflected inertia. Launch acceleration uses a slipping clutch until RPM catches up. The 0.33 m rolling radius, 0.65 m² drag area, 3.73 stock final drive, gear-count tables, inertia, staging, surface coefficients and load transfer are gameplay assumptions. Chassis weight includes fitted parts and a swap weight adjustment.
-- **Time slip** starts at launch. Distance crossings are interpolated within the fixed step. Trap is average speed over the final 66 ft of each measured distance. A pass times out at 40 s. A missing split remains blank. Reaction time and staging rollout are deferred.
+- **Time slip** starts after 1 ft of rollout, matching a drag strip clock. Launch-to-finish (`raw`) splits and the rollout time are shown alongside it for comparison. Distance crossings are interpolated within the fixed step. Trap is average speed over the final 66 ft of each measured distance (unchanged by rollout). The live trace still plots seconds from launch. A pass times out at 40 s. A missing split remains blank. Reaction time is deferred.
 - **Sets** retain the parts bench's approved cooling and driveline features. Cooling retains heat headroom and its matched-air bonus. The five-pull heat test remains on the parts page. Passes start fresh. A complete driveline raises capacity and tightens gear spacing by contracting logarithmic gaps from first gear, with no extra engine HP. The bench's usable HP is a summary of a gear window and is never added again.
 
 ## Reproducible checks
 
-These are model results on the standard strip with the default shift and launch settings. They have not been matched to measured time slips.
+These are model results on the standard strip with the default shift and launch settings. Times use the 1 ft rollout strip clock; raw launch-to-finish times are shown in parentheses. They have not been matched to measured time slips.
 
 | Camaro SS 2016 | Crank hp | Wheel hp | 60 ft (s) | Quarter (s) |
 | --- | ---: | ---: | ---: | ---: |
-| Factory | 455 | 396 | 2.341 | 12.827 |
-| Limited-slip differential only | 455 | 396 | 2.29 | 12.731 |
-| Manual lightweight flywheel only | 455 | 396 | 2.33 | 12.749 |
+| Factory | 455 | 396 | 2.032 (2.341) | 12.518 (12.827) |
+| Limited-slip differential only | 455 | 396 | 1.987 (2.288) | 12.430 (12.731) |
+| Manual lightweight flywheel only | 455 | 396 | 2.023 (2.332) | 12.440 (12.749) |
 
 The V8-swapped AE86 stress case uses an upgraded clutch, gearbox and axles. Both runs produce 430 crank hp. The differential cap holds delivery to about 347 hp before losses on the stock unit. Fitting the limited-slip unit restores transmission of the full 430 hp before losses.
 
 ## Compared with published tests
 
-Run `node compare-slips.cjs`. It compares eight factory cars with [published figures](slips.json) and changes nothing in the model. The lab clock starts at first movement. A strip clock starts after about 1 ft (rollout), which is worth about 0.3 s here, so the script also reports times with that foot removed. The figures come from search summaries, and most do not state whether rollout was used. The displayed time slip still includes the first foot until the owner decides.
+Run `node compare-slips.cjs`. It compares eight factory cars with [published figures](slips.json) and changes nothing in the power or grip model. The strip clock now starts after 1 ft of rollout (about 0.3 s here), and both rollout-adjusted and raw launch-to-finish times are displayed on the time slip and in the script output. The published figures come from search summaries, and most do not state whether rollout was used.
 
 ## Limits and next work
 

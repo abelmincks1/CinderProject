@@ -24,9 +24,15 @@ function check(c,opts){
  }
  for(const event of v.shifts)assert(event.to<event.from);
  near(v.trap,66*.3048/(v.et-v.times[1254])/.44704);
- near(v.rows.at(-1).feet,1320);near(v.rows.at(-1).time,v.et);
- const times=Object.values(v.times);
+ near(v.trap,66*.3048/(v.rawEt-v.rawTimes[1254])/.44704);
+ assert(v.rollout>0&&v.rollout<v.rawTimes[60]);
+ near(v.et,v.rawEt-v.rollout);
+ near(v.times[60],v.rawTimes[60]-v.rollout);
+ if(v.zero60!=null)near(v.zero60,v.rawZero60-v.rollout);
+ near(v.rows.at(-1).feet,1320);near(v.rows.at(-1).time,v.rawEt);
+ const times=Object.values(v.times),rawTimes=Object.values(v.rawTimes);
  assert(times.length===7&&times.every((t,i)=>!i||t>times[i-1]));
+ assert(rawTimes.length===7&&rawTimes.every((t,i)=>!i||t>rawTimes[i-1]));
  return v;
 }
 const stock=check(base),lsd=check(fit(base,'Limited-Slip Differential')),fly=check(fit(base,'Lightweight Flywheel'));

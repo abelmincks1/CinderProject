@@ -75,12 +75,12 @@ footer{color:var(--sub);font-size:13px}
 <div id="read" class="data"></div>
 </div>
 <div class="box">
-<div class="row"><h2>Time slip</h2><span class="tag">¼ mile</span></div>
+<div class="row"><h2>Time slip</h2><span class="tag">¼ mile · 1 ft rollout</span></div>
 <table><thead><tr><th>Split</th><th>Run</th><th>Pinned</th><th>Change</th></tr></thead><tbody id="slip"></tbody></table>
 <div id="notice" class="sub"></div>
 <details><summary>Dyno, parts &amp; shift log</summary><div id="build" class="sub"></div></details>
 </div></div>
-<footer>Research prototype · Estimated gearing, losses, grip and drag. Timing starts at launch. No reaction time, rollout, saved wear or rewards. <a href="README.md">Model notes</a></footer>
+<footer>Research prototype · Estimated gearing, losses, grip and drag. Strip clock starts after 1 ft rollout; launch-to-finish times are shown for comparison. No reaction time, saved wear or rewards. <a href="README.md">Model notes</a></footer>
 </article></div></main>
 __SCRIPTS__
 </body></html>
