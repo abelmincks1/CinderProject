@@ -1,14 +1,17 @@
 /* CINDER Branch 09: rarity, drop machines, pity, serialized editions and collector prestige.
-   Rarity and finish are cosmetic. Nothing here changes a part or engine spec.
+   Rarity and finish are cosmetic. Nothing here changes a part or engine spec. Rarity only unlocks a craftsmanship prefix band
+   in modifiers.js, and every number a prefix changes is listed on item.modifier. item.spec stays the exact catalog entry.
 
    Every outcome comes from effectiveOdds() plus the seeded generator held in state.rngState. Tape and reel
    visuals use a forked generator, so drawing or skipping them never changes a result.
+   Prefixes also use a forked generator, so rolling, reforging or grading up never changes a later drop.
+   In a browser, load modifiers.js first. Without it items carry modifier: null and the machine shop is closed.
    Serial numbers are unique within one state. A global production cap needs one server-owned state.
    Machines have no price. The caller charges for a spin unless drop.usedRespinToken is true. */
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory();
-  else root.CinderRarity = factory();
-})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./modifiers.js'));
+  else root.CinderRarity = factory(root.CinderModifiers);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (Mods) {
 'use strict';
 
 function freeze(value) {
@@ -120,10 +123,10 @@ function defaultEditions() {
 function initialState(seed = 1, opts = {}) {
   if (!Number.isFinite(seed)) fail('BAD_SEED', 'Seed must be a finite number');
   return {
-    seed, rngState: seed >>> 0, credits: opts.credits ?? 600, respinTokens: 0, totalSpins: 0,
+    seed, rngState: seed >>> 0, cash: opts.cash ?? 10000, credits: opts.credits ?? 600, respinTokens: 0, totalSpins: 0,
     sinceRare: 0, sinceEpic: 0, sinceLegendary: 0, nextInstanceNum: 1,
     discoveredIds: [], discoveredRarity: {}, // Tier at first discovery, keyed like discoveredIds.
-    owned: [], duplicatesSalvaged: 0, salvageCreditsEarned: 0, jackpots: 0, history: [],
+    owned: [], duplicatesSalvaged: 0, salvageCreditsEarned: 0, reforges: 0, gradeUps: 0, jackpots: 0, history: [],
     editions: opts.editions ? clone(opts.editions) : defaultEditions()
   };
 }
@@ -141,6 +144,16 @@ function mulberry32(seed) {
     },
     state: () => a
   };
+}
+// One separate draw per item and shop visit. It reads the seed but never moves rngState, so drop odds cannot shift.
+function modifierDraw(s, instanceNum, visit) {
+  let h = 0x43494E44;
+  for (const part of [s.seed >>> 0, instanceNum, visit]) {
+    h = Math.imul(h ^ part, 0x85EBCA6B);
+    h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35);
+    h ^= h >>> 16;
+  }
+  return mulberry32(h).next();
 }
 const at = (list, u) => list[Math.floor(u * list.length)];
 function pickWeighted(weights, u) {
@@ -327,6 +340,11 @@ function creditSalvage(s, items, duplicates) {
   return credits;
 }
 const sameKey = (a, b) => a.itemId === b.itemId && a.finishId === b.finishId;
+const scoreOf = item => Mods ? Mods.scoreModifier(item.modifier) : 0;
+const firstModifier = (s, entry, kind, rarity, instanceNum) =>
+  Mods ? Mods.rollModifier(entry, kind, rarity, modifierDraw(s, instanceNum, 0)) : null;
+
+const catalogFields = entry => ({ catalogRarity: entry.rarity, statMult: 1, spec: clone(entry) });
 
 // Decides an outcome using exactly five draws. Changes only the generator, pity counters and edition counts.
 function rollOutcome(s, m, pools, opts) {
@@ -354,9 +372,12 @@ function spinInto(s, m, pools, opts) {
   // Visuals need the tiers as they stood before this spin issued a serial.
   const before = opts.visuals === false ? null : tiersOf(m, clone(s.editions), opts, pools);
   const { tiers, odds, rarity, prize, serial, roll, uBadge } = rollOutcome(s, m, pools, opts);
-  const card = makeCard(m.kind, rarity, prize, serial);
-  const instance = { instanceId: 'item-' + s.nextInstanceNum++, itemId: card.itemId, kind: m.kind, name: card.name,
-    category: card.category, rarity, finishId: card.finishId, edition: serial && { ...serial }, source: m.id };
+  const instanceNum = s.nextInstanceNum++, modifier = firstModifier(s, prize.entry, m.kind, rarity, instanceNum);
+  // Only the winning card names a prefix. Tape neighbors have none because they were never rolled.
+  const card = { ...makeCard(m.kind, rarity, prize, serial), modifier, reforgeCount: 0 };
+  const instance = { instanceId: 'item-' + instanceNum, itemId: card.itemId, kind: m.kind, name: card.name,
+    category: card.category, rarity, finishId: card.finishId, edition: serial && { ...serial }, source: m.id,
+    modifier: clone(modifier), reforgeCount: 0 };
 
   const badge = pickWeighted(reelWeights(m, tiers), uBadge); // Independent tier badge on the category reel.
   const reels = [categoryStop(card.category, badge), rarityStop(rarity), finishStop(card.finishId)];
@@ -369,7 +390,9 @@ function spinInto(s, m, pools, opts) {
   }
 
   const isNewDiscovery = discover(s, card.itemId, card.finishId, rarity);
-  const duplicate = s.owned.some(i => sameKey(i, instance) && rankOf(i.rarity) >= rankOf(rarity));
+  // A better prefix is not a duplicate, so auto-salvage never destroys the best roll.
+  const duplicate = s.owned.some(i => sameKey(i, instance) && rankOf(i.rarity) >= rankOf(rarity)
+    && (i.edition || rankOf(i.rarity) > rankOf(rarity) || scoreOf(i) >= scoreOf(instance)));
   let autoSalvaged = null;
   if (opts.autoSalvageDuplicates && duplicate && !serial) autoSalvaged = { credits: creditSalvage(s, [instance], 1) };
   else s.owned.push(instance);
@@ -380,7 +403,7 @@ function spinInto(s, m, pools, opts) {
   const visuals = before ? buildVisuals(m, pools, before, card, reels, mulberry32(s.rngState ^ 0x9E3779B9)) : { tape: null, strips: null };
   return {
     machineId: m.id, spin: s.totalSpins, roll, rarity, odds: { ...odds, jackpotChance: jackpotChanceOf(m, tiers, odds.odds) },
-    item: { instanceId: instance.instanceId, ...card, catalogRarity: prize.entry.rarity, statMult: 1, spec: clone(prize.entry) },
+    item: { instanceId: instance.instanceId, ...card, ...catalogFields(prize.entry) },
     isNewDiscovery, prestigeGained: isNewDiscovery ? RARITIES[rarity].prestige : 0,
     autoSalvaged, usedRespinToken, categoryFallback: tiers[rarity].categoryFallback,
     tape: visuals.tape, winnerIndex: WINNER_INDEX,
@@ -414,12 +437,16 @@ function salvageItem(state, instanceId) {
   return { state: next, creditsAwarded, salvaged };
 }
 
-// Keeps every serialized copy. Without one, keeps the highest tier copy, then the oldest.
+// Keeps every serialized copy. Without one, keeps the highest tier copy, then the best prefix, then the oldest.
+function betterCopy(a, b) {
+  if (a.edition || b.edition) return !!a.edition - !!b.edition;
+  return rankOf(a.rarity) - rankOf(b.rarity) || scoreOf(a) - scoreOf(b);
+}
 function salvageDuplicates(state) {
   const next = clone(state), kept = new Map();
   for (const item of next.owned) {
     const key = keyOf(item.itemId, item.finishId), best = kept.get(key);
-    if (!best || (!best.edition && (item.edition || rankOf(item.rarity) > rankOf(best.rarity)))) kept.set(key, item);
+    if (!best || betterCopy(item, best) > 0) kept.set(key, item);
   }
   const keep = i => i.edition || kept.get(keyOf(i.itemId, i.finishId)) === i;
   const salvaged = next.owned.filter(i => !keep(i));
@@ -427,10 +454,11 @@ function salvageDuplicates(state) {
   return { state: next, creditsAwarded: creditSalvage(next, salvaged, salvaged.length), salvaged };
 }
 
+const entryOf = (catalog, kind, itemId) => Object.values((catalog && catalog[kind]) || {}).find(p => p.id === itemId);
+
 function craftItem(catalog, state, { itemId, finishId, rarity, kind } = {}) {
   const kinds = kind ? [kindOf(kind)] : ['parts', 'engines'];
-  const found = kinds.map(k => ({ k, entry: Object.values((catalog && catalog[k]) || {}).find(p => p.id === itemId) }))
-    .find(f => f.entry);
+  const found = kinds.map(k => ({ k, entry: entryOf(catalog, k, itemId) })).find(f => f.entry);
   if (!found) fail('UNKNOWN_ITEM', 'Unknown item ' + itemId);
   const { k, entry } = found, tier = rarity || entry.rarity;
   if (!own(RARITIES, tier) || !poolsOf(catalog, k)[tier].includes(entry)) {
@@ -441,11 +469,63 @@ function craftItem(catalog, state, { itemId, finishId, rarity, kind } = {}) {
   if (state.credits < cost) fail('INSUFFICIENT_CREDITS', 'Needs ' + cost + ' Craft Credits');
   const next = clone(state);
   next.credits -= cost;
-  const item = { instanceId: 'item-' + next.nextInstanceNum++, itemId, kind: k, name: nameOf(entry, k),
-    category: categoryOf(entry, k), rarity: tier, finishId, edition: null, source: 'craft' };
+  const instanceNum = next.nextInstanceNum++;
+  const item = { instanceId: 'item-' + instanceNum, itemId, kind: k, name: nameOf(entry, k),
+    category: categoryOf(entry, k), rarity: tier, finishId, edition: null, source: 'craft',
+    modifier: firstModifier(next, entry, k, tier, instanceNum), reforgeCount: 0 };
   next.owned.push(item);
   discover(next, itemId, finishId, tier);
-  return { state: next, item: { ...item, catalogRarity: entry.rarity, statMult: 1, spec: clone(entry) } };
+  return { state: next, item: { ...clone(item), ...catalogFields(entry) } };
+}
+
+// ---- Machine shop ----
+
+// A copy of the state plus the owned item and its catalog entry, for one shop visit.
+function shopVisit(catalog, state, instanceId) {
+  if (!Mods) fail('MODIFIERS_UNAVAILABLE', 'Load modifiers.js before rarity.js to use the machine shop');
+  const next = clone(state), item = next.owned.find(i => i.instanceId === instanceId);
+  if (!item) fail('UNKNOWN_INSTANCE', 'No owned item ' + instanceId);
+  const entry = entryOf(catalog, item.kind, item.itemId) || fail('UNKNOWN_ITEM', 'Unknown item ' + item.itemId);
+  return { next, item, entry, previousModifier: item.modifier || null };
+}
+// Saves from before the machine shop have no cash, so they start at zero here.
+function pay(s, price) {
+  for (const [currency, code, unit] of [['cash', 'INSUFFICIENT_CASH', 'cash'], ['credits', 'INSUFFICIENT_CREDITS', 'Craft Credits']]) {
+    if ((s[currency] || 0) < (price[currency] || 0)) fail(code, 'Needs ' + price[currency] + ' ' + unit);
+  }
+  for (const currency of Object.keys(price)) s[currency] = (s[currency] || 0) - price[currency];
+}
+const shopDraw = (s, item) => modifierDraw(s, Number(item.instanceId.replace(/\D/g, '')), s.reforges + s.gradeUps);
+
+/* Rolls a different prefix from the item's own band. opts.currency: 'cash' (default) or 'credits'.
+   Serialized items can be reforged. Rarity, finish, serial and prestige never change. */
+function reforgeItem(catalog, state, instanceId, opts = {}) {
+  const currency = opts.currency ?? 'cash';
+  if (currency !== 'cash' && currency !== 'credits') fail('UNKNOWN_CURRENCY', 'Unknown currency ' + currency);
+  const { next, item, entry, previousModifier } = shopVisit(catalog, state, instanceId);
+  const cost = { [currency]: Mods.reforgeCost(entry, item.rarity, RARITIES[item.rarity].salvageCredits)[currency] };
+  pay(next, cost);
+  next.reforges = (next.reforges || 0) + 1;
+  next.gradeUps = next.gradeUps || 0;
+  item.modifier = Mods.reforgeModifier(entry, item.kind, item.rarity, previousModifier && previousModifier.id, shopDraw(next, item));
+  item.reforgeCount = (item.reforgeCount || 0) + 1;
+  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, cost, previousModifier, prestigeGained: 0 };
+}
+
+/* Raises an unserialized item one rarity and rolls a fresh prefix there, up to Legendary. Costs cash and Craft Credits.
+   The finish stays, even one the new rarity cannot drop, so the discovery key is unchanged and no prestige is earned.
+   Every step costs more Craft Credits than it adds to the salvage value. */
+function gradeUpItem(catalog, state, instanceId) {
+  const { next, item, entry, previousModifier } = shopVisit(catalog, state, instanceId);
+  if (item.edition) fail('EDITION_LOCKED', 'Serialized items cannot be graded up');
+  const info = Mods.gradeUpInfo(item.rarity) || fail('MAX_GRADE', RARITIES[item.rarity].label + ' is the highest grade the shop can make');
+  const from = item.rarity, cost = { cash: info.cash, credits: info.credits };
+  pay(next, cost);
+  next.gradeUps = (next.gradeUps || 0) + 1;
+  next.reforges = next.reforges || 0;
+  item.rarity = info.to;
+  item.modifier = Mods.rollModifier(entry, item.kind, item.rarity, shopDraw(next, item));
+  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, from, to: info.to, cost, previousModifier, prestigeGained: 0 };
 }
 
 function prestigeSummary(state) {
@@ -497,5 +577,5 @@ function runOddsAudit(catalog, machineId, spins = 10000, seed = 1, opts = {}) {
 
 return { RARITY_ORDER, RARITIES, FINISHES, MACHINES, PITY_RULES, EDITION_CHANCE, JACKPOTS,
   TAPE_LENGTH, WINNER_INDEX, defaultEditions, initialState, effectiveOdds, spin, spinBatch,
-  salvageItem, salvageDuplicates, craftItem, prestigeSummary, runOddsAudit };
+  salvageItem, salvageDuplicates, craftItem, reforgeItem, gradeUpItem, prestigeSummary, runOddsAudit };
 });
