@@ -4,13 +4,13 @@
 <title>CINDER · Quarter mile</title>
 <style>
 @font-face{font-family:Barlow;font-weight:700;src:url(data:font/ttf;base64,__FONT__) format("truetype")}
-:root{color-scheme:dark;--ink:#f2f5f6;--sub:#a6b3be;--line:#31404c;--hot:#ff8053;--mint:#70e6c3;--amber:#edbd77;--panel:#141e26}
+:root{color-scheme:dark;--ink:#f2f5f6;--sub:#a6b3be;--line:#31404c;--hot:#ff8053;--mint:#70e6c3;--amber:#edbd77;--cyan:#66d9ff;--panel:#141e26}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;color:var(--ink);background:#0b1117;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
 main{max-width:1180px;margin:auto;padding:18px 20px 48px}
 header,.row{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
 header{padding:0 0 16px;border-bottom:1px solid var(--line);margin-bottom:18px}
-.logo,h1,h2,.stats b{font:700 26px/1 Barlow,system-ui,sans-serif;margin:0}
+.logo,h1,h2,.stats b,.pcr-read b{font:700 26px/1 Barlow,system-ui,sans-serif;margin:0}
 .logo{letter-spacing:2px}.logo i{display:inline-block;width:7px;height:18px;background:var(--hot);transform:skew(-18deg);margin-right:4px}
 h1{font-size:clamp(28px,5vw,42px)}h2{font-size:23px}
 small,label,summary,.sub{color:var(--sub);font-size:13px}small{display:block}
@@ -25,11 +25,33 @@ summary{min-height:44px;font-weight:bold;color:var(--ink);cursor:pointer;padding
 details{border-top:1px solid var(--line);margin-top:14px}
 .primary{background:var(--hot);color:#1d1009;border-color:transparent}
 .stats b{display:block;font-size:clamp(34px,5vw,51px)}
-.hot,.stats div:first-child b{color:var(--hot)}.mint,.stats div:nth-child(4) b{color:var(--mint)}
+.hot,.stats div:first-child b{color:var(--hot)}.mint,.stats div:nth-child(4) b{color:var(--mint)}.amber{color:var(--amber)}
 .stats div{display:flex;flex-direction:column;justify-content:space-between;border-left:2px solid var(--line);padding-left:10px}
 .data b{font-size:18px}.data{row-gap:12px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 canvas{display:block;width:100%;height:214px;touch-action:pan-y;margin:8px 0 0}
+#strip{height:176px;border-radius:10px;border:1px solid #293844;background:#0a1016}
+#tach{height:54px;border-radius:8px;border:1px solid #263540;background:#0b1218;margin-top:8px}
+.pcr-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.pcr-opts label{margin-top:4px}
+.pcr-read{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.pcr-read div{background:#0e171f;border:1px solid #24333f;border-radius:8px;padding:7px 9px}
+.pcr-read b{display:block;font-size:22px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcr-stage{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-top:10px}
+.pcr-pad{display:grid;grid-template-columns:1.1fr 1fr;gap:10px;margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
+.pcr-left,.pcr-right{display:flex;flex-direction:column;gap:8px}
+.pcr-left-sub{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pedal{min-height:54px;font-size:14px;font-weight:750;letter-spacing:.4px;touch-action:none;user-select:none;-webkit-user-select:none;border-width:2px}
+.pedal-gas{flex:1;min-height:116px;background:#132a27;border-color:var(--mint);color:var(--mint);font-size:17px}
+.pedal-gas.held{background:var(--mint);color:#0b1715}
+.pedal-shift{min-height:58px;background:#242e38;border-color:#536677}
+.pedal-shift.ready{background:var(--hot);border-color:var(--hot);color:#1d1009}
+.pedal-shift.held{background:#344858;border-color:var(--mint)}
+.pedal-clutch{background:#232833;border-color:var(--amber);color:var(--amber)}
+.pedal-clutch.held{background:var(--amber);color:#1b1407}
+.pedal-nos{background:#122733;border-color:var(--cyan);color:var(--cyan);min-height:44px}
+.pedal-nos.held{background:var(--cyan);color:#081720}
+#pcrHint{margin-top:8px;font-size:12px}
 #channel{width:auto;margin:0}#message{color:var(--hot);margin-bottom:8px}#message:empty{display:none}
 #legend{margin-top:8px}
 .trace-meta{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 8px;margin-top:8px}
@@ -54,12 +76,12 @@ thead th{color:var(--sub);font-weight:500}tbody th{font-weight:500}td{white-spac
 a{color:var(--mint)}footer a{display:flex;width:fit-content;min-height:44px;align-items:center}
 footer{color:var(--sub);font-size:13px}
 @media(max-width:850px){.layout{grid-template-columns:260px 1fr;gap:12px}.stats,.data{grid-template-columns:1fr 1fr}}
-@media(max-width:700px){main{padding:12px}.layout{display:flex;flex-direction:column;gap:0}.layout>*{width:100%}.box{padding:13px}header{margin-bottom:12px;padding-bottom:10px}.logo{font-size:21px}.tag{font-size:10px}canvas{height:180px}.stats b{font-size:29px}.stats div{padding-left:8px}#options{margin-top:10px}}
-@media(max-width:460px){table{font-size:13px}td,th{padding-inline:3px}}
-@media(max-width:380px){.stats{grid-template-columns:1fr 1fr;gap:10px}.controls{grid-template-columns:1fr}}
+@media(max-width:700px){main{padding:12px}.layout{display:flex;flex-direction:column;gap:0}.layout>*{width:100%}.box{padding:13px}header{margin-bottom:12px;padding-bottom:10px}.logo{font-size:21px}.tag{font-size:10px}canvas{height:180px}#strip{height:152px}#tach{height:50px}.stats b{font-size:29px}.stats div{padding-left:8px}#options{margin-top:10px}.pcr-read{grid-template-columns:1fr 1fr}.pcr-read b{font-size:19px}}
+@media(max-width:460px){table{font-size:13px}td,th{padding-inline:3px}.pcr-stage{grid-template-columns:1fr 1fr}#pcrStopBtn{grid-column:1/-1}.pcr-pad{gap:8px}.pedal{font-size:13px;padding:6px 4px}.pedal-gas{min-height:108px}}
+@media(max-width:380px){.stats{grid-template-columns:1fr 1fr;gap:10px}.controls,.pcr-opts{grid-template-columns:1fr}}
 </style></head>
 <body><main>
-<header><div class="logo"><i></i><i></i><i></i> CINDER</div><span class="tag">08–01 &nbsp; / &nbsp; Racing lab</span></header>
+<header><div class="logo"><i></i><i></i><i></i> CINDER</div><span class="tag">08–01 / 08–02 &nbsp; / &nbsp; Racing lab</span></header>
 <div class="layout">
 <aside class="box">
 <div class="row"><h2>Setup</h2><button id="reset" style="width:auto">Reset</button></div>
@@ -84,6 +106,40 @@ footer{color:var(--sub);font-size:13px}
 <div class="actions"><button id="play" class="primary">Start race</button><button id="pin">Pin run</button></div>
 <div id="pinned" class="sub" aria-live="polite"></div>
 </div>
+<div class="box" id="pcrCard">
+<div class="row"><h2>Drag strip · Manual drive</h2><button id="soundBtn" type="button" style="width:auto">Sound: Off</button></div>
+<div class="pcr-opts">
+<label>Control mode<select id="driveMode"><option value="tap">Tap-Shift (N → 1st)</option><option value="clutch">Manual + Clutch</option></select></label>
+<label>Christmas tree<select id="treeMode"><option value="sportsman">Sportsman (0.5s)</option><option value="pro">Pro (0.4s)</option></select></label>
+</div>
+<canvas id="strip" aria-label="Quarter-mile drag strip view"></canvas>
+<canvas id="tach" aria-label="Tachometer and shift light"></canvas>
+<div class="pcr-read">
+<div><small>Gear</small><b id="pcrGear">N</b></div>
+<div><small>Speed</small><b id="pcrMph">0.0 mph</b></div>
+<div><small>Boost</small><b id="pcrBoost">0.0 psi</b></div>
+<div><small>Tires</small><b id="pcrTire">30°C · Cold</b></div>
+</div>
+<div class="pcr-stage">
+<button id="burnoutBtn" type="button">1. Burnout</button>
+<button id="stageBtn" type="button" class="primary">2. Stage &amp; Tree</button>
+<button id="pcrStopBtn" type="button" hidden>Stop</button>
+</div>
+<div class="pcr-pad">
+<div class="pcr-left">
+<button id="shiftUpBtn" type="button" class="pedal pedal-shift">SHIFT + / LAUNCH</button>
+<div class="pcr-left-sub">
+<button id="clutchBtn" type="button" class="pedal pedal-clutch">BRAKE</button>
+<button id="shiftDownBtn" type="button" class="pedal pedal-shift">SHIFT −</button>
+</div>
+</div>
+<div class="pcr-right">
+<button id="nosBtn" type="button" class="pedal pedal-nos" hidden>NITROUS</button>
+<button id="gasBtn" type="button" class="pedal pedal-gas">GAS</button>
+</div>
+</div>
+<div id="pcrHint" class="sub">Burnout heats tires into the 75–105°C window. Keys: W/↑ Gas · Space Clutch/Brake · E/→/Shift Up · Q/← Down · N Nitrous · B Burnout · R Stage.</div>
+</div>
 <div class="box">
 <div class="row"><h2>Run trace</h2><select aria-label="Trace channel" id="channel"><option value="power">Power · hp</option><option value="rpm">Engine · RPM</option><option value="mph">Speed · mph</option><option value="psi">Boost · psi</option></select></div>
 <div class="sub" id="legend"></div>
@@ -99,7 +155,7 @@ footer{color:var(--sub);font-size:13px}
 <div id="notice" class="sub"></div>
 <details><summary>Dyno, parts &amp; shift log</summary><div id="build" class="sub"></div></details>
 </div></div>
-<footer>Research prototype · Estimated gearing, losses, grip and drag. No reaction time, saved wear or rewards. <a href="README.md">Model notes</a></footer>
+<footer>Research prototype · Estimated gearing, losses, grip and drag. Interactive manual launch, burnout and tree prototype; no saved wear or rewards. <a href="README.md">Model notes</a></footer>
 </article></div></main>
 __SCRIPTS__
 </body></html>

@@ -87,3 +87,75 @@ console.log('PASS',n,'combustion cars, compatible drivetrain layouts and every i
  assert(vFixed.et<=v.et+.05,'larger wastegate should not be slower than creeping build '+vFixed.et+' vs '+v.et);
  console.log('PASS live race wastegate overshoot',peakPsi.toFixed(1),'psi,',Math.round(v.peakLoad*100)+'% load');
 }
+// Interactive PCR driving session: tire temp, burnout, trees, fouls, tap-shift, manual+clutch, shift timing, wheelie bars.
+{
+ // 1. Tire temperature grip curve: optimal 75-105 C beats cold and overheated.
+ assert(R.tireGripFactor(90)>R.tireGripFactor(30)&&R.tireGripFactor(90)>R.tireGripFactor(145));
+ near(R.tireGripFactor(90),1.04,1e-6);
+
+ // 2. Burnout heats tires while keeping distance at 0 ft and raising smoke.
+ const bo=R.createSession(base,{controlMode:'tap',startPhase:'burnout'});
+ const t0=bo.snapshot().tireTemp;
+ for(let i=0;i<90;i++)bo.step(.05,{throttle:1});
+ const afterBo=bo.snapshot();
+ assert(afterBo.phase==='burnout'&&afterBo.feet===0&&afterBo.tireTemp>t0+20&&afterBo.smoke>.4&&afterBo.wheelAngle>10);
+
+ // Helper to drive a full quarter-mile interactive session cleanly.
+ function drivePass(cfg,opts){
+  const s=R.createSession(cfg,opts);
+  s.stage();
+  s.startTree();
+  const mode=opts.controlMode||'tap';
+  const shiftAt=opts.shiftAt||s.chassis.autoShift;
+  const rtTarget=opts.rtTarget??.04;
+  let launched=false,snap=s.snapshot();
+  for(let i=0;i<2000&&!snap.finished;i++){
+   const isTree=snap.phase==='tree';
+   const holdClutch=mode==='clutch'&&(isTree&&!launched);
+   if(isTree&&!launched&&snap.treeTime>=snap.greenTime+rtTarget){
+    launched=true;
+    if(mode==='tap')s.shiftUp(false);
+   }
+   const clutchInput=mode==='clutch'&&!launched;
+   snap=s.step(.02,{throttle:1,clutch:clutchInput,nitrous:!!opts.nitrous});
+   if(snap.phase==='running'&&snap.gear<snap.maxGear&&snap.rpm>=shiftAt){
+    s.shiftUp(opts.useClutchOnShift!==false);
+   }
+  }
+  assert(snap.finished&&snap.result&&Number.isFinite(snap.result.et),'interactive pass did not finish');
+  return snap.result;
+ }
+
+ // 3. Warm tires after burnout launch quicker (60 ft) than cold 30 C tires on factory Camaro SS.
+ const cold=drivePass(base,{controlMode:'tap',tireTemp:30});
+ const warm=drivePass(base,{controlMode:'tap',tireTemp:90});
+ assert(warm.times[60]<cold.times[60],'warm 60ft '+warm.times[60]+' should beat cold '+cold.times[60]);
+ assert(!warm.foul&&warm.reactionTime>=0&&warm.reactionTime<.08);
+
+ // 4. Sportsman (1.5s) & Pro (0.4s) red-light foul detection.
+ const foulPass=drivePass(base,{controlMode:'tap',treeMode:'pro',rtTarget:-.12});
+ assert(foulPass.foul===true&&foulPass.reactionTime<0,'expected pro-tree red light foul');
+ const proClean=drivePass(base,{controlMode:'tap',treeMode:'pro',rtTarget:.05});
+ assert(proClean.foul===false&&proClean.reactionTime>=.04);
+
+ // 5. Manual + Clutch mode works and no-clutch shifting on a manual gearbox grades 'grind'.
+ const clutchClean=drivePass(base,{controlMode:'clutch',treeMode:'sportsman',tireTemp:90,useClutchOnShift:true});
+ const clutchGrind=drivePass(base,{controlMode:'clutch',treeMode:'sportsman',tireTemp:90,useClutchOnShift:false});
+ assert(clutchClean.shiftGrades.length>0&&!clutchClean.shiftGrades.includes('grind'));
+ assert(clutchGrind.shiftGrades.includes('grind')&&clutchGrind.et>clutchClean.et,'grind should slow ET');
+
+ // 6. Early shifting slows ET without altering steady dyno power.
+ const early=drivePass(base,{controlMode:'tap',tireTemp:90,shiftAt:4200});
+ assert(early.et>warm.et+.15,'early shift '+early.et+' should be slower than optimal '+warm.et);
+ near(early.chassis.x.crankHp,warm.chassis.x.crankHp);
+ near(early.chassis.x.wheelHp,warm.chassis.x.wheelHp);
+
+ // 7. Wheelie bars cap chassis pitch on a slick-hooked high-power RWD launch.
+ const highHp=fit(M.path(M.start(cam,null,'turbo')).config,'Drag Slicks');
+ const noBars=drivePass(highHp,{controlMode:'tap',tireTemp:92,surface:'prepared'});
+ const withBars=drivePass(fit(highHp,'Wheelie Bars'),{controlMode:'tap',tireTemp:92,surface:'prepared'});
+ const maxPitchNo=Math.max(...noBars.rows.map(r=>r.pitchDeg));
+ const maxPitchYes=Math.max(...withBars.rows.map(r=>r.pitchDeg));
+ assert(maxPitchNo>maxPitchYes+.8,'wheelie bars should cap pitch: '+maxPitchYes.toFixed(2)+' vs '+maxPitchNo.toFixed(2));
+ console.log('PASS interactive PCR session (burnout, tree/foul, tap+clutch, shifts, wheelie bars)',warm.et.toFixed(3),'s warm vs',cold.et.toFixed(3),'s cold · pitch',maxPitchNo.toFixed(1)+'° -> '+maxPitchYes.toFixed(1)+'°');
+}

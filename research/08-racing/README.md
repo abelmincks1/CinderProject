@@ -1,6 +1,20 @@
 # CINDER · Branch 08 racing lab
 
-**08-01, research prototype · 22 December 2026.** [Open the offline quarter mile](CINDER-08-racing.html). The original Build 02 baseline, isolated R2 model and older quarter-mile simulator remain available. No persistent wear, inventory, purchases, records or rewards.
+**08-01 / 08-02 / 08-03, research prototype · 22 December 2026.** [Open the offline quarter mile](CINDER-08-racing.html). The original Build 02 baseline, isolated R2 model and older quarter-mile simulator remain available. No persistent wear, inventory, purchases, records or rewards.
+
+## Two ways to run a pass
+
+- **Start race (Auto benchmark):** deterministic 3-second countdown and repeatable auto-shift pass (`RaceLab.stream` / `RaceLab.run`) for apples-to-apples part comparisons and pinning.
+- **Drag strip · Manual drive (Pixel Car Racer concept):** interactive quarter-mile prototype (`RaceLab.createSession`) with burnout tire heating, live Sportsman (`0.5s`) and Pro (`0.4s`) Christmas trees, reaction time & red-light foul detection, two-thumb touch pedals + desktop keyboard controls, independent driven-wheel spin/slip traction drop, chassis squat/pitch (with wheelie-bar pitch cap), optional Web Audio engine/turbo/tree synth, and full time-slip comparison against pinned Auto or Manual runs.
+
+### Manual PCR driving flow
+1. Choose **Tap-Shift (N → 1st)** or **Manual + Clutch**, and **Sportsman** or **Pro** tree.
+2. Tap **1. Burnout** (`B`) and hold **GAS** (`W` / `↑`) to spin the driven wheels and heat tires into the **75–105 °C Optimal (+4% grip)** window (cold 30 °C tires start at −10% grip; overheating past 115 °C loses grip again).
+3. Tap **2. Stage & Tree** (`R`) to carry your warmed tires onto the starting line.
+   - **Tap-Shift:** hold **GAS** on the 2-step rev limiter in Neutral, then tap **LAUNCH / SHIFT +** (`E` / `→` / `Shift`) right on Green. Watch the LED shift light and tap **SHIFT +** through the gears.
+   - **Manual + Clutch:** hold **CLUTCH** (`Space`) + **GAS** in 1st gear, dump **CLUTCH** on Green, and press **CLUTCH** on upshifts (no-clutch shifts on manual gearboxes incur a `GRIND!` delay).
+   - **Nitrous:** if a nitrous kit is fitted, hold **NITROUS** (`N`) at full throttle down the strip.
+4. Pin an Auto benchmark first, then try to beat it manually with a clean burnout, sharp reaction time, and timed shifts.
 
 ## First comparison
 
@@ -18,7 +32,7 @@ The Camaro SS (LT1 V8), BMW 335i (N54 inline-six) and RX-7 (13B rotary) start wi
 - **Gears** multiply transmitted torque by the selected ratio, final drive and efficiency. The live wheel HP trace uses axle torque and road-equivalent wheel RPM, so it starts at zero even when the engine is revving. It shows available power before the tire force limit. The tire model has no separate spinning-wheel state yet. During a shift drive force falls to zero while RPM falls toward the next gear. The rev limiter cuts drive at the top of the last gear.
 - **Launch and grip** use a launch RPM floor in first gear, a driven-axle load estimate with delayed weight transfer, tire grip and surface. Launch perks taper to zero at 60 mph. A differential's grip and capacity can improve performance without adding engine power. The lightweight flywheel's physical weight, rotational inertia and shift time are separate effects.
 - **Motion** uses the lesser of available force and traction, minus rolling resistance and aerodynamic drag, divided by vehicle mass plus reflected inertia. Launch acceleration uses a slipping clutch until RPM catches up. The 0.33 m rolling radius, 0.65 m² drag area, 3.73 stock final drive, gear-count tables, inertia, staging, surface coefficients and load transfer are gameplay assumptions. Chassis weight includes fitted parts and a swap weight adjustment.
-- **Time slip** starts after 1 ft of rollout, matching a drag strip clock. Launch-to-finish (`raw`) splits and the rollout time are shown alongside it for comparison. Distance crossings are interpolated within the fixed step. Trap is average speed over the final 66 ft of each measured distance (unchanged by rollout). The live trace still plots seconds from launch. A pass times out at 40 s. A missing split remains blank. Reaction time is deferred.
+- **Time slip** starts after 1 ft of rollout, matching a drag strip clock. Launch-to-finish (`raw`) splits and the rollout time are shown alongside it for comparison. Distance crossings are interpolated within the fixed step. Trap is average speed over the final 66 ft of each measured distance (unchanged by rollout). The live trace still plots seconds from launch. A pass times out at 40 s. A missing split remains blank. Interactive Manual PCR passes also record **Reaction time** (with red-light foul flags), **Launch tire temperature**, and **Shift grades** without modifying the deterministic Auto benchmark path.
 - **Sets** retain the parts bench's approved cooling and driveline features. Cooling retains heat headroom and its matched-air bonus. The five-pull heat test remains on the parts page. Passes start fresh. A complete driveline raises capacity and tightens gear spacing by contracting logarithmic gaps from first gear, with no extra engine HP. The bench's usable HP is a summary of a gear window and is never added again.
 
 ## Reproducible checks
@@ -41,7 +55,7 @@ Run `node compare-slips.cjs`. It compares eight factory cars with [published fig
 
 The live chassis still needs calibration against recorded slips. The shared engine suite retains the A90 Supra reflash torque miss at 23 psi. The RX-8 versus RX-7 comparison also remains open. No global power scaling was introduced. Electric cars are outside this combustion prototype.
 
-08-02, 08-03 and 08-06 are partially explored. Next compare grip and shift timing against reference slips, then introduce individual tire speeds, temperature and pressure, converter and clutch engagement, staging, reaction and driver-controlled shifts. No AI, burnout, wheelie, weather or event rules have been promoted.
+08-02 and 08-03 now include the interactive Pixel Car Racer driving feel prototype (burnout tire temp, Sportsman/Pro tree, reaction time & fouls, Tap-Shift & Manual+Clutch controls, independent wheelspin/slip-ratio traction loss, and spring-damper pitch/wheelie-bar preview). Next architectural milestone logged for `08-03` / `12`: keep Engine + Drivetrain as shared analytical equations feeding axle torque into a dedicated spring-damper / soft-body chassis, suspension, tire-sidewall and track-surface physics layer for organic run-to-run ET variation and close-up suspension-hook camera cuts. No AI, weather, saved wear or event rules have been promoted.
 
 ## Reproduce from the repository root
 

@@ -47,8 +47,11 @@ function make(M,Sim){
   const autoShift=clamp(x.o.peakHpRpm+500,minShift,maxShift);
   const minLaunch=Math.max(1200,g.e.start),maxLaunch=Math.floor(minShift*.92);
   const autoLaunch=clamp(Math.round(x.rpm*.5)+(g.one('clutch')?.id==='drivetrain_high_stall_converter_auto'?600:0),minLaunch,maxLaunch);
+  const hasNitrous=g.parts.some(p=>p.subcategory==='nitrous_system');
+  const hasWheelieBars=g.parts.some(p=>p.id==='suspension_wheelie_bars');
+  const transType=b.transType();
   return {x,car,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus,
-   minShift,maxShift,autoShift,minLaunch,maxLaunch,autoLaunch,warnings:b.warnings};
+   minShift,maxShift,autoShift,minLaunch,maxLaunch,autoLaunch,hasNitrous,hasWheelieBars,transType,warnings:b.warnings};
  }
  function* stream(c,opts={}){
   const chassis=setup(c);
@@ -136,7 +139,381 @@ function make(M,Sim){
   while(!step.done)step=pass.next();
   return step.value;
  }
- return {run,stream,setup,validate};
+ // Interactive Pixel-Car-Racer-style drag session (08-02 / 08-03):
+ // burnout tire heating, Christmas tree & reaction time, red-light fouls,
+ // independent driven wheel spin/slip, manual shifting, 2-step launch and chassis pitch.
+ function tireGripFactor(tempC){
+  if(tempC<75)return .90+.14*clamp((tempC-30)/45,0,1);
+  if(tempC<=105)return 1.04;
+  return Math.max(.86,1.04-.18*clamp((tempC-105)/50,0,1));
+ }
+ function createSession(c,opts={}){
+  const chassis=setup(c);
+  const {x,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus,hasNitrous,hasWheelieBars,transType}=chassis;
+  const surface=opts.surface||'strip';
+  const controlMode=opts.controlMode||'tap'; // 'tap' (Neutral->1st on green) or 'clutch' (hold clutch in 1st, dump on green)
+  const treeMode=opts.treeMode||'sportsman'; // 'sportsman' (3x0.5s) or 'pro' (0.4s)
+  const dtStep=opts.dt===.005?.005:.01;
+  const twoStepRpm=clamp(opts.launch??chassis.autoLaunch,chassis.minLaunch,chassis.maxLaunch);
+  if(!Object.hasOwn(prep,surface))throw Error('Invalid surface');
+  if(!['tap','clutch'].includes(controlMode))throw Error('Invalid control mode');
+  if(!['sportsman','pro'].includes(treeMode))throw Error('Invalid tree mode');
+  const g=x.g, greenTime=treeMode==='pro'?.4:1.5;
+  let state=M.E.initialState(g), overState=x.creepPsi>0?M.E.initialState(g):null;
+  let phase=opts.startPhase==='burnout'?'burnout':'staged';
+  let gear=phase==='staged'&&controlMode==='clutch'?1:0; // 0 = Neutral, 1..gears.length = drive gears
+  let rpm=g.e.start, wheelV=0, v=0, distance=0, time=0, treeTime=0;
+  let shiftEnd=0, shiftFrom=0, shiftDir=0, limiterTimer=0;
+  let rollout=null, rawZero60=null, reactionTime=null, foul=false, launchRpmActual=null, tireTempLaunch=null;
+  let tireTemp=clamp(opts.tireTemp??30,20,160), smoke=0, transfer=0, wheelAngle=0;
+  let pitchDeg=0, pitchVel=0, flaming=0, peakAccel=0, gripTime=0, capTime=0, peakLoad=0, peakKey='';
+  let callout={text:'',tone:'mint',until:0};
+  const rows=[], rawTimes={}, shifts=[], shiftGrades=[];
+  const wheelRpmOf=speed=>speed*60/(2*Math.PI*radius);
+  const setCallout=(text,tone='mint',dur=1.1)=>{callout={text,tone,until:time+dur}};
+  let lastRow=null, result=null;
+
+  function launchNow(fromTime){
+   if(phase==='running'||phase==='finished')return;
+   if(phase==='tree'){
+    const rt=treeTime-greenTime;
+    reactionTime=rt;
+    if(rt<0){foul=true;setCallout('RED LIGHT FOUL!','hot',1.8)}
+    else if(rt<=.06){setCallout('PERFECT TREE · '+rt.toFixed(3)+'s','mint',1.4)}
+    else if(rt<=.18){setCallout('SHARP LAUNCH · '+rt.toFixed(3)+'s','mint',1.2)}
+    else{setCallout('LAUNCH · '+rt.toFixed(3)+'s','amber',1.1)}
+   }else{
+    reactionTime=0;
+   }
+   launchRpmActual=rpm;
+   tireTempLaunch=tireTemp;
+   phase='running';
+   time=0;
+   flaming=.12;
+  }
+
+  function startBurnout(){
+   if(phase==='running'||phase==='finished')return;
+   phase='burnout';gear=1;v=0;distance=0;wheelV=0;treeTime=0;foul=false;reactionTime=null;
+   setCallout('BURNOUT · HOLD GAS TO HEAT TIRES','amber',1.5);
+  }
+  function stage(){
+   if(phase==='running'||phase==='finished')return;
+   phase='staged';v=0;distance=0;wheelV=0;treeTime=0;foul=false;reactionTime=null;
+   gear=controlMode==='clutch'?1:0;
+   rpm=g.e.start;smoke=0;pitchDeg=0;pitchVel=0;
+   setCallout(controlMode==='clutch'?'STAGED · HOLD CLUTCH + GAS':'STAGED · REV IN NEUTRAL, SHIFT+ ON GREEN','mint',1.6);
+  }
+  function startTree(){
+   if(phase==='running'||phase==='finished')return;
+   if(phase==='burnout')stage();
+   gear=controlMode==='clutch'?1:0;
+   phase='tree';treeTime=0;foul=false;reactionTime=null;
+   setCallout(treeMode==='pro'?'PRO TREE · WATCH AMBERS':'SPORTSMAN TREE · WATCH AMBERS','amber',1.2);
+  }
+  function shiftUp(clutchDown=false){
+   if(phase==='finished')return false;
+   if(phase==='burnout'){stage();return true}
+   if(phase==='staged'||phase==='tree'){
+    if(gear===0){
+     gear=1;
+     if(phase==='tree')launchNow();
+     else if(controlMode==='tap')setCallout('IN 1ST · PRESS STAGE TREE TO LAUNCH','amber',1.2);
+     return true;
+    }
+    return false;
+   }
+   if(phase!=='running')return false;
+   if(gear>=gears.length||time<shiftEnd)return false;
+   const fromRpm=rpm, ratioBefore=gears[Math.max(0,gear-1)]*final;
+   const manualGrind=controlMode==='clutch'&&transType==='manual'&&!clutchDown;
+   const shiftDur=shift+(manualGrind?.09:0);
+   // Grade shift timing against optimal powerband
+   let grade='good';
+   if(manualGrind){grade='grind';setCallout('NO CLUTCH · GRIND!','hot',1.0)}
+   else if(fromRpm>=x.rpm-80){grade='late';setCallout('HIT LIMITER!','hot',1.0)}
+   else if(Math.abs(fromRpm-chassis.autoShift)<=320){grade='perfect';setCallout('PERFECT SHIFT!','mint',1.0)}
+   else if(fromRpm<chassis.autoShift-320){grade='early';setCallout('EARLY SHIFT','amber',.9)}
+   else{grade='good';setCallout('GOOD SHIFT','mint',.8)}
+   shiftFrom=fromRpm;
+   gear++;
+   shiftEnd=time+shiftDur;
+   shiftDir=1;
+   flaming=.14;
+   const nextRatio=gears[gear-1]*final;
+   const toRpm=clamp(fromRpm*(nextRatio/ratioBefore),g.e.start,x.rpm);
+   shifts.push({time,gear,from:fromRpm,to:toRpm,grade});
+   shiftGrades.push(grade);
+   return true;
+  }
+  function shiftDown(clutchDown=false){
+   if(phase==='finished')return false;
+   if(phase==='staged'||phase==='tree'){
+    if(gear>0){gear--;return true}
+    return false;
+   }
+   if(phase!=='running'||gear<=1||time<shiftEnd)return false;
+   shiftFrom=rpm;
+   gear--;
+   shiftEnd=time+shift*.85;
+   shiftDir=-1;
+   shifts.push({time,gear,from:shiftFrom,to:clamp(wheelRpmOf(wheelV)*gears[gear-1]*final,g.e.start,x.rpm),grade:'down'});
+   return true;
+  }
+
+  function bulbs(){
+   if(phase==='burnout')return {preStage:false,stage:false,amber1:false,amber2:false,amber3:false,green:false,red:false};
+   if(phase==='staged')return {preStage:true,stage:true,amber1:false,amber2:false,amber3:false,green:false,red:false};
+   const t=phase==='tree'?treeTime:greenTime+time;
+   if(treeMode==='pro'){
+    const amb=t>=0&&t<greenTime;
+    return {preStage:true,stage:true,amber1:amb,amber2:amb,amber3:amb,green:!foul&&t>=greenTime,red:foul};
+   }
+   return {preStage:true,stage:true,amber1:t>=0&&t<.5,amber2:t>=.5&&t<1,amber3:t>=1&&t<1.5,green:!foul&&t>=1.5,red:foul};
+  }
+
+  function substep(dt,inp){
+   const throttle=clamp(Number(inp.throttle)||0,0,1);
+   const clutch=!!inp.clutch;
+   const brake=!!inp.brake;
+   const nosReq=hasNitrous&&!!inp.nitrous&&phase==='running'&&throttle>.85&&gear>=1&&time>=shiftEnd;
+   flaming=Math.max(0,flaming-dt);
+
+   if(phase==='finished')return;
+
+   // Burnout box: car held at 0 ft by line lock, spinning driven tires builds tire temperature
+   if(phase==='burnout'){
+    const ratio=gears[0]*final;
+    const targetRpm=g.e.start+throttle*(x.rpm-250-g.e.start);
+    rpm=clamp(rpm+(targetRpm-rpm)*(1-Math.exp(-dt*(throttle>.1?7:4.5))),g.e.start,x.rpm);
+    const spinV=throttle>.15?Math.max(0,(rpm/ratio)*(2*Math.PI*radius)/60):0;
+    wheelV=wheelV+(spinV-wheelV)*(1-Math.exp(-dt*9));
+    wheelAngle+=wheelV/radius*dt;
+    if(wheelV>2){
+     tireTemp=clamp(tireTemp+dt*(4.2+wheelV*.85),20,160);
+     smoke=clamp(smoke+dt*2.4,0,1);
+    }else{
+     tireTemp=clamp(tireTemp-dt*1.2,25,160);
+     smoke=Math.max(0,smoke-dt*2.2);
+    }
+    const st=M.E.step(g,state,{rpm,dt,gear:1,load:throttle*x.load,nitrous:false});
+    state=st.state;
+    const r=st.row;
+    pitchDeg+=(.6*throttle-pitchDeg)*(1-Math.exp(-dt*10));
+    lastRow={time:0,feet:0,mph:0,gear:1,rpm,crankHp:r.hp,crankTq:r.tq,cappedTq:r.tq,wheelTq:0,wheelHp:0,
+     wheelRpm:wheelRpmOf(wheelV),psi:r.psi,force:0,drag:0,rolling:0,acceleration:0,status:'Burnout'};
+    return;
+   }
+
+   // Staged / Christmas Tree countdown
+   if(phase==='staged'||phase==='tree'){
+    if(phase==='tree')treeTime+=dt;
+    // In clutch mode, releasing clutch while in gear with gas (or past green) launches immediately!
+    if(phase==='tree'&&controlMode==='clutch'&&gear>=1&&!clutch&&(throttle>.1||treeTime>=greenTime)){
+     launchNow();
+    }else if(phase==='tree'&&controlMode==='tap'&&gear>=1){
+     launchNow();
+    }
+    if(phase!=='running'){
+     // Free-rev on staging line (bounces crisply off 2-step launch RPM when holding throttle in tree/clutch/neutral)
+     const useTwoStep=controlMode==='tap'||(controlMode==='clutch'&&clutch)||phase==='tree';
+     const capRpm=useTwoStep?twoStepRpm:x.rpm-100;
+     if(throttle>.05){
+      const revRate=(2600+throttle*5800)/(1+crankI*2.5);
+      rpm+=revRate*dt;
+      if(rpm>=capRpm){
+       limiterTimer+=dt;
+       rpm=capRpm-(Math.sin(limiterTimer*48)>0?110:0);
+       if(useTwoStep&&Math.sin(limiterTimer*48)>0.7)flaming=.06;
+      }
+     }else{
+      rpm=Math.max(g.e.start,rpm-3800*dt);
+      limiterTimer=0;
+     }
+     rpm=clamp(rpm,g.e.start,x.rpm);
+     // Step engine so turbo spools slightly on 2-step!
+     const loadCmd=throttle>.1?(useTwoStep&&rpm>=capRpm-150?x.load*.72:throttle*x.load*.45):0;
+     const st=M.E.step(g,state,{rpm,dt,gear:1,load:loadCmd,nitrous:false});
+     state=st.state;
+     if(overState){
+      g.tune.boost=x.boost+x.creepPsi;
+      try{overState=M.E.step(g,overState,{rpm,dt,gear:1,load:loadCmd,nitrous:false}).state}finally{g.tune.boost=x.boost}
+     }
+     tireTemp=clamp(tireTemp-dt*.45,25,160);
+     smoke=Math.max(0,smoke-dt*2.5);
+     const r=st.row;
+     lastRow={time:0,feet:0,mph:0,gear,rpm,crankHp:r.hp,crankTq:r.tq,cappedTq:0,wheelTq:0,wheelHp:0,
+      wheelRpm:0,psi:r.psi,force:0,drag:0,rolling:0,acceleration:0,status:phase==='tree'?'Tree':'Staged'};
+     return;
+    }
+   }
+
+   // Live pass ('running')
+   const finished=rawTimes[1320]!=null;
+   const tNow=finished?rawTimes[1320]:time;
+   const activeGear=Math.max(1,gear);
+   const ratio=gears[activeGear-1]*final;
+   const shifting=tNow<shiftEnd;
+   const freeClutch=gear===0||(controlMode==='clutch'&&clutch);
+   const roadLocked=wheelRpmOf(v)*ratio;
+   const tireLocked=wheelRpmOf(Math.max(v,wheelV))*ratio;
+
+   if(shifting){
+    const targetTo=clamp(tireLocked,g.e.start,x.rpm);
+    const frac=clamp((shiftEnd-tNow)/Math.max(.02,shift),0,1);
+    rpm=clamp(targetTo+(shiftFrom-targetTo)*frac,g.e.start,x.rpm);
+   }else if(freeClutch){
+    if(throttle>.05)rpm=Math.min(x.rpm,rpm+(3200+throttle*5600)*dt);
+    else rpm=Math.max(g.e.start,rpm-3800*dt);
+   }else{
+    // Engaged in gear: engine speed follows driven wheel speed (with launch slip floor in 1st at low road speed)
+    const launchFloor=activeGear===1&&v<8&&throttle>.15?Math.max(g.e.start,rpm-2400*dt):g.e.start;
+    rpm=clamp(Math.max(tireLocked,launchFloor),g.e.start,x.rpm);
+   }
+
+   const hitLimiter=!shifting&&!freeClutch&&rpm>=x.rpm-5;
+   if(hitLimiter){
+    limiterTimer+=dt;
+    if(Math.sin(limiterTimer*55)>0)flaming=.05;
+   }else limiterTimer=0;
+   const cut=shifting||freeClutch||hitLimiter||(throttle<.04);
+
+   const engLoad=cut?0:throttle*x.load;
+   const step=M.E.step(g,state,{rpm,dt,gear:activeGear,load:engLoad,nitrous:nosReq&&!cut});
+   state=step.state;
+   const r=step.row, delivered=M.delivery(r,x.hold,x.efficiency);
+   let overRow=null;
+   if(overState){
+    g.tune.boost=x.boost+x.creepPsi;
+    try{
+     const over=M.E.step(g,overState,{rpm,dt,gear:activeGear,load:engLoad,nitrous:nosReq&&!cut});
+     overState=over.state;overRow=over.row;
+    }finally{g.tune.boost=x.boost}
+   }
+   const loadRow=overRow||r;
+
+   const wheelTq=cut?0:delivered.tq*ratio*x.efficiency;
+   const wheelHp=wheelTq*wheelRpmOf(v)/5252;
+   const available=wheelTq*NM/radius;
+   const normal=mass*G*clamp(driven+(drive==='AWD'?0:drive==='FWD'?-transfer:transfer),0,1);
+   const tempMult=tireGripFactor(tireTemp);
+   const peakTraction=normal*grip*prep[surface]*tempMult*(1+launchBonus*Math.max(0,1-v/(60*MPH)));
+
+   // Separate wheel speed vs road speed -> real slip ratio & wheelspin traction drop
+   const slipRatio=clamp((wheelV-v)/Math.max(v,3.2),0,2.5);
+   const slipPenalty=slipRatio>.22?1-.16*clamp((slipRatio-.22)/.85,0,1):1;
+   const traction=peakTraction*slipPenalty;
+   const force=Math.min(traction,available);
+   const gripLimited=available>traction+50;
+
+   // Update independent wheel speed (spins up under excess force, hooks back down to ground speed when traction wins)
+   if(cut){
+    wheelV=v+(wheelV-v)*Math.exp(-dt*18);
+   }else if(available>traction){
+    const spinAccel=(available-traction)/Math.max(25,wheelMass+18);
+    const maxWheelV=(x.rpm/ratio)*(2*Math.PI*radius)/60;
+    wheelV=Math.min(maxWheelV,Math.max(v,wheelV+spinAccel*dt*.38));
+   }else{
+    wheelV=v+(wheelV-v)*Math.exp(-dt*22);
+   }
+   wheelAngle+=Math.max(v,wheelV)/radius*dt;
+
+   // Tire heating from spin & cooling from speed
+   const spinDelta=Math.max(0,wheelV-v);
+   if(spinDelta>.8){
+    tireTemp=clamp(tireTemp+dt*(1.8+spinDelta*.55),20,160);
+    smoke=clamp(smoke+dt*3.2,0,1);
+   }else{
+    tireTemp=clamp(tireTemp-dt*(.35+v*.025),25,160);
+    smoke=Math.max(0,smoke-dt*3.0);
+   }
+
+   const brakeForce=brake?mass*G*.95:0;
+   const drag=.5*1.2*.65*v*v, rolling=roll*mass*G;
+   const effective=mass+wheelMass+(cut||roadLocked<rpm?0:crankI*(ratio/radius)**2);
+   const acceleration=(force-drag-rolling-brakeForce)/effective;
+   transfer+=(.18*acceleration/G-transfer)*(1-Math.exp(-dt/.12));
+
+   // Spring-damper chassis pitch (squat on launch, nose dip on shifts, wheelie bar cap)
+   const pitchCap=hasWheelieBars?2.2:5.8;
+   const driveBias=drive==='RWD'?1.15:drive==='AWD'?.85:.55;
+   const targetPitch=clamp((acceleration/G)*2.5*driveBias-(shifting?.7:0),-1.8,pitchCap);
+   const pitchAccel=(targetPitch-pitchDeg)*52-pitchVel*10.2;
+   pitchVel+=pitchAccel*dt;
+   pitchDeg=clamp(pitchDeg+pitchVel*dt,-2.2,pitchCap+.4);
+   if(acceleration>peakAccel)peakAccel=acceleration;
+
+   for(const [key,load] of Object.entries(M.loads(c,g,loadRow))){
+    if(load.use>peakLoad){peakLoad=load.use;peakKey=key}
+   }
+   const status=shifting?'Shifting':hitLimiter?'Rev limit':spinDelta>1.8||gripLimited?'Wheelspin':r.tq>x.hold?'Torque capped':roadLocked<rpm-150?'Launching':'Hooked';
+   const row={time:tNow,feet:distance/FT,mph:v/MPH,gear:activeGear,rpm,crankHp:r.hp,crankTq:r.tq,
+    cappedTq:delivered.tq,wheelTq,wheelHp,wheelRpm:wheelRpmOf(v),psi:loadRow.psi,force,drag,rolling,acceleration,
+    tireTemp,slipRatio,pitchDeg,status};
+   rows.push(row);
+   lastRow=row;
+
+   if(finished){
+    finishSession();
+    return;
+   }
+   const nextV=Math.max(0,v+acceleration*dt), nextD=distance+(v+nextV)*dt/2;
+   if(rollout===null&&distance<FT&&nextD>=FT)rollout=tNow+dt*(FT-distance)/(nextD-distance);
+   for(const ft of beams)if(distance<ft*FT&&nextD>=ft*FT)rawTimes[ft]=tNow+dt*(ft*FT-distance)/(nextD-distance);
+   if(rawZero60===null&&nextV>=60*MPH)rawZero60=tNow+dt*(60*MPH-v)/(nextV-v);
+   const elapsed=rawTimes[1320]!=null?rawTimes[1320]-tNow:dt;
+   if(gripLimited||spinDelta>1.2)gripTime+=elapsed;
+   if(r.tq>x.hold)capTime+=elapsed;
+   if(rawZero60>rawTimes[1320])rawZero60=null;
+   v+=(nextV-v)*elapsed/dt;
+   distance=Math.min(1320*FT,nextD);
+   time+=dt;
+   if(time>=40&&rawTimes[1320]==null)finishSession();
+  }
+
+  function finishSession(){
+   if(phase==='finished')return;
+   phase='finished';
+   const times={};
+   if(rollout!=null)for(const ft of beams)if(rawTimes[ft]!=null)times[ft]=rawTimes[ft]-rollout;
+   const zero60=rawZero60!=null&&rollout!=null&&rawZero60>=rollout?rawZero60-rollout:null;
+   const trap=ft=>times[ft]?66*FT/(times[ft]-times[ft-66])/MPH:null;
+   result={chassis,config:{...c,parts:[...c.parts]},surface,launch:Math.round(launchRpmActual??twoStepRpm),shiftAt:chassis.autoShift,
+    rows,rollout,times,rawTimes,shifts,zero60,rawZero60,
+    et:times[1320]??null,rawEt:rawTimes[1320]??null,trap:trap(1320),eighthTrap:trap(660),
+    gripTime,capTime,peakLoad,peakKey,peakAccel,
+    interactive:true,controlMode,treeMode,reactionTime,foul,launchRpmActual,tireTempLaunch,shiftGrades};
+  }
+
+  function stepFrame(dt,inp={}){
+   let rem=clamp(Number(dt)||0,0,.05);
+   while(rem>1e-9&&phase!=='finished'){
+    const h=Math.min(dtStep,rem);
+    substep(h,inp);
+    rem-=h;
+   }
+   return snapshot();
+  }
+
+  function snapshot(){
+   const b=bulbs();
+   const shiftLight=rpm>=x.rpm-80?'limiter':rpm>=chassis.autoShift-120?'shift':rpm>=chassis.autoShift-700?'warn':'off';
+   const stripTime=rollout!=null?Math.max(0,time-rollout):0;
+   const kitBottle=g.one('nitrous_system')?.stats.bottle_seconds||0;
+   return {
+    phase,bulbs:b,treeTime,greenTime,reactionTime,foul,controlMode,treeMode,
+    gear,maxGear:gears.length,rpm,redline:x.rpm,autoShift:chassis.autoShift,twoStepRpm,
+    mph:v/MPH,wheelSpeedMph:wheelV/MPH,feet:distance/FT,time,stripTime,
+    tireTemp,tireGripFactor:tireGripFactor(tireTemp),smoke,pitchDeg,wheelAngle,
+    flaming:flaming>0,shiftLight,hasNitrous,bottlePct:kitBottle?state.bottle/kitBottle:0,
+    callout:time<=callout.until?callout:null,
+    row:lastRow,rows,finished:phase==='finished',result
+   };
+  }
+
+  return {chassis,startBurnout,stage,startTree,shiftUp,shiftDown,step:stepFrame,snapshot};
+ }
+ return {run,stream,setup,validate,createSession,tireGripFactor};
 }
 return {make};
 })();
