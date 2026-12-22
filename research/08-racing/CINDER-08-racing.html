@@ -1241,7 +1241,7 @@ const TIER_SHARE=[.6,.6,.7,.8,.9,1];
 const ROTARY={
  ref:6800,
  stock:{rotor:340,housing:430,shaft:540}, // fitted ratings come from the shared catalog
- speed:[1,1.05,1.15,1.15,1.25,1.35],  // seal speed margin by seal tier
+ speed:[1,1.05,1.15,1.20,1.25,1.35],  // seal speed margin by seal tier. Bench trial, no source: tier 3 is set midway between its neighbours (was 1.15, tied with tier 2)
  knock:.08,                           // extra seal load per degree of knock. Piston engines use .035
  long:{rotor:1,housing:.75,shaft:.6}, // how each limit grows with rotor count: seals share fully, a longer stack and shaft do not
  side:.7                              // Renesis: side exhaust ports, more side seals and higher compression make it the weakest rotary under boost
@@ -1389,10 +1389,12 @@ function make(D0,Fit,Engine){
   const gateHp=g.turbo&&!lift.has('gate')?Math.max(g.supported*KIT_GATE,g.wg?.stats.gate_flow_hp||0):Infinity;
   const sweep=x=>{if(turbo)g.tune.boost=x.boost;g.tune.nitrous_rpm=x.nos;return E.sweep(g,{rpm:x.rpm,load:x.load})};
   const run=x=>{
-   const o=sweep(x);let w=worst(c,g,o.rows,lift),creep=0;
+   const o=sweep(x);let w=worst(c,g,o.rows,lift),creep=0,effectiveBoost=o.peakBoost;
    // A small wastegate lets boost climb past target, so the limit is judged at the overshoot.
-   if(o.peakHp>gateHp&&turbo){creep=cap((o.peakHp/gateHp-1)*8,0,10);w=worst(c,g,sweep({...x,boost:x.boost+creep}).rows,lift)}
-   return {...x,o,w,creep};
+   if(o.peakHp>gateHp&&turbo){creep=cap((o.peakHp/gateHp-1)*8,0,10);const over=sweep({...x,boost:x.boost+creep});w=worst(c,g,over.rows,lift);effectiveBoost=over.peakBoost}
+   // creepPsi: overshoot past the target. effectiveBoost: peak boost with that overshoot, which is what loads and wear
+   // are judged at. Same in both modes. Power, rows and peakBoost stay at the target, so overshoot never adds hp.
+   return {...x,o,w,creep,creepPsi:creep,effectiveBoost,gateHp};
   };
   const done=(x,action)=>{
    const lim=driveline(c,g);let k=null,hold=Infinity;
@@ -1444,7 +1446,10 @@ function make(D0,Fit,Engine){
   }
   return {now,free,gap,keys,caps,label:keys.length?keys.map(k=>LABEL[k]).join(' + '):'Nothing: this setup delivers all it can'};
  }
- const swap=(c,parts)=>{const subs=new Set(parts.map(p=>byId[p].subcategory));return{...c,parts:[...c.parts.filter(p=>!subs.has(byId[p].subcategory)),...parts]}};
+ // Parts with the same slot key replace one another: one power adder at a time, and one weight part per panel.
+ // Same keys as the duplicate check in ../08-racing/race.js. If two new parts share a slot, the last one wins.
+ const slotKey=p=>INDUCTION.includes(p.subcategory)?'induction':p.subcategory==='weight_reduction'?'weight_reduction:'+p.slot:p.subcategory;
+ const swap=(c,parts)=>{const last=new Map(parts.map(p=>[slotKey(byId[p]),p]));return{...c,parts:[...c.parts.filter(p=>!last.has(slotKey(byId[p]))),...last.values()]}};
  const fits=(c,p)=>{
   const build=E.build(c.car,swap(c,[p]).parts,c.engine||null,{});
   // A transmission conversion cannot silently discard an installed clutch or flywheel.
@@ -1472,6 +1477,9 @@ function make(D0,Fit,Engine){
  }
  // Heat after back-to-back pulls. The loss formula follows the Python sim. Trial: each radiator point adds 25 hp
  // of cooling to the stock allowance, and heat builds up over the pulls.
+ // Kept different from sim_lab on purpose. It uses max(stock x 1.6, radiator x 75), where a radiator does nothing
+ // until it beats the stock allowance: on a 455 hp car (728) the 6-point radiator (450) would be worthless.
+ // Adding to stock keeps every radiator tier useful. Oil cooler, fan and support parts are not counted here.
  function heat(c,x=solve(c)){
   const g=x.g,p=x.o.peakBoost,ic=g.one('intercooler'),rad=g.one('radiator'),meth=g.parts.some(q=>q.subcategory==='methanol_system')?.5:1;
   const load=x.hp*(1+Math.max(0,p)/60*.625),coolCap=(g.e.hp*1.6+(rad?.stats.cooling||0)*25)*g.buffs.cooling;
