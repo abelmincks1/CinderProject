@@ -12,6 +12,14 @@ function check(r){
  assert(Math.abs(r.mass-r.cfm*101325/(287.05*293.15)*.028316846592*1000/60)<1e-7);
  assert(r.residualFlow<.01);res=Math.max(res,r.residualFlow);peak=Math.max(peak,r.hp);rows++;
 }
+// Skipping knock control never adds power, on any engine or air supply. Runs before the full grid.
+let knocking=0;
+for(const c of E.presets)for(const sys of ['na','oe','six4','large','race','screw','cent'])for(const target of [12,28]){
+ const x={...c,sys,target,ambient:35,injector:1800,pump:660,taper:0},on=E.sweep(E.build(x)),off=E.sweep(E.build({...x,protection:false}));
+ assert(off.peakHp<=on.peakHp+1e-9&&off.peakTq<=on.peakTq+1e-9);
+ off.rows.forEach((r,j)=>{check(r);assert(r.hp<=on.rows[j].hp+1e-9);if(r.risk>1){knocking++;assert(r.hp<on.rows[j].hp)}});
+}
+assert(knocking>500);
 for(const [i,c] of E.presets.entries()){
  const b=E.build(c),s=E.sweep(b),base=B.stocks[i],init=E.initialState(b),run=E.ramp(b,init);
  assert.deepStrictEqual(E.initialState(b),init);
