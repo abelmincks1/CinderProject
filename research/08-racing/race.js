@@ -27,13 +27,92 @@ function make(M,Sim){
   if(b.incompatible.length)throw Error(b.incompatible.map(pair=>pair.join(' · ')).join(', '));
   return b;
  }
- function setup(c){
-  const b=validate(c),x=M.solve(c),g=x.g,car=b.car,drive=car.drivetrain.split('-')[0];
-  const [ratios,shiftTime]=b.gears(),final=g.one('final_drive')?.stats.final_drive??3.73;
+ const adjustableGears=new Set(['drivetrain_close_ratio_gear_set','drivetrain_drag_gear_set_wide_first',
+  'drivetrain_pro_auto_transbrake','drivetrain_dual_clutch_upgrade']);
+ const adjustableDiffs=new Set(['drivetrain_clutch_type_lsd','drivetrain_spool_drag_lock',
+  'drivetrain_billet_9in_rear_end','drivetrain_billet_9in_drag_rear_end']);
+ const channels={map:'fuel_table',lambda:'fuel_table',fuelMap:'fuel_table',timing:'spark_table',sparkMap:'spark_table',protect:'ecu_protection'};
+ function resolveTune(c,opts,g,transType,count){
+  const box=g.one('transmission')?.id,turbo=g.m==='turbo',has=k=>g.unlocks.has(k);
+  const allowed={
+   gearRatios:adjustableGears.has(box),finalDrive:!!g.one('final_drive')||adjustableDiffs.has(g.one('differential')?.id),
+   transbrake:box==='drivetrain_pro_auto_transbrake'&&has('transbrake'),antiLag:turbo&&has('anti_lag'),
+   boostMap:turbo&&has('boost_ramps'),tractionControl:has('traction_control'),flatShift:transType==='manual'&&has('flat_shift')
+  };
+  for(const [key,unlock] of Object.entries(channels))allowed[key]=has(unlock);
+  for(const t of [c.tune,opts.tune])if(t!=null&&(typeof t!=='object'||Array.isArray(t)))throw TypeError('Invalid tune');
+  const requested={...c.tune,...opts.tune},appliedTune={locked:[]},calibration={};
+  // Ignore locked inputs before validation, including old settings from a different gearbox.
+  for(const key of Object.keys(allowed)){
+   if(!Object.hasOwn(requested,key))continue;
+   if(!allowed[key]){appliedTune.locked.push(key);continue}
+   let v=requested[key];
+   if(Object.hasOwn(channels,key))calibration[key]=v;
+   else if(key==='gearRatios'){
+    if(!Array.isArray(v)||v.length!==count||Array.from(v).some((r,i)=>!Number.isFinite(r)||r<.45||r>5.5||(i&&r>=v[i-1])))
+     throw RangeError('gearRatios must contain '+count+' strictly descending ratios in 0.45..5.50');
+    v=v.slice();
+   }else if(key==='boostMap'){
+    if(!Array.isArray(v)||v.length!==4||Array.from(v).some(p=>!Number.isFinite(p)))throw RangeError('boostMap needs four finite percentages');
+    v=v.map(p=>clamp(p,30,100));
+   }else if(key==='finalDrive'){
+    if(!Number.isFinite(v)||v<2.5||v>5.5)throw RangeError('finalDrive must be in 2.50..5.50');
+   }else if(key==='tractionControl'){
+    if(!Number.isFinite(v))throw RangeError('Invalid tractionControl');
+    v=clamp(v,0,100);
+   }else if(typeof v!=='boolean')throw TypeError('Invalid '+key);
+   appliedTune[key]=v;
+  }
+  return {calibration,features:{appliedTune,canTuneGears:allowed.gearRatios,canTuneFinalDrive:allowed.finalDrive,
+   canTransbrake:allowed.transbrake,canAntiLag:allowed.antiLag,canBoostByGear:allowed.boostMap,
+   canTractionControl:allowed.tractionControl,canFlatShift:allowed.flatShift}};
+ }
+ // Keep the bench's fitted hardware, header and combo adjustments and accepted limits.
+ // A calibration may need additional throttle protection, but never relaxes those limits.
+ function calibrate(c,x,calibration,applied){
+  if(!Object.keys(calibration).length)return x;
+  // The engine reads trims and tables only on the manual map. Explicit presets win.
+  if(!Object.hasOwn(calibration,'map')&&Object.keys(calibration).some(k=>k!=='protect'))calibration.map='manual';
+  const {tune}=M.E.build(c.car,c.parts,c.engine||null,{...x.g.tune,...calibration});
+  for(const k of Object.keys(calibration))applied[k]=tune[k];
+  const g={...x.g,tune},rpm=x.rpm;
+  function sample(load){
+   const o=M.E.sweep(g,{rpm,load});
+   const creepPsi=g.m==='turbo'?clamp((o.peakHp/x.gateHp-1)*8,0,10):0;
+   const over=creepPsi?M.E.sweep({...g,tune:{...tune,boost:x.boost+creepPsi}},{rpm,load}):o;
+   let w={use:0,k:null,n:0};
+   for(const r of over.rows)for(const [k,l] of Object.entries(M.loads(c,g,r)))if(l.use>w.use)w={...l,k,n:r.n};
+   return {load,o,w,creep:creepPsi,creepPsi,effectiveBoost:over.peakBoost};
+  }
+  let result=sample(x.load),action=c.mode==='override'?(result.w.use>1?'override':'none'):x.action,limit=x.limit;
+  if(c.mode==='protected'&&result.w.use>1){
+   action='throttle';limit=result.w;
+   let hi=x.load;
+   result=sample(0);
+   while(hi-result.load>.5){
+    const trial=sample((hi+result.load)/2);
+    if(trial.w.use>1)hi=trial.load;
+    else result=trial;
+   }
+  }
+  const {hold,efficiency}=x,{o}=result;
+  const rows=o.rows.map(r=>({...r,...M.delivery(r,hold,efficiency),crankHp:r.hp,crankTq:r.tq,...(r.tq>hold?{free:r.hp}:{})}));
+  const hp=Math.max(...rows.map(r=>r.hp)),avg=M.usable(rows,1.4-g.buffs.gears);
+  const engineTq=o.peakTq,tq=Math.min(engineTq,hold);
+  const k=Object.keys(x.drive).find(key=>x.drive[key]===hold);
+  return {...x,...result,g,action,limit,rows,hp,avg,score:(hp+avg)/2,crankHp:o.peakHp,wheelHp:hp*efficiency,tq,engineTq,
+   slip:engineTq>hold+.5?{k,hold,over:engineTq/hold}:null};
+ }
+ function setup(c,opts={}){
+  const b=validate(c),bench=M.solve(c),car=b.car,drive=car.drivetrain.split('-')[0],transType=b.transType();
+  const [ratios,shiftTime]=b.gears();
+  const {calibration,features}=resolveTune(c,opts,bench.g,transType,ratios.length),t=features.appliedTune;
+  const x=calibrate(c,bench,calibration,t),g=x.g;
+  const final=t.finalDrive??g.one('final_drive')?.stats.final_drive??3.73;
   // Contract the logarithmic gap between ratios while keeping first gear fixed.
-  const gears=ratios.map(r=>ratios[0]*(r/ratios[0])**(1-g.buffs.gears));
+  const gears=t.gearRatios??ratios.map(r=>ratios[0]*(r/ratios[0])**(1-g.buffs.gears));
   const sum=key=>g.parts.reduce((s,p)=>s+(p.stats[key]||0),0);
-  const shift=Math.max(.04,shiftTime+sum('shift_ms')/1000);
+  const shift=Math.max(.04,(shiftTime+sum('shift_ms')/1000)*(t.flatShift ? .82 : 1));
   const mass=b.weight()*LB, radius=.33;
   // Additional rotational inertia only. Physical part weights are already in b.weight().
   const fly=g.one('flywheel')?.stats.rot_mass_lb||0;
@@ -42,26 +121,60 @@ function make(M,Sim){
   const tire=g.one('tire'),grip=tire?.stats.grip_mult??[1,1,1.03,1.07,1.12][car.factory_tier||0];
   const roll=.015*(tire?.stats.rolling_resistance||1);
   const driven=drive==='AWD'?1:drive==='FWD' ? .5 : car.drivetrain.includes('-') ? .66 : .56;
-  const launchBonus=sum('launch_pct')/100;
+  const launchBonus=sum('launch_pct')/100+(t.transbrake ? .04 : 0);
   const maxShift=x.rpm-50,minShift=Math.round(x.rpm*.65);
   const autoShift=clamp(x.o.peakHpRpm+500,minShift,maxShift);
-  const minLaunch=Math.max(1200,g.e.start),maxLaunch=Math.floor(minShift*.92);
+  const minLaunch=Math.max(1200,g.e.start),maxLaunch=t.transbrake?minShift:Math.floor(minShift*.92);
   const autoLaunch=clamp(Math.round(x.rpm*.5)+(g.one('clutch')?.id==='drivetrain_high_stall_converter_auto'?600:0),minLaunch,maxLaunch);
   const hasNitrous=g.parts.some(p=>p.subcategory==='nitrous_system');
   const hasWheelieBars=g.parts.some(p=>p.id==='suspension_wheelie_bars');
-  const transType=b.transType();
-  return {x,car,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus,
+  return {...features,x,car,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus,
    minShift,maxShift,autoShift,minLaunch,maxLaunch,autoLaunch,hasNitrous,hasWheelieBars,transType,warnings:b.warnings};
  }
+ // Per-pass engine views keep even suspended streams and simultaneous sessions isolated.
+ // The overshoot view only supplies boost and load diagnostics, never drive torque.
+ function powertrain({x,appliedTune:t},preStaged=false){
+  const g=t.boostMap?{...x.g,tune:{...x.g.tune,boostMap:t.boostMap}}:x.g;
+  const over=x.creepPsi>0?{...g,tune:{...g.tune,boost:x.boost+x.creepPsi}}:null;
+  const state=M.E.initialState(g),overState=over?M.E.initialState(over):null;
+  function spool(engine,s,amount){
+   const max=engine.turbo?.stats.boost_psi_max??engine.e.boostMax;
+   const target=.55*clamp(engine.tune.boost*engine.tune.boostMap[0]/100/max,0,1);
+   s.energy+=Math.max(0,target-s.energy)*amount;
+  }
+  if(preStaged&&t.antiLag){
+   spool(g,state,1);
+   if(over)spool(over,overState,1);
+  }
+  function advance(engine,s,input,phase){
+   if(phase==='twoStep'&&t.antiLag)spool(engine,s,1-Math.exp(-input.dt/.12));
+   const next=M.E.step(engine,s,input);
+   // A flat upshift cuts drive but retains more turbine momentum under open throttle.
+   if(phase==='upshift'&&t.flatShift&&engine.m==='turbo')next.state.energy+=.75*(s.energy-next.state.energy);
+   Object.assign(s,next.state);
+   return next.row;
+  }
+  function step(input,phase){
+   const row=advance(g,state,input,phase);
+   const loadRow=over&&phase!=='burnout'?advance(over,overState,input,phase):row;
+   return {row,loadRow};
+  }
+  return {step,state};
+ }
+ function controlTorque(torque,traction,radius,strength){
+  if(!strength||torque*NM/radius<=traction)return torque;
+  return torque+(.97*traction*radius/NM-torque)*strength/100;
+ }
  function* stream(c,opts={}){
-  const chassis=setup(c);
+  const chassis=setup(c,opts);
   const {x,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus}=chassis;
   const {surface='strip',launch=chassis.autoLaunch,shiftAt=chassis.autoShift,dt=.01}=opts;
   if(!Object.hasOwn(prep,surface)||!(dt===.01||dt===.005)||
      !Number.isFinite(launch)||launch<chassis.minLaunch||launch>chassis.maxLaunch||
      !Number.isFinite(shiftAt)||shiftAt<chassis.minShift||shiftAt>chassis.maxShift)throw Error('Check launch, shift and surface settings');
   const g=x.g, rows=[],rawTimes={},shifts=[];
-  let state=M.E.initialState(g),overState=x.creepPsi>0?M.E.initialState(g):null,distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0,rollout=null;
+  const engine=powertrain(chassis,true);
+  let distance=0,v=0,gear=0,shiftEnd=0,shiftFrom=0,rollout=null;
   let gripTime=0,capTime=0,rawZero60=null,peakLoad=0,peakKey='',transfer=0;
   const wheelRpm=v=>v*60/(2*Math.PI*radius);
   for(let i=0;i*dt<40;i++){
@@ -78,26 +191,14 @@ function make(M,Sim){
    const rpm=clamp(shifting?locked+(shiftFrom-locked)*(shiftEnd-time)/shift:
      Math.max(locked,gear===0?launch:g.e.start),g.e.start,x.rpm);
    const cut=shifting||limiter;
-   const step=M.E.step(g,state,{rpm,dt,gear:gear+1,load:cut?0:x.load,nitrous:!cut&&g.tune.nitrous_on});
-   state=step.state;
-   const r=step.row,delivered=M.delivery(r,x.hold,x.efficiency);
-   // Wastegate overshoot never adds power or ET: power stays at target boost while actual manifold
-   // boost and mechanical loads are evaluated at the creeping boost state.
-   let overRow=null;
-   if(overState){
-    g.tune.boost=x.boost+x.creepPsi;
-    try{
-     const over=M.E.step(g,overState,{rpm,dt,gear:gear+1,load:cut?0:x.load,nitrous:!cut&&g.tune.nitrous_on});
-     overState=over.state;overRow=over.row;
-    }finally{g.tune.boost=x.boost}
-   }
-   const loadRow=overRow||r;
+   const {row:r,loadRow}=engine.step({rpm,dt,gear:gear+1,load:cut?0:x.load,nitrous:!cut&&g.tune.nitrous_on},shifting?'upshift':'running');
+   const delivered=M.delivery(r,x.hold,x.efficiency);
    // Launch holds the engine at the requested RPM until road speed catches up.
-   const wheelTq=cut?0:delivered.tq*ratio*x.efficiency;
-   const wheelHp=wheelTq*wheelRpm(v)/5252;
-   const available=wheelTq*NM/radius;
    const normal=mass*G*clamp(driven+(drive==='AWD'?0:drive==='FWD'?-transfer:transfer),0,1);
    const traction=normal*grip*prep[surface]*(1+launchBonus*Math.max(0,1-v/(60*MPH)));
+   const wheelTq=cut?0:controlTorque(delivered.tq*ratio*x.efficiency,traction,radius,chassis.appliedTune.tractionControl);
+   const wheelHp=wheelTq*wheelRpm(v)/5252;
+   const available=wheelTq*NM/radius;
    const force=Math.min(traction,available),gripLimited=available>traction;
    const drag=.5*1.2*.65*v*v,rolling=roll*mass*G;
    const effective=mass+wheelMass+(cut||locked<rpm?0:crankI*(ratio/radius)**2);
@@ -148,7 +249,7 @@ function make(M,Sim){
   return Math.max(.86,1.04-.18*clamp((tempC-105)/50,0,1));
  }
  function createSession(c,opts={}){
-  const chassis=setup(c);
+  const chassis=setup(c,opts),tune=chassis.appliedTune;
   const {x,drive,gears,final,shift,mass,radius,crankI,wheelMass,grip,roll,driven,launchBonus,hasNitrous,hasWheelieBars,transType}=chassis;
   const surface=opts.surface||'strip';
   const controlMode=opts.controlMode||'tap'; // 'tap' (Neutral->1st on green) or 'clutch' (hold clutch in 1st, dump on green)
@@ -159,7 +260,7 @@ function make(M,Sim){
   if(!['tap','clutch'].includes(controlMode))throw Error('Invalid control mode');
   if(!['sportsman','pro'].includes(treeMode))throw Error('Invalid tree mode');
   const g=x.g, greenTime=treeMode==='pro'?.4:1.5;
-  let state=M.E.initialState(g), overState=x.creepPsi>0?M.E.initialState(g):null;
+  const engine=powertrain(chassis);
   let phase=opts.startPhase==='burnout'?'burnout':'staged';
   let gear=phase==='staged'&&controlMode==='clutch'?1:0; // 0 = Neutral, 1..gears.length = drive gears
   let rpm=g.e.start, wheelV=0, v=0, distance=0, time=0, treeTime=0;
@@ -296,9 +397,7 @@ function make(M,Sim){
      tireTemp=clamp(tireTemp-dt*1.2,25,160);
      smoke=Math.max(0,smoke-dt*2.2);
     }
-    const st=M.E.step(g,state,{rpm,dt,gear:1,load:throttle*x.load,nitrous:false});
-    state=st.state;
-    const r=st.row;
+    const {row:r}=engine.step({rpm,dt,gear:1,load:throttle*x.load,nitrous:false},'burnout');
     pitchDeg+=(.6*throttle-pitchDeg)*(1-Math.exp(-dt*10));
     lastRow={time:0,feet:0,mph:0,gear:1,rpm,crankHp:r.hp,crankTq:r.tq,cappedTq:r.tq,wheelTq:0,wheelHp:0,
      wheelRpm:wheelRpmOf(wheelV),psi:r.psi,force:0,drag:0,rolling:0,acceleration:0,status:'Burnout'};
@@ -316,14 +415,14 @@ function make(M,Sim){
     }
     if(phase!=='running'){
      // Free-rev on staging line (bounces crisply off 2-step launch RPM when holding throttle in tree/clutch/neutral)
-     const useTwoStep=controlMode==='tap'||(controlMode==='clutch'&&clutch)||phase==='tree';
+     const useTwoStep=tune.transbrake||controlMode==='tap'||(controlMode==='clutch'&&clutch)||phase==='tree';
      const capRpm=useTwoStep?twoStepRpm:x.rpm-100;
      if(throttle>.05){
       const revRate=(2600+throttle*5800)/(1+crankI*2.5);
       rpm+=revRate*dt;
       if(rpm>=capRpm){
        limiterTimer+=dt;
-       rpm=capRpm-(Math.sin(limiterTimer*48)>0?110:0);
+       rpm=capRpm-(!tune.transbrake&&Math.sin(limiterTimer*48)>0?110:0);
        if(useTwoStep&&Math.sin(limiterTimer*48)>0.7)flaming=.06;
       }
      }else{
@@ -333,12 +432,9 @@ function make(M,Sim){
      rpm=clamp(rpm,g.e.start,x.rpm);
      // Step engine so turbo spools slightly on 2-step!
      const loadCmd=throttle>.1?(useTwoStep&&rpm>=capRpm-150?x.load*.72:throttle*x.load*.45):0;
-     const st=M.E.step(g,state,{rpm,dt,gear:1,load:loadCmd,nitrous:false});
-     state=st.state;
-     if(overState){
-      g.tune.boost=x.boost+x.creepPsi;
-      try{overState=M.E.step(g,overState,{rpm,dt,gear:1,load:loadCmd,nitrous:false}).state}finally{g.tune.boost=x.boost}
-     }
+     const staging=useTwoStep&&rpm>=capRpm-150&&throttle>.1;
+     if(tune.antiLag&&staging)flaming=.08;
+     const st=engine.step({rpm,dt,gear:1,load:loadCmd,nitrous:false},staging?'twoStep':'staged');
      tireTemp=clamp(tireTemp-dt*.45,25,160);
      smoke=Math.max(0,smoke-dt*2.5);
      const r=st.row;
@@ -367,7 +463,7 @@ function make(M,Sim){
     else rpm=Math.max(g.e.start,rpm-3800*dt);
    }else{
     // Engaged in gear: engine speed follows driven wheel speed (with launch slip floor in 1st at low road speed)
-    const launchFloor=activeGear===1&&v<8&&throttle>.15?Math.max(g.e.start,rpm-2400*dt):g.e.start;
+    const launchFloor=activeGear===1&&v<8&&throttle>.15?Math.max(g.e.start,rpm-(tune.transbrake?3000:2400)*dt):g.e.start;
     rpm=clamp(Math.max(tireLocked,launchFloor),g.e.start,x.rpm);
    }
 
@@ -379,22 +475,9 @@ function make(M,Sim){
    const cut=shifting||freeClutch||hitLimiter||(throttle<.04);
 
    const engLoad=cut?0:throttle*x.load;
-   const step=M.E.step(g,state,{rpm,dt,gear:activeGear,load:engLoad,nitrous:nosReq&&!cut});
-   state=step.state;
-   const r=step.row, delivered=M.delivery(r,x.hold,x.efficiency);
-   let overRow=null;
-   if(overState){
-    g.tune.boost=x.boost+x.creepPsi;
-    try{
-     const over=M.E.step(g,overState,{rpm,dt,gear:activeGear,load:engLoad,nitrous:nosReq&&!cut});
-     overState=over.state;overRow=over.row;
-    }finally{g.tune.boost=x.boost}
-   }
-   const loadRow=overRow||r;
-
-   const wheelTq=cut?0:delivered.tq*ratio*x.efficiency;
-   const wheelHp=wheelTq*wheelRpmOf(v)/5252;
-   const available=wheelTq*NM/radius;
+   const upshift=shifting&&shiftDir===1&&throttle>.85;
+   const {row:r,loadRow}=engine.step({rpm,dt,gear:activeGear,load:engLoad,nitrous:nosReq&&!cut},upshift?'upshift':'running');
+   const delivered=M.delivery(r,x.hold,x.efficiency);
    const normal=mass*G*clamp(driven+(drive==='AWD'?0:drive==='FWD'?-transfer:transfer),0,1);
    const tempMult=tireGripFactor(tireTemp);
    const peakTraction=normal*grip*prep[surface]*tempMult*(1+launchBonus*Math.max(0,1-v/(60*MPH)));
@@ -403,6 +486,9 @@ function make(M,Sim){
    const slipRatio=clamp((wheelV-v)/Math.max(v,3.2),0,2.5);
    const slipPenalty=slipRatio>.22?1-.16*clamp((slipRatio-.22)/.85,0,1):1;
    const traction=peakTraction*slipPenalty;
+   const wheelTq=cut?0:controlTorque(delivered.tq*ratio*x.efficiency,traction,radius,tune.tractionControl);
+   const wheelHp=wheelTq*wheelRpmOf(v)/5252;
+   const available=wheelTq*NM/radius;
    const force=Math.min(traction,available);
    const gripLimited=available>traction+50;
 
@@ -505,7 +591,7 @@ function make(M,Sim){
     gear,maxGear:gears.length,rpm,redline:x.rpm,autoShift:chassis.autoShift,twoStepRpm,
     mph:v/MPH,wheelSpeedMph:wheelV/MPH,feet:distance/FT,time,stripTime,
     tireTemp,tireGripFactor:tireGripFactor(tireTemp),smoke,pitchDeg,wheelAngle,
-    flaming:flaming>0,shiftLight,hasNitrous,bottlePct:kitBottle?state.bottle/kitBottle:0,
+    flaming:flaming>0,shiftLight,hasNitrous,bottlePct:kitBottle?engine.state.bottle/kitBottle:0,
     callout:time<=callout.until?callout:null,
     row:lastRow,rows,finished:phase==='finished',result
    };

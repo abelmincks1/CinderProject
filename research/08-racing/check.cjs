@@ -158,4 +158,109 @@ console.log('PASS',n,'combustion cars, compatible drivetrain layouts and every i
  const maxPitchYes=Math.max(...withBars.rows.map(r=>r.pitchDeg));
  assert(maxPitchNo>maxPitchYes+.8,'wheelie bars should cap pitch: '+maxPitchYes.toFixed(2)+' vs '+maxPitchNo.toFixed(2));
  console.log('PASS interactive PCR session (burnout, tree/foul, tap+clutch, shifts, wheelie bars)',warm.et.toFixed(3),'s warm vs',cold.et.toFixed(3),'s cold · pitch',maxPitchNo.toFixed(1)+'° -> '+maxPitchYes.toFixed(1)+'°');
+
+ // Branch 07. Compare complete timed runs, including launch and shift telemetry.
+ const full='ecu_full_standalone_ecu',boostMap=[55,80,100,100],gearRatios=[3.6,2.6,1.95,1.55,1.2,1];
+ const calibration={map:'manual',timing:-4,lambda:2,fuelMap:[0,1,2,3],sparkMap:[-2,-1,0,1],protect:false};
+ const all={...calibration,gearRatios,finalDrive:4.3,boostMap,antiLag:true,flatShift:true,transbrake:true,tractionControl:100};
+ function identical(a,b){
+  assert.equal(a.et,b.et);assert.equal(a.trap,b.trap);assert.deepEqual(a.rows,b.rows);
+ }
+ const locked=R.run(base,{tune:all});
+ identical(stock,locked);
+ assert.deepEqual(locked.chassis.appliedTune.locked.slice().sort(),Object.keys(all).sort());
+ identical(warm,drivePass({...base,tune:all},{tireTemp:90}));
+ const factoryTurbo=M.start(sup,null,'factory');
+ identical(R.run(factoryTurbo),R.run(factoryTurbo,{tune:all}));
+ identical(R.run(fit(base,full)),R.run(fit(base,full),{tune:{antiLag:true,boostMap,transbrake:true,gearRatios:[NaN]}}));
+ console.log('PASS 07-01 locked controls leave stock and incompatible race rows unchanged');
+
+ const turbo=fit(highHp,full),strip={surface:'strip',tireTemp:90};
+ const spinning=drivePass(turbo,strip),ramped=drivePass(turbo,{...strip,tune:{boostMap}});
+ const controlled=drivePass(turbo,{...strip,tune:{tractionControl:100}});
+ assert(spinning.chassis.canBoostByGear&&spinning.chassis.canTractionControl);
+ assert(ramped.rows[0].psi<spinning.rows[0].psi);
+ for(const v of [ramped,controlled]){
+  assert(v.gripTime<spinning.gripTime&&v.times[60]<spinning.times[60]&&v.et<spinning.et);
+  for(const r of v.rows)near(r.wheelHp,r.wheelTq*r.wheelRpm/5252);
+ }
+ assert(Math.max(...controlled.rows.map(r=>r.slipRatio))<.22);
+ const fullPass=R.run(turbo),lateRamp=R.run(turbo,{tune:{boostMap:[100,100,100,40]}});
+ assert.deepEqual(fullPass.rows.filter(r=>r.gear<4),lateRamp.rows.filter(r=>r.gear<4));
+ for(const gear of [4,5]){
+  const peak=v=>Math.max(...v.rows.filter(r=>r.gear===gear).map(r=>r.psi));
+  assert(peak(lateRamp)>0&&peak(lateRamp)<peak(fullPass));
+ }
+ const tc=R.run(turbo,{tune:{tractionControl:100}});
+ assert(tc.gripTime<fullPass.gripTime);
+ identical(fullPass,R.run(turbo,{tune:{tractionControl:0,antiLag:false,flatShift:false}}));
+ const times=v=>[v.gripTime,v.times[60],v.et].map(s=>s.toFixed(3)).join('/');
+ console.log('PASS 07-03 interactive strip wheelspin/60ft/ET (s) full',times(spinning),'ramped',times(ramped),'TC',times(controlled));
+
+ const big=fit(M.path(M.start(sup,null,'turbo')).config,full,'Drag Slicks');
+ for(const run of [R.run,drivePass]){
+  const off=run(big,{...strip,tune:{antiLag:false}}),on=run(big,{...strip,tune:{antiLag:true}});
+  assert(on.chassis.canAntiLag&&on.rows[0].psi>off.rows[0].psi&&on.times[60]<off.times[60]);
+  console.log('PASS 07-03 anti-lag',on.interactive?'interactive':'stream','launch psi',off.rows[0].psi.toFixed(2),'->',on.rows[0].psi.toFixed(2),'60ft',off.times[60].toFixed(3),'->',on.times[60].toFixed(3));
+ }
+ const auto=fit(base,full,'Transbrake Automatic'),plain=R.setup(auto);
+ const braked=R.createSession(auto,{launch:plain.minShift,tune:{transbrake:true}});
+ assert(plain.canTransbrake&&!plain.canFlatShift&&!R.setup(big).canTransbrake);
+ assert(!R.setup(fit(base,'Transbrake Automatic')).canTransbrake);
+ const plugIn=fit(big,'ecu_plug_in_standalone_ecu');
+ assert(R.setup(plugIn).canBoostByGear&&!R.setup(plugIn).canAntiLag);
+ identical(R.run(plugIn),R.run(plugIn,{tune:{antiLag:true}}));
+ const staged=R.createSession(big,{tune:{antiLag:true}});
+ for(let i=0;i<40;i++)staged.step(.05,{throttle:1});
+ assert(staged.snapshot().flaming&&staged.snapshot().feet===0);
+ near(braked.chassis.launchBonus,plain.launchBonus+.04);
+ assert.equal(braked.chassis.maxLaunch,plain.minShift);
+ assert.throws(()=>R.run(auto,{launch:plain.minShift}));
+ for(let i=0;i<50;i++)braked.step(.05,{throttle:1});
+ assert.equal(braked.snapshot().rpm,plain.minShift);assert.equal(braked.snapshot().feet,0);
+ identical(R.run(auto),R.run(auto,{tune:{flatShift:true}}));
+ const manual=R.run(big),flat=R.run(big,{tune:{flatShift:true}});
+ assert(flat.chassis.canFlatShift);near(flat.chassis.shift,manual.chassis.shift*.82);
+ const afterShift=v=>v.rows.find(r=>r.gear===2&&r.status!=='Shifting');
+ assert(afterShift(flat).psi>afterShift(manual).psi);
+ console.log('PASS 07-03 transbrake hold, gearbox gates and flat-shift boost retention');
+
+ const drag=fit(base,'Drag Gear Set','Drag Slicks'),prepared={surface:'prepared'};
+ const normal=R.run(drag,prepared),short=R.run(drag,{...prepared,tune:{gearRatios}});
+ assert(short.chassis.canTuneGears&&!short.chassis.canTuneFinalDrive);
+ assert.deepEqual(short.chassis.gears,gearRatios);
+ assert(short.times[60]<normal.times[60]&&short.shifts.length>normal.shifts.length);
+ for(const bad of [[],[3,2,2,1,.9,.8],[3,2,2.1,1,.9,.8],[6,2,1.5,1,.9,.8],[3,2,1.5,1,.9,.4],[3,2,1.5,1,.9,NaN]])
+  assert.throws(()=>R.setup(drag,{tune:{gearRatios:bad}}),RangeError);
+ for(const part of ['Limited-Slip Differential','Billet 9-Inch Rear End','Drag Final Drive']){
+  const cfg=fit(base,part),ch=R.setup(cfg,{tune:{finalDrive:4.25}});
+  assert(ch.canTuneFinalDrive&&ch.final===4.25);
+  assert.throws(()=>R.setup(cfg,{tune:{finalDrive:5.6}}),RangeError);
+ }
+ assert.deepEqual(R.setup(turbo,{tune:{boostMap:[-5,40,80,130]}}).appliedTune.boostMap,[30,40,80,100]);
+ for(const tune of [{boostMap:[50]},{boostMap:[30,40,50,Infinity]},{tractionControl:NaN},{antiLag:1},{fuelMap:[1]},{timing:NaN}])
+  assert.throws(()=>R.setup(turbo,{tune}));
+ console.log('PASS 07-04 custom gearing, final drive and validation, shifts',normal.shifts.length,'->',short.shifts.length);
+
+ const kit=fit(M.start(cam,null,'turbo'),full,'ID2600-XDS Injectors','Dual Race Fuel Pumps');
+ const cfg={...kit,mode:'override'},before=R.run(cfg),cached=M.solve(cfg),original=structuredClone(cached.g.tune);
+ const tuned=R.run({...cfg,tune:{...calibration,timing:3}},{tune:{timing:calibration.timing}});
+ const x=tuned.chassis.x;
+ assert.notEqual(x.g,cached.g);assert.notEqual(x.crankHp,cached.crankHp);
+ for(const key of Object.keys(calibration))assert.deepEqual(x.g.tune[key],calibration[key]);
+ assert.deepEqual(x.o.rows,M.E.sweep(x.g,{rpm:x.rpm,load:x.load}).rows);
+ const first=M.E.step(x.g,M.E.initialState(x.g),{rpm:tuned.launch,dt:.01,gear:1,load:x.load}).row;
+ assert.equal(tuned.rows[0].crankTq,first.tq);assert.equal(tuned.rows[0].crankHp,first.hp);
+ const unsafe={map:'manual',timing:6,protect:false};
+ const guarded=R.setup(kit,{tune:unsafe}).x,override=R.setup(cfg,{tune:unsafe}).x;
+ assert(guarded.w.use<=1&&guarded.load<M.solve(kit).load&&override.load===100&&override.w.use>1);
+ assert.equal(guarded.hold,M.solve(kit).hold);
+ assert(cached.creepPsi>0);
+ const live=R.stream(cfg,{tune:{boostMap}});
+ assert(live.next().value.psi<before.rows[0].psi);
+ identical(before,R.run(cfg));live.return();
+ R.run(cfg,{tune:{...calibration,boostMap,flatShift:true,antiLag:true}});
+ assert.deepEqual(cached.g.tune,original);
+ identical(before,R.run(cfg));
+ console.log('PASS 07-02 dyno and race calibration, protected limits, override, interleaving and cache isolation');
 }
