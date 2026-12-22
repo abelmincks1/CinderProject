@@ -1,5 +1,5 @@
 'use strict';
-// Tests for the heat and durability CONCEPT layer v0.3 (engine/cinder-durability.js). Run: node engine/test-durability.js
+// Tests for the heat and durability CONCEPT layer v0.3.2 (engine/cinder-durability.js). Run: node engine/test-durability.js
 const assert = require('node:assert/strict');
 const { U, E, D, build, CAM, SUP } = require('./durability-scenarios.js');
 let n = 0; const tests = (name, fn) => { fn(); n++; console.log('PASS', name) };
@@ -121,7 +121,7 @@ tests('hot-day heat: stock radiator vs dual radiator on a 770 hp build, road mod
 
 tests('failure fails the engine: all output stops, state is kept, only a repair clears it; no failure on the dyno', () => {
   const g = build(CAM, SUPPORT, { boost: 26 }), s = U.newState(g, { warm: true, mode: 'race' }); let i = 0;
-  for (; i < 600 && !s.engineOut; i++) { U.begin(g, s, 'race'); U.pull(g, s, { airMph: 60, rng: lcg(11 + i) }); U.end(g, s) }
+  for (; i < 600 && !s.engineOut; i++) { U.begin(g, s, 'race'); U.pull(g, s, { airMph: 60, rng: lcg(43 + i) }); U.end(g, s) }   // seed chosen so one part breaks from overload before the others wear out
   assert(s.engineOut, 'failed within 600 passes'); const failedKey = Object.keys(s.failed)[0];
   const r = U.step(g, s, { rpm: 4000, dt: .1 }); assert.equal(r.hp, 0); assert(r.guard.some(x => /Engine out/.test(x)));
   assert.equal(s.cond[failedKey], 0); const q = U.quote(g, s), it = q.items.find(x => x.key === failedKey); assert(it.failed && it.cost > 0);
@@ -257,5 +257,113 @@ tests('clutch caps: worn torque loss at most 20%, clutch wear at most 1.25 point
   assert(Math.min(...rows.map(r => r.slip)) >= .5 - 1e-9);
   const fresh = Math.max(...U.pull(g, U.newState(g, { mode: 'race', warm: true }), { airMph: 60 }).map(r => r.tq)), worn = Math.max(...rows.map(r => r.tq));
   const cap = Math.max(g.e.stockTqCap || 0); assert(worn >= Math.min(fresh, cap) * .80 - 1e-6, worn + ' vs ' + fresh + ' cap ' + cap);
+});
+// ---------- v0.3.2 regressions and the core/wear.js contract ----------
+const W = require('../core/wear.js'), MOD = require('./cinder-durability.js');
+const near = (a, b, msg, tol = 1e-9) => assert(Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)), `${msg}: ${a} vs ${b}`);
+const AUTO = 'toyota_gr_supra_3_0_a90_2020', ids = names => names.map(n => D.parts.find(p => p.name === n).id);
+const transHeat = (g, stateO = {}, stepO = {}) => { const s = U.newState(g, { warm: true, mode: 'road', ...stateO }), t0 = s.trans; U.step(g, s, { rpm: 4500, dt: .1, airMph: 40, ...stepO }); return s.trans - t0 };
+
+tests('bug 1: auto and dual-clutch cars use the automatic transmission heat share, without any caller change', () => {
+  // The heat put into the gearbox, with the fixed air loss added back, must be exactly the documented share of driveline power.
+  const share = (id, parts = [], engine = null, o = {}, i = {}) => {
+    const g = E.build(id, ids(parts), engine, { map: 'base' }), s = U.newState(g, { warm: true, mode: 'road', ...o }), t0 = s.trans, k = U.K;
+    const r = U.step(g, s, { rpm: Math.round(g.red * .6), dt: .1, airMph: 60, ...i });
+    const kw = r.tq / r.soakEff / r.slip * Math.round(g.red * .6) / 5252 * .7457, out = (k.transBase + k.transToAir) * (t0 - s.amb);
+    return ((s.trans - t0) / .1 * (k.massTrans[0] + k.massTrans[1] * g.lit) + out) / kw;
+  };
+  for (const type of ['auto', 'dct', 'manual']) { const c = D.cars.find(x => x.trans_type === type); near(share(c.id), type === 'manual' ? U.K.driveShareManual : U.K.driveShareAuto, c.id + ' ' + type, 1e-6) }
+  assert.equal(D.cars.find(c => c.id === CAM).trans_type, 'manual');
+  near(share(CAM, [], null, { transType: 'cvt' }), .09, 'state option', 1e-6); near(share(CAM, [], null, {}, { transType: 'auto' }), .09, 'step option', 1e-6);
+  near(share(AUTO, [], null, {}, { transType: 'manual' }), .035, 'an explicit manual beats the catalog', 1e-6);
+  near(share(CAM, ['Transbrake Automatic']), .09, 'a fitted automatic converts a manual car', 1e-6);
+  near(share(AUTO, [], EV.id), .035, 'an electric swap is direct drive in any car', 1e-6);
+  const g = E.build(CAM, [], null, { map: 'base' }), hot = transHeat({ ...g, car: { trans_type: 'dct' } });
+  assert(hot > transHeat(g) && hot === transHeat({ ...g, trans_type: 'auto' }) && hot === transHeat({ ...g, e: { ...g.e, trans_type: 'auto' } }), 'g.e, g and g.car are all read');
+  const s = U.newState(g, { transType: 'dct' }); assert.equal(U.clone(s).transType, 'dct'); assert(!('transType' in U.newState(g)));
+});
+
+tests('bug 2: failure hazard counts wear once', () => {
+  const g = build(CAM, SUPPORT, { boost: 24 });
+  const hz = (c, points) => { const s = U.newState(g, { warm: true, mode: 'race', cond: { [c]: points } }); U.step(g, s, { rpm: 5500, dt: .1 }); return s.hazard[c] };
+  for (const c of ['piston', 'block', 'rod']) { assert(hz(c, 100) > 0, c + ' is overloaded'); for (const p of [80, 50, 20, 0]) near(hz(c, p) / hz(c, 100), 1 + (100 - p) / U.K.hazardWorn, c + ' at ' + p, 1e-9) }
+  // a worn part that a fresh one would survive has no overload hazard at all
+  const calm = E.build(CAM, [], null, { map: 'base' }), s = U.newState(calm, { mode: 'race', warm: true, cond: { rod: 0, piston: 0, crank: 0, block: 0, cam: 0 } }); let engineOver = false;
+  for (const r of U.pull(calm, s, { airMph: 60 })) for (const c of ['rod', 'piston', 'crank', 'block', 'cam']) engineOver ||= r.stress[c].use > 1;
+  assert(engineOver, 'the engine row itself reports the worn part as over its limit'); for (const c of ['rod', 'piston', 'crank', 'block', 'cam']) assert.equal(s.hazard[c], 0, c);
+});
+
+tests('bug 3: with two radiators the last one cools, matching how the engine reads every other part', () => {
+  const [small, big] = ids(['Aluminum Radiator', 'Dual Radiator Kit']).map(id => D.parts.find(p => p.id === id)), g0 = build(CAM, SUPPORT, { boost: 20 });
+  const withRads = (...r) => { const parts = [...g0.parts, ...r]; return { ...g0, parts, one: sub => parts.filter(p => p.subcategory === sub).at(-1) || null } };
+  const run = g => { const s = U.newState(g, { warm: true, ambient: 38, mode: 'road' }); U.hold(g, s, 40, { rpm: 5200, airMph: 40 }); return s.coolant };
+  assert.equal(run(withRads(small, big)), run(withRads(big))); assert.equal(run(withRads(big, small)), run(withRads(small))); assert(run(withRads(big)) < run(withRads(small)));
+  const { one, ...bare } = withRads(big); const s = U.newState(g0, { warm: true, ambient: 38, mode: 'road' }); U.hold({ ...bare, one: sub => sub === 'radiator' ? undefined : one(sub) }, s, 40, { rpm: 5200, airMph: 40 }); assert.equal(s.coolant, run(withRads(big)), 'falls back to the parts list');
+});
+
+tests('bug 4: dyno blower state is the same from newState, begin, pull and step; both wear switches off give a clean dyno', () => {
+  assert.equal(U.K.clutchCapOnDyno, true); assert.equal(U.K.blowerWearOnDyno, true);
+  const g = build(CAM, SUPPORT, { boost: 20 }), s = U.newState(g, { mode: 'dyno', cond: { drive: 60 } });
+  assert.equal(E.initialState(g).blowerTemp, 20); near(s.eng.blowerTemp, FLOOR, 'dyno starts at the idle floor'); assert.equal(s.eng.blowerWear, 40, 'wear follows condition before the first step');
+  assert.equal(U.newState(g, { mode: 'road' }).eng.blowerTemp, 20, 'a cold road start is still cold');
+  const hot = U.newState(g, { mode: 'race', warm: true }); U.begin(g, hot, 'race'); U.pull(g, hot, { airMph: 60 }); U.end(g, hot); hot.cond.drive = hot.cond.clutch = 100;
+  U.begin(g, hot, 'dyno'); near(hot.eng.blowerTemp, FLOOR, 'a dyno visit does not inherit race heat');
+  const direct = U.newState(g, { mode: 'dyno' }); assert.equal(U.step(g, hot, { rpm: 5000, dt: .1 }).hp, U.step(g, direct, { rpm: 5000, dt: .1 }).hp, 'a single step reads the same either way');
+  const worn = { drive: 0, clutch: 0, piston: 0, block: 0, rod: 0, crank: 0, cam: 0, trans: 0 }, pk = (par, cond) => { const V = MOD.make(E, par), t = V.newState(g, { mode: 'dyno', cond }); return peakHp(V.pull(g, t)) };
+  const clean = { clutchCapOnDyno: false, blowerWearOnDyno: false }; assert.equal(pk(clean, worn), pk(clean, {}), 'nothing worn reaches a clean dyno');
+  assert(pk({ clutchCapOnDyno: false }, worn) < pk(clean, {}), 'the clutch switch alone leaves the blower'); assert.equal(pk({}, {}), pk(clean, {}));
+  const g2 = build(CAM, SUPPORT.concat('Billet Pro Mod Pistons'), { boost: 20 }); s.cond.drive = 60; U.refit(g, g2, s); assert.equal(s.eng.blowerWear, 40, 'refit keeps the blower wear');
+  U.repair(g2, s, 'drive'); assert.equal(s.eng.blowerWear, 0);
+});
+
+tests('diagnosticOnly: projections, risk and quotes, but no wear, no failure and no slip', () => {
+  const g = build(CAM, SUPPORT, { boost: 26 }), cond = { block: 50, piston: 1, rod: 30, crank: 30, cam: 30, drive: 40, clutch: 0, trans: 30 };
+  const real = U.newState(g, { mode: 'race', warm: true, cond }), s = U.newState(g, { mode: 'race', warm: true, cond, diagnosticOnly: true }), fresh = U.newState(g, { mode: 'race', warm: true });
+  U.begin(g, s, 'race'); U.begin(g, real, 'race'); U.begin(g, fresh, 'race');
+  const rows = U.pull(g, s, { airMph: 60, rng: () => 0 }), want = U.pull(g, fresh, { airMph: 60 }); U.pull(g, real, { airMph: 60 });
+  assert(!s.engineOut && !Object.keys(s.failed).length, 'rng 0 always fails a live part'); assert.equal(peakHp(rows), peakHp(want), 'power is that of an unworn car');
+  assert(rows.every(r => r.slip === 1 && r.diagnosticOnly) && rows.some(r => r.projected.slip < 1), 'slip is reported, not applied'); assert(rows.at(-1).projected.hazard.piston > 0 && s.hazard.piston > 0);
+  const r = U.end(g, s), live = U.end(g, real); assert.deepEqual(r.loss, live.loss); assert.deepEqual(r.projected.cond, real.cond); assert.deepEqual(r.projected.failed, real.failed); assert(r.projected.failed.piston);
+  assert.deepEqual(s.cond, cond); assert(Object.values(s.streak).every(x => x === 0) && !s.engineOut && s.sessions === 0 && s.session === null);
+  const before = JSON.stringify(s), q = U.quote(g, s), rep = U.repair(g, s, 'all'); assert.equal(rep.spent, q.total); assert(rep.diagnosticOnly && rep.repaired.length === q.items.length); assert.equal(JSON.stringify(s), before);
+  // per call on a live state, and an explicit false on a diagnostic one
+  const t = U.newState(g, { mode: 'race', warm: true, cond }); U.begin(g, t, 'race'); U.pull(g, t, { rng: () => 0, diagnosticOnly: true }); U.end(g, t, { diagnosticOnly: true }); U.repair(g, t, 'all', Infinity, { diagnosticOnly: true }); assert.deepEqual(t.cond, cond); assert(!t.engineOut);
+  U.repair(g, s, 'piston', Infinity, { diagnosticOnly: false }); assert.equal(s.cond.piston, 100);
+  const V = MOD.make(E, { diagnosticOnly: true }), v = V.newState(g, { mode: 'race' }); V.begin(g, v, 'race'); V.pull(g, v); V.end(g, v); assert(Object.values(v.cond).every(x => x === 100));
+});
+
+tests('contract: every core/wear.js constant equals this layer, and the durable parts are the same', () => {
+  for (const [name, set] of [['wear', W.DEFAULT_WEAR_CONFIG], ['repair', W.REPAIR_CONFIG]]) for (const key in set) assert.deepEqual(MOD.K[key], set[key], name + ' ' + key);
+  for (const c in W.DURABLE_COMPONENTS) assert.deepEqual(W.DURABLE_COMPONENTS[c], MOD.BASIS[c] || [], c); assert.deepEqual(Object.keys(MOD.BASIS).filter(c => !(c in W.DURABLE_COMPONENTS)), []);
+  for (const [id, parts, eng] of [[CAM, SUPPORT, null], [CAM, [], null], [RX, [], null], [SUP, [], null], [CAM, [], EV.id]]) { const g = E.build(id, ids(parts), eng, { map: 'base' }); assert.deepEqual(W.durableComponents({ parts: g.parts, ev: g.e.ev, rotary: g.e.rot }), U.components(g), id) }
+});
+
+tests('contract: sessions, hazard, clutch slip, quotes and refills match core/wear.js number for number', () => {
+  const g = build(CAM, SUPPORT, { boost: 28, fuel: 'E85' }), s = U.newState(g, { mode: 'race', warm: true, ambient: 38 }); let hot = 0;
+  for (let i = 0; i < 16; i++) {                                              // mixed wins, losses, dyno visits, idle sessions, hot and cool races
+    const kind = i % 5 === 4 ? 'dyno' : 'race', won = i % 3 !== 0; U.begin(g, s, kind);
+    if (i === 7) U.rest(g, s, 5); else if (i % 4 === 1) U.hold(g, s, 25, { rpm: 5400, airMph: 10, dt: 1 }); else U.pull(g, s, { airMph: 60 });
+    const snap = U.clone({ kind, won, loaded: s.session.loaded, secHot: s.session.secHot, peak: s.session.peak, cond: s.cond, streak: s.streak, failed: s.failed }), r = U.end(g, s, { won }), e = W.estimateSessionWear(snap);
+    assert.deepEqual(e.loss, r.loss, 'loss ' + i); assert.deepEqual(e.mods, r.mods, 'mods ' + i); assert.deepEqual(e.cond, s.cond); assert.deepEqual(e.streak, s.streak); assert.deepEqual(e.failed, s.failed); hot += r.mods.piston.heat > 1;
+  }
+  assert(hot > 0, 'a hot race was covered');
+  for (const p of [100, 73, 40, 5]) {
+    const t = U.newState(g, { mode: 'race', warm: true, cond: { piston: p, clutch: p } }), r = U.step(g, t, { rpm: 4500, dt: .1 });
+    near(t.hazard.piston, .1 * W.hazardRate(W.freshStress(r.stress.piston.use, p), p), 'hazard ' + p);
+    const cap = g.e.stockTqCap, tq = r.tq / r.slip / r.soakEff; assert(tq > cap); near(r.slip, p === 100 ? 1 : W.computeClutchCap(cap, p) / tq, 'slip ' + p);
+  }
+  const kit = build(CAM, SUPPORT.concat('Billet Rods', 'Wet Nitrous 150 Shot'), { boost: 20 });
+  for (const [b, parts, eng] of [[kit, kit.parts, null], [E.build(RX, [], null, { map: 'base' }), [], null], [E.build(CAM, [], EV.id, { map: 'base' }), [], EV.id]]) {
+    const t = U.newState(b); Object.keys(t.cond).forEach((c, i) => { t.cond[c] = 95 - i * 13 }); t.failed.trans = true; const q = U.quote(b, t), items = q.items.filter(i => !i.refill);
+    const w = W.computeRepairQuote(parts, t.cond, t.failed, { carPrice: E.CARS[b.e.carId].shop_price, swapPrice: E.ENG[b.e.engineId]?.price });
+    assert.deepEqual(w.items.map(i => [i.key, i.points, i.failed, i.basis, i.cost]), items.map(i => [i.key, i.points, i.failed, i.basis, i.cost]));
+    const d = U.display(b, t); for (const i of w.items) assert.equal(i.band, d.parts.find(p => p.key === i.key).band, i.key);
+  }
+  const n2o = kit.one('nitrous_system'), t = U.newState(kit); for (const pct of [0, 1, 37, 99]) { t.eng.bottle = n2o.stats.bottle_seconds * pct / 100; assert.equal(U.quote(kit, t, 'nitrous').total, W.computeRefillCost(n2o, pct), 'refill ' + pct) }
+});
+
+tests('the layer still loads alone, as a browser script without core/wear.js', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, 'cinder-durability.js'), 'utf8'); assert(!/\brequire\s*\(/.test(src));
+  const api = require('vm').runInNewContext(src + '\n;CinderDurability'); const V = api.make(E), g = E.build(CAM, [], null, { map: 'base' }); assert(V.step(g, V.newState(g), { rpm: 4000, dt: .1 }).hp > 0);
 });
 console.log('\n' + n + ' groups passed');
