@@ -1143,6 +1143,12 @@
    "research/08-racing/race.js",
    "research/08-racing/check.cjs"
   ],
+  "08-03": [
+   "core/suspension.js",
+   "core/test-suspension.cjs",
+   "research/08-suspension/app.js",
+   "research/08-suspension/check.cjs"
+  ],
   "11-05": [
    "engine/calibrate.js",
    "engine/calibrate-induction.js",
@@ -1181,6 +1187,11 @@
   "08-01": [
    "research/08-racing/README.md",
    "research/08-racing/CINDER-08-racing.html"
+  ],
+  "08-03": [
+   "docs/SUSPENSION-08-03-SPEC.md",
+   "research/08-suspension/README.md",
+   "research/08-suspension/CINDER-08-suspension.html"
   ]
  }
 }
