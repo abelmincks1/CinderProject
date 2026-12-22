@@ -15,6 +15,11 @@ const name=c=>c.year_start+' '+c.make+' '+c.model;
 const fmt=(x,d=0)=>x==null?'—':x.toFixed(d);
 const metric=(key,value)=>'<div><small>'+key+'</small><b>'+value+'</b></div>';
 const mint='#70e6c3',hot='#ff8053';
+const driveCaps=(x,mode)=>ImpactLab.DRIVE
+ .filter(key=>(mode==='protected'||key==='clutch')&&x.drive[key]===x.hold)
+ .map(key=>ImpactLab.LABEL[key].toLowerCase()).join(', ');
+const engineActions={revs:'Rev limit lowered',nitrous:'Nitrous delayed',boost:'Boost target lowered',
+ bypass:'Blower bypass opened',throttle:'Throttle reduced',override:'Engine overload allowed in Override'};
 let c,pass,pin,frame,live;
 function stop(){
  cancelAnimationFrame(frame);frame=null;live=null;
@@ -36,7 +41,7 @@ function ready(){
  $('title').textContent=name(M.CAR[c.car]);
  $('subtitle').textContent=M.code(c)+' · Ready to race';
  $('stats').replaceChildren();$('sample').textContent='Ready';
- for(const id of ['read','phase','notice','build','legend'])$(id).textContent='';
+ for(const id of ['read','phase','peakAccel','notice','build'])$(id).textContent='';
  compare();chart();
 }
 function controls(reset){
@@ -53,6 +58,7 @@ function controls(reset){
   ['single_turbo','multi_turbo','supercharger_kit'].includes(p.subcategory)?'induction':p.subcategory;
  const buckets=new Map();
  for(const p of M.D.parts){
+  if(p.bench)continue;
   const key=scope(p);
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push(p);
@@ -89,11 +95,12 @@ function controls(reset){
 }
 function startRace(){
  stop();pass=null;
- $('message').textContent='';$('stats').replaceChildren();$('build').replaceChildren();$('notice').textContent='';
+ for(const id of ['message','stats','build','notice','read','phase','peakAccel'])$(id).replaceChildren();
+ $('sample').textContent='Staging';
  $('subtitle').textContent=M.code(c)+' · Running';
  $('play').textContent='Abort pass';
  const iterator=R.stream(c,{launch:Number($('launch').value),shiftAt:Number($('shift').value),surface:$('surface').value});
- live={rows:[]};compare();chart();
+ live={rows:[],caps:driveCaps(M.solve(c),c.mode),peakAccel:-Infinity};compare();chart();
  const start=performance.now()+3000;
  function tick(now){
   try{
@@ -106,6 +113,7 @@ function startRace(){
     const step=iterator.next();
     if(step.done){finish(step.value);return}
     live.rows.push(step.value);
+    live.peakAccel=Math.max(live.peakAccel,step.value.acceleration);
    }
    chart();frame=requestAnimationFrame(tick);
   }catch(e){fail(e)}
@@ -113,29 +121,23 @@ function startRace(){
  frame=requestAnimationFrame(tick);
 }
 function finish(result){
+ const {peakAccel,caps}=live;
  stop();
  try{
-  pass=result;
+  pass={...result,peakAccel,caps};
   $('message').textContent='';$('results').hidden=false;
   const {x,car,drive,mass,gears,final,shift}=pass.chassis;
   $('title').textContent=name(car);
   $('subtitle').textContent=drive+' · '+M.code(c)+' · '+$('surface').selectedOptions[0].text;
-  $('stats').innerHTML=metric('¼ mile · s',pass.et?fmt(pass.et,3):'DNF')+metric('Trap · mph',fmt(pass.trap,1))+metric('Dyno · hp',fmt(x.crankHp))+metric('Dyno · whp',fmt(x.wheelHp));
-  const warnings=[...pass.chassis.warnings];
-  if(!pass.et)warnings.unshift('Did not finish within 40 seconds.');
-  if(pass.peakLoad>1.001)warnings.push(ImpactLab.LABEL[pass.peakKey]+' reached '+fmt(pass.peakLoad*100)+'% in the live run.');
-  if(x.action!=='none')warnings.push('Engine control: '+x.action+'.');
-  if(pass.capTime)warnings.push('Torque capped for '+fmt(pass.capTime,2)+' s.');
-  $('notice').textContent='Grip limited for '+fmt(pass.gripTime,2)+' s. '+warnings.join(' ');
-  const sets=Object.values(M.setsOf(c)).filter(s=>s.done).map(s=>s.name);
-  const combos=M.combosOf(c).filter(s=>s.done).map(s=>s.name);
-  $('build').replaceChildren();
+  $('stats').innerHTML=metric('¼ mile · s',pass.et==null?'DNF':fmt(pass.et,3))+metric('Trap · mph',fmt(pass.trap,1))+
+   metric('Dyno · crank hp',fmt(x.crankHp))+metric('Dyno · whp (locked)',fmt(x.wheelHp));
+  const sets=c.sets===false?[]:Object.values(M.setsOf(c)).filter(s=>s.done).map(s=>s.name);
+  const combos=c.combos===false?[]:M.combosOf(c).filter(s=>s.done).map(s=>s.name);
   const notes=[
-   'Peak readings above come from the steady dyno. The live trace accounts for boost recovery, launch coupling and shift cuts.',
    'Crank peak at '+x.o.peakHpRpm+' rpm · '+fmt(x.hp)+' hp after torque caps · '+fmt(x.efficiency*100)+'% drive efficiency.',
    fmt(mass/.45359237)+' lb · '+gears.map(r=>fmt(r,2)).join(' / ')+' · final '+fmt(final,2)+' · '+fmt(shift*1000)+' ms shifts.',
    'Active sets and combos · '+([...sets,...combos].join(', ')||'None'),
-   'Installed · '+(c.parts.map(id=>M.byId[id].name).join(', ')||'Stock'),
+   'Selected parts · '+(c.parts.map(id=>M.byId[id].name).join(', ')||'Stock'),
    ...pass.shifts.map(s=>fmt(s.time,2)+' s · gear '+s.gear+' · '+fmt(s.from)+' → '+fmt(s.to)+' rpm')
   ];
 
@@ -144,16 +146,73 @@ function finish(result){
   compare();chart();
  }catch(e){fail(e)}
 }
+function diagnostics(){
+ const notice=$('notice');notice.replaceChildren();
+ if(!pass)return;
+ const {x,mass,roll,warnings}=pass.chassis;
+ const list=document.createElement('ul');
+ const add=(message,warning=false)=>{
+  const item=document.createElement('li');item.textContent=message;
+  if(warning)item.className='warning';
+  list.append(item);
+ };
+ if(pass.et==null)add('Did not finish within 40 seconds.',true);
+ if(pass.capTime>0){
+  add('Torque capped · '+pass.caps+' · '+fmt(x.hold)+' lb-ft for '+fmt(pass.capTime,2)+' s',true);
+  if(pass.config.mode==='override')add('Override leaves only clutch slip active.');
+ }
+ if(pass.gripTime>0)add('Grip limited for '+fmt(pass.gripTime,2)+' s.');
+ if(pin&&pass!==pin){
+  if(pass.et!=null&&pin.et!=null&&pass.et>pin.et){
+   const heavier=Math.round((mass-pin.chassis.mass)/.45359237);
+   const extraShifts=pass.shifts.length-pin.shifts.length;
+   const changes=[];
+   if(heavier>0)changes.push('+'+heavier+' lb heavier');
+   if(extraShifts>0)changes.push('+'+extraShifts+(extraShifts===1?' shift':' shifts'));
+   if(changes.length)add('Compared with pin · '+changes.join(' · '));
+   if(pass.gripTime===0&&roll>pin.chassis.roll&&x.g.one('tire')){
+    add('More tire rolling drag with no grip limit. Try a lower-resistance tire.');
+   }
+  }
+  const sameCrank=fmt(x.crankHp)===fmt(pin.chassis.x.crankHp),sameWheel=fmt(x.wheelHp)===fmt(pin.chassis.x.wheelHp);
+  if(sameCrank&&sameWheel)add('Peak dyno power matches the pin at the crank and wheels.');
+  else if(sameCrank)add('Peak dyno crank hp matches the pin.');
+  else if(sameWheel)add('Peak dyno wheel hp matches the pin.');
+ }
+ for(const warning of new Set(warnings))add(warning,true);
+ if(x.action!=='none'){
+  const part=ImpactLab.LABEL[x.limit?.k];
+  const action=x.shotOff?'Nitrous disabled':engineActions[x.action];
+  add(action+(part?' · '+part:''),true);
+ }
+ for(const flag of Object.keys(x.o.events))add('Dyno · '+flag,true);
+ if(pass.peakLoad>1.001)add(ImpactLab.LABEL[pass.peakKey]+' reached '+fmt(pass.peakLoad*100)+'% load in the live run.',true);
+ if(!list.childElementCount)add('No grip or torque limit during this pass.');
+ const title=document.createElement('h3');title.textContent='Run diagnostics';
+ notice.append(title,list);
+}
 function compare(){
  $('pin').disabled=!!live||(!pass&&!pin);
  $('pin').textContent=pin?'Clear pin':'Pin run';
  $('pinned').textContent=pin?'Pinned · '+name(pin.chassis.car)+' · '+fmt(pin.chassis.x.crankHp)+' hp · '+pin.surface+' · '+fmt(pin.et,3)+' s (raw '+fmt(pin.rawEt,3)+' s)':'';
- const splits=[['60 ft',v=>v.times[60]],['330 ft',v=>v.times[330]],['⅛ mile',v=>v.times[660]],['⅛ mph',v=>v.eighthTrap],['1,000 ft',v=>v.times[1000]],['¼ mile',v=>v.et],['¼ mph',v=>v.trap],['0–60 mph',v=>v.zero60],['1 ft rollout',v=>v.rollout],['60 ft · raw',v=>v.rawTimes[60]],['¼ mi · raw',v=>v.rawEt],['0–60 · raw',v=>v.rawZero60]];
- $('slip').innerHTML=splits.map(([label,get])=>{
-  const a=pass?get(pass):null,b=pin?get(pin):null,speed=label.endsWith('mph')&&!label.startsWith('0'),d=speed?1:3;
-  const delta=a==null||b==null?null:Number((a-b).toFixed(d));
-  return '<tr><td>'+label+'</td><td>'+fmt(a,d)+'</td><td>'+fmt(b,d)+'</td><td class="'+(!delta?'':(delta>0)===speed?'mint':'hot')+'">'+(delta>0?'+':'')+fmt(delta,d)+'</td></tr>';
- }).join('');
+ const clocks=[
+  ['Strip clock · after 1 ft rollout',[
+   ['60 ft',v=>v.times[60]],['330 ft',v=>v.times[330]],['⅛ mile',v=>v.times[660]],['⅛ mph',v=>v.eighthTrap,true],
+   ['1,000 ft',v=>v.times[1000]],['¼ mile',v=>v.et],['¼ mph',v=>v.trap,true],['0–60 mph',v=>v.zero60]
+  ]],
+  ['Raw clock · from launch',[
+   ['1 ft rollout',v=>v.rollout],['60 ft',v=>v.rawTimes[60]],['¼ mile',v=>v.rawEt],['0–60 mph',v=>v.rawZero60]
+  ]]
+ ];
+ $('slip').innerHTML=clocks.map(([clock,splits])=>
+  '<tr class="slip-group"><th colspan="4">'+clock+'</th></tr>'+splits.map(([label,get,speed=false])=>{
+   const a=pass?get(pass):null,b=pin?get(pin):null,d=speed?1:3;
+   const delta=a==null||b==null?null:Number((a-b).toFixed(d));
+   const color=!delta?'':(delta>0)===speed?'mint':'hot';
+   return '<tr><th scope="row">'+label+'</th><td>'+fmt(a,d)+'</td><td>'+fmt(b,d)+'</td><td class="'+color+'">'+(delta>0?'+':'')+fmt(delta,d)+'</td></tr>';
+  }).join('')
+ ).join('');
+ diagnostics();
 }
 const canvas=$('trace'),ctx=canvas.getContext('2d');
 function chart(){
@@ -161,7 +220,7 @@ function chart(){
  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
  canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
  const key=$('channel').value,power=key==='power',series=power?['crankHp','wheelHp']:[key];
- $('legend').innerHTML=(power?'<span class="hot">Crank</span> · <span class="mint">Wheel</span>':'<span class="mint">Current</span>')+(pin?' · Dashed = pinned':'')+' · Seconds from launch';
+ $('legend').innerHTML=(power?'<span class="hot">Crank hp</span> · <span class="mint">Road whp</span>':'<span class="mint">Current</span>')+(pin?' · Dashed = pinned':'')+' · Seconds from launch';
  const end=Math.max(1,current?.rows.at(-1)?.time||0,pin?.rows.at(-1).time||0);
  let top=1;
  for(const v of [current,pin])if(v)for(const r of v.rows)for(const k of series)top=Math.max(top,r[k]);
@@ -185,8 +244,9 @@ function chart(){
  const r=current?.rows.at(-1);
  if(!r)return;
  $('sample').textContent=fmt(r.time,3)+' s · '+fmt(r.feet)+' ft · Gear '+r.gear;
- $('phase').textContent=r.status;
- $('read').innerHTML=[['Speed · mph',r.mph,1],['RPM',r.rpm],['Boost · psi',r.psi,1],['Accel · g',r.acceleration/9.80665,2],['Crank · hp',r.crankHp],['Crank · lb-ft',r.crankTq],['Wheel · hp',r.wheelHp],['Wheel · lb-ft',r.wheelTq]].map(([k,v,d])=>metric(k,fmt(v,d))).join('');
+ $('phase').textContent=r.status==='Torque capped'?'Torque capped · '+current.caps:r.status;
+ $('peakAccel').textContent='Peak '+fmt(current.peakAccel/9.80665,2)+' g';
+ $('read').innerHTML=[['Speed · mph',r.mph,1],['RPM',r.rpm],['Boost · psi',r.psi,1],['Accel · g',r.acceleration/9.80665,2],['Crank · hp',r.crankHp],['Crank · lb-ft',r.crankTq],['Road · whp',r.wheelHp],['Wheel · lb-ft',r.wheelTq]].map(([k,v,d])=>metric(k,fmt(v,d))).join('');
 }
 $('play').onclick=()=>{if(live)ready();else startRace()};
 $('pin').onclick=()=>{pin=pin?null:pass;compare();chart()};
@@ -217,6 +277,11 @@ try{
  if(location.hash.startsWith('#build=')){
   imported=JSON.parse(decodeURIComponent(location.hash.slice(7)));
   R.validate(imported);
+  const bench=imported.parts.map(id=>M.byId[id]).filter(p=>p.bench);
+  if(bench.length){
+   imported.parts=imported.parts.filter(id=>!M.byId[id].bench);
+   $('importWarning').textContent='Bench-only '+(bench.length===1?'part':'parts')+' ignored by fitment · '+bench.map(p=>p.name).join(', ');
+  }
  }
 }catch(e){imported=null;$('importWarning').textContent='Could not load the bench build. '+e.message}
 for(const id of new Set([...examples,...(imported?[imported.car]:[])])){
