@@ -1,5 +1,5 @@
 {
- "_note": "Cinder 04. 290 parts. See tools/premium_catalog.py and research/premium_names.json for the premium line.",
+ "_note": "Cinder 04. 295 parts. See tools/premium_catalog.py and research/premium_names.json for the premium line.",
  "rarity_rolls": {
   "common": [
    0.92,
@@ -153,7 +153,9 @@
    "block_upgrade": 5,
    "camshaft": 8,
    "cylinder_head": 5,
-   "apex_seals": 5
+   "apex_seals": 5,
+   "rotary_housing": 3,
+   "rotary_shaft": 2
   },
   "methanol": {
    "methanol_system": 1
@@ -168,7 +170,7 @@
   },
   "supercharger": {
    "crank_pulley": 3,
-   "blower_pulley": 4,
+   "blower_pulley": 6,
    "drive_ratio_gears": 4,
    "supercharger_kit": 24
   },
@@ -194,7 +196,7 @@
    "wheel": 12
   }
  },
- "part_count": 288,
+ "part_count": 295,
  "parts": [
   {
    "id": "turbo_atmospheric_race_blow_off",
@@ -2396,7 +2398,6 @@
    "weight_lb": -8,
    "stats": {
     "response": 2,
-    "gain_hp": 3,
     "shift_ms": -10,
     "rot_mass_lb": 6
    },
@@ -2417,12 +2418,12 @@
     ]
    },
    "rating": {
-    "kind": "gain",
-    "value": 3,
-    "unit": "hp",
-    "label": "+3 hp"
+    "kind": "weight",
+    "value": -6,
+    "unit": "lb",
+    "label": "−6 lb rotating mass"
    },
-   "note": "About +3 hp on a typical 300 hp engine. Smaller engines gain less, bigger ones more. Only counts when this stage is what's holding the car back.",
+   "note": "Reduces rotating inertia and saves 10 ms per shift. Crank power stays the same.",
    "group": "drivetrain",
    "section": "clutch_trans",
    "type_label": "Flywheels",
@@ -2436,7 +2437,13 @@
    "art_sprite": "drivetrain_lightweight_flywheel",
    "art_new": true,
    "art": "Flywheel: a flat ring with gear teeth around the edge and lightening holes, machined silver.",
-   "brand": "Gripworks"
+   "brand": "Gripworks",
+   "fit": {
+    "trans": [
+     "manual"
+    ],
+    "why": "This flywheel needs a manual gearbox"
+   }
   },
   {
    "id": "drivetrain_close_ratio_gear_set",
@@ -2891,7 +2898,13 @@
    "art_sprite": "drivetrain_billet_9in_drag_rear_end",
    "art_new": true,
    "art": "Billet 9-inch rear end: a drag axle housing with a big round center section and axle tubes to each side.",
-   "brand": "Rear Guard Gears"
+   "brand": "Rear Guard Gears",
+   "fit": {
+    "drivetrain": [
+     "RWD"
+    ],
+    "why": "This rear-end kit needs a rear-wheel-drive chassis"
+   }
   },
   {
    "id": "drivetrain_electronic_awd_torque_splitter_upgrade",
@@ -2944,7 +2957,13 @@
    "art_sprite": "drivetrain_electronic_awd_torque_splitter_upgrade",
    "art_new": true,
    "art": "AWD torque splitter: a compact transfer case with an electrical connector.",
-   "brand": "Rear Guard Gears"
+   "brand": "Rear Guard Gears",
+   "fit": {
+    "drivetrain": [
+     "AWD"
+    ],
+    "why": "Needs an all-wheel-drive chassis"
+   }
   },
   {
    "id": "drivetrain_chromoly_axle_set",
@@ -18274,6 +18293,216 @@
    "note": "",
    "rating": {},
    "brand": "Roundhouse Blowers"
+  },
+  {
+   "category": "internals",
+   "rarity": "uncommon",
+   "level_req": 9,
+   "weight_lb": 0,
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "fit": {
+    "why": "Rotary engines only",
+    "groups": [
+     "rotary"
+    ]
+   },
+   "brand": "Tri-Point Rotary",
+   "rating": {},
+   "id": "rotary_dowel_kit",
+   "subcategory": "rotary_housing",
+   "name": "Dowel Pin Kit",
+   "tier": 2,
+   "price": 900,
+   "stats": {
+    "durability_hp_limit": 640
+   },
+   "section": "rotary",
+   "type_label": "Rotor housings",
+   "description": "Locates the housing stack under torque for a street rebuild.",
+   "note": "Rotary only. Trial two-rotor rating at 6,800 rpm.",
+   "art_sprite": null
+  },
+  {
+   "category": "internals",
+   "rarity": "epic",
+   "level_req": 25,
+   "weight_lb": 0,
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "fit": {
+    "why": "Rotary engines only",
+    "groups": [
+     "rotary"
+    ]
+   },
+   "brand": "Tri-Point Rotary",
+   "rating": {},
+   "id": "rotary_race_housings",
+   "subcategory": "rotary_housing",
+   "name": "Race Studded Housings",
+   "tier": 4,
+   "price": 2600,
+   "stats": {
+    "durability_hp_limit": 1150
+   },
+   "section": "rotary",
+   "type_label": "Rotor housings",
+   "description": "Studs reinforce the housing stack under sustained boost.",
+   "note": "Rotary only. Trial two-rotor rating at 6,800 rpm.",
+   "art_sprite": null
+  },
+  {
+   "category": "internals",
+   "rarity": "legendary",
+   "level_req": 33,
+   "weight_lb": 0,
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "fit": {
+    "why": "Rotary engines only",
+    "groups": [
+     "rotary"
+    ]
+   },
+   "brand": "Tri-Point Rotary",
+   "rating": {},
+   "id": "rotary_billet_housings",
+   "subcategory": "rotary_housing",
+   "name": "Billet Rotor Housings",
+   "tier": 5,
+   "price": 6500,
+   "stats": {
+    "durability_hp_limit": 2000
+   },
+   "section": "rotary",
+   "type_label": "Rotor housings",
+   "description": "Machined housings for high torque race builds.",
+   "note": "Rotary only. Trial two-rotor rating at 6,800 rpm.",
+   "art_sprite": null
+  },
+  {
+   "category": "internals",
+   "rarity": "uncommon",
+   "level_req": 9,
+   "weight_lb": 0,
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "fit": {
+    "why": "Rotary engines only",
+    "groups": [
+     "rotary"
+    ]
+   },
+   "brand": "Tri-Point Rotary",
+   "rating": {},
+   "id": "rotary_balanced_shaft",
+   "subcategory": "rotary_shaft",
+   "name": "Balanced Shaft and Race Bearings",
+   "tier": 2,
+   "price": 1500,
+   "stats": {
+    "durability_hp_limit": 820
+   },
+   "section": "rotary",
+   "type_label": "Eccentric shafts",
+   "description": "A balanced shaft and matched bearings for a stronger rotating assembly.",
+   "note": "Rotary only. Trial two-rotor rating at 6,800 rpm.",
+   "art_sprite": null
+  },
+  {
+   "category": "internals",
+   "rarity": "legendary",
+   "level_req": 33,
+   "weight_lb": 0,
+   "curve_bias": {
+    "low": 0,
+    "mid": 0,
+    "top": 0
+   },
+   "compat": {
+    "layouts": "any",
+    "displacement_l": [
+     0.0,
+     99.0
+    ],
+    "aspiration": "any",
+    "excludes_layouts": []
+   },
+   "group": "engine",
+   "fit": {
+    "why": "Rotary engines only",
+    "groups": [
+     "rotary"
+    ]
+   },
+   "brand": "Tri-Point Rotary",
+   "rating": {},
+   "id": "rotary_billet_shaft",
+   "subcategory": "rotary_shaft",
+   "name": "Billet Eccentric Shaft",
+   "tier": 5,
+   "price": 4200,
+   "stats": {
+    "durability_hp_limit": 1900
+   },
+   "section": "rotary",
+   "type_label": "Eccentric shafts",
+   "description": "A stiffer eccentric shaft for high torque builds.",
+   "note": "Rotary only. Trial two-rotor rating at 6,800 rpm.",
+   "art_sprite": null
   }
  ],
  "fuel_model": {
@@ -18468,7 +18697,7 @@
       {
        "id": "blower_pulley",
        "label": "Blower pulleys",
-       "count": 4
+       "count": 6
       },
       {
        "id": "drive_ratio_gears",
@@ -18640,6 +18869,16 @@
        "id": "apex_seals",
        "label": "Apex seals",
        "count": 5
+      },
+      {
+       "id": "rotary_housing",
+       "label": "Rotor housings",
+       "count": 3
+      },
+      {
+       "id": "rotary_shaft",
+       "label": "Eccentric shafts",
+       "count": 2
       }
      ]
     }

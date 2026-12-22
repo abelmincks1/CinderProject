@@ -67,4 +67,16 @@ check("Miata drivetrain stays at its own rating after a V8 swap", d1["drv_cap"] 
 b = Build(fc, ["ID2600-XDS Injectors", "Mechanical Drag Fuel Pump"]); d = b.dyno()
 check("rotary injector support uses 4 injectors on a 2-rotor", abs(d["caps"]["inj"] - 2600 / 10.5 * 0.85 / 0.60 * 4) < 1, f"{d['caps']['inj']:.0f} hp")
 
+# Branch 08 handoff: chassis fitment is independent of the installed engine.
+for part, drive in [("AWD Torque Splitter", "AWD"), ("Billet 9-Inch Rear End", "RWD")]:
+    mismatches = [cid for cid, car in CARS.items() if car["engine_layout"] != "Electric"
+                  and bool(Build(cid, [part]).parts) != car["drivetrain"].startswith(drive)]
+    check(part + " only fits " + drive, not mismatches, str(mismatches))
+check("V8 swap preserves the rear-drive chassis rule",
+      not Build(mi, ["AWD Torque Splitter"], "eng_thunder_v8_6_2l_sc_mk2").parts)
+check("automatic conversion rejects the manual flywheel",
+      bool(Build(cam, ["Transbrake Automatic", "Lightweight Flywheel"]).incompatible))
+check("light flywheel changes inertia without adding crank hp",
+      Build(cam, ["Lightweight Flywheel"]).dyno()["peak_hp"] == Build(cam).dyno()["peak_hp"])
+
 print("PROBLEMS:", len(bad))

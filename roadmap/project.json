@@ -378,7 +378,7 @@
      "detail": "Player controls throttle, launch and shifts; automatic/manual behavior follows installed transmission. Reaction time separate from elapsed time.",
      "options": "Choose staging controls, false starts and assists.",
      "test": "Driver skill affects results without changing dyno power.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "08-03",
@@ -387,7 +387,7 @@
      "detail": "Dynamic grip from compound, track, temperature, pressure, load transfer and suspension; tire radius affects gearing.",
      "options": "Choose burnout mechanic, tire wear, shock settings and wheelie control.",
      "test": "Grip and gearing tradeoffs are observable in 60-foot times.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "08-04",
@@ -414,7 +414,7 @@
      "detail": "Show reaction, 60 ft, 330 ft, eighth mile, 1000 ft, quarter ET and trap; save best passes and build snapshots.",
      "options": "Choose ghost replay and track-specific leaderboards.",
      "test": "Records distinguish track conditions and race format.",
-     "progress": "not_started"
+     "progress": "in_progress"
     }
    ]
   },
@@ -1117,7 +1117,9 @@
    "lab/smoke.cjs"
   ],
   "08-01": [
-   "game/sim/sim_engine.py"
+   "game/sim/sim_engine.py",
+   "research/08-racing/race.js",
+   "research/08-racing/check.cjs"
   ],
   "11-05": [
    "engine/calibrate.js",
@@ -1144,6 +1146,10 @@
   ],
   "06-06": [
    "docs/INDUCTION-v042.md"
+  ],
+  "08-01": [
+   "research/08-racing/README.md",
+   "research/08-racing/CINDER-08-racing.html"
   ]
  }
 }

@@ -50,7 +50,7 @@ tests('a loaded dyno session costs about 1 point per durable part, and nothing b
 });
 
 tests('dyno heat: no heat effect on power, repeat pulls identical, ambient and cooling parts do not matter', () => {
-  const g = build(CAM, SUPPORT, { boost: 20 }), s = U.newState(g, { mode: 'dyno', ambient: 40 });
+  const g = build(CAM, [...SUPPORT, 'Race Multi-Disc Clutch'], { boost: 20 }), s = U.newState(g, { mode: 'dyno', ambient: 40 });   // clutch out of the way: its wear cap is a separate rule
   const hp = []; for (let i = 0; i < 6; i++) { U.begin(g, s, 'dyno'); hp.push(peakHp(U.pull(g, s, { airMph: 0 }))); U.end(g, s) }
   for (const h of hp.slice(1)) assert(Math.abs(h - hp[0]) / hp[0] < 1e-3, hp.join());   // only the 1 point of unit wear per session shows
   assert.equal(s.log.soak, 1); assert(s.coolant === 88 && s.log.peak.coolant === 40);

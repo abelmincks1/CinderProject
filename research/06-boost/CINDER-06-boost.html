@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER 06 boost bench</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#131416);--ink:light-dark(#18181b,#ececec);--mute:light-dark(#5f5f66,#a2a2aa);--line:light-dark(#d8d6d0,#313237);--panel:light-dark(#fff,#1b1c1f);--accent:#e2401b;--cur:light-dark(#2a78d6,#3987e5);--pin:light-dark(#8a8880,#8f9096)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:19px;margin:4px 0}h2{font-size:16px;margin:20px 0 6px}
+small,.sub{color:var(--mute);font-size:13px}
+.controls,.charts,.stats{display:grid;gap:8px}
+.controls{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+label{display:block;font-size:13px;color:var(--mute)}
+select,input,button{width:100%;min-height:44px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;margin-right:8px}
+.check{display:flex;align-items:center;min-height:44px;align-self:end;color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card b{display:block;font-size:20px}
+svg{display:block;width:100%;height:220px;touch-action:pan-y}
+svg text{fill:var(--mute);font-size:11px}
+.grid{stroke:var(--line)}
+.key span{margin-right:14px;font-size:13px}
+.key i{display:inline-block;width:18px;border-top:2px solid var(--cur);vertical-align:middle;margin-right:5px}
+.key .p i{border-top:2px dashed var(--pin)}
+#notes li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
+.scroll{overflow:auto;max-height:300px}
+</style>
+</head>
+<body>
+<main>
+<h1>Boost hardware bench <small>Branch 06 prototype</small></h1>
+<div class="sub">Research only. Every part number here is a gameplay estimate, not measured data.</div>
+<h2>Setup</h2>
+<div class="controls">
+<label>Engine<select id="engine"></select></label>
+<label>Turbo or blower<select id="sys"></select></label>
+<label>Boost target, psi<input id="target" type="number" min="4" max="40" inputmode="numeric"></label>
+<label>Turbo header<select id="header"></select></label>
+<label>Downpipe<select id="pipe"></select></label>
+<label>Intercooler and charge pipe<select id="cooler"></select></label>
+<label>Blow-off valve<select id="valve"></select></label>
+<label>Valve control<select id="control"></select></label>
+<label class="check"><input id="flat" type="checkbox">Flat-foot shift</label>
+<button id="pin">Pin for comparison</button>
+<button id="unpin">Clear pin</button>
+</div>
+<div class="sub" id="design"></div>
+<h2>Result</h2>
+<div class="stats" id="stats" aria-live="polite"></div>
+<ul id="notes"></ul>
+<div class="key"><span><i></i>Current</span><span class="p" id="pinkey" hidden><i></i>Pinned</span></div>
+<h2>Steady pull</h2>
+<div class="charts" id="pull"></div>
+<h2>Shift test</h2>
+<div class="sub" id="shiftinfo"></div>
+<div class="charts" id="shift"></div>
+<h2>Numbers</h2>
+<details><summary>Show the pull as a table</summary><div class="scroll" id="table"></div></details>
+<p class="sub">Limits: no measured compressor maps, surge lines, header volumes or shift logs. Fuel system and rotating parts are held strong so only branch 06 hardware differs. Cooler effectiveness does not change with size yet. Pipes add pressure loss and fill time only.</p>
+</main>
+<script>
+const COOLERS=[{"id": "stock", "name": "Standard cooler and pipes", "rated_hp": 350, "drop": 1}, {"id": "intercooler_front_mount_2_5in_core", "name": "2.5\" Front-Mount Intercooler", "rated_hp": 400, "drop": 0.8}, {"id": "intercooler_top_mount_intercooler", "name": "Top-Mount Intercooler", "rated_hp": 420, "drop": 0.7}, {"id": "intercooler_front_mount_3in_core", "name": "3\" Front-Mount Intercooler", "rated_hp": 600, "drop": 1.0}, {"id": "intercooler_front_mount_3_5in_core", "name": "3.5\" Front-Mount Intercooler", "rated_hp": 850, "drop": 1.3}, {"id": "intercooler_air_to_water_compact_core", "name": "Air-to-Water Intercooler", "rated_hp": 950, "drop": 0.7}, {"id": "intercooler_front_mount_4in_core", "name": "4\" Front-Mount Intercooler", "rated_hp": 1100, "drop": 1.6}, {"id": "intercooler_front_mount_4_5in_race_core", "name": "4.5\" Race Intercooler", "rated_hp": 1400, "drop": 1.9}, {"id": "intercooler_air_to_water_ice_box_race_kit", "name": "Race Ice-Box Intercooler", "rated_hp": 2000, "drop": 0.9}];
+/* CINDER 05-01 • isolated research model R2. SI internally. No production dependencies.
+   Four-stroke SI engines only. All maps, dimensions and example parts are review assumptions.
+   The integrator never sees the archived power, torque, peak RPM or vehicle rating. */
+const EngineLab=(()=>{
+'use strict';
+const PI=Math.PI,rad=PI/180,R=287.05,psi=6894.757293,hpW=745.699872,lbft=1.355817948;
+const cap=(x,l,h)=>Math.max(l,Math.min(x,h)),sq=x=>x*x,relax=(x,y,dt,t)=>y+(x-y)*Math.exp(-dt/t);
+const fuels={gas:[14.7,43e6,745,93],e50:[11.77,34.67e6,767,99],e85:[9.81,29.11e6,782.4,105]};
+// Label, corrected kg/s at zero head, reference boost envelope (psi), best compressor
+// efficiency, rotor energy at map speed (J), aggregate turbine flow scale kg/s,
+// map speed (krpm), catalog ID if mapped. Twin rows already include both rotors.
+const compressors={
+ na:['Naturally aspirated',0,0,1,0,0,0],
+ small:['Compact twins',.415,24,.70,3900,.09,182],
+ oe:['Compact single',.427,28,.71,4700,.079,168],
+ mini:['Small turbo',.30,20,.68,2800,.061,190,'turbo_kt_25_street'],
+ billet:['Small billet',.39,26,.72,3700,.083,182,'turbo_kt_30_ball_bearing'],
+ mid:['Street single · G30-770',.565,30,.75,6700,.12,155,'turbo_kt_35_sport'],
+ street9:['G30-900',.635,34,.76,8100,.133,152,'turbo_kt_40_street_strip'],
+ six4:['6466 billet',.70,36,.77,9700,.15,135,'turbo_kt_42_dual_ball_twin_scroll'],
+ large:['6766 single',.77,38,.77,11500,.16,129,'turbo_kt_45_big_single'],
+ six8:['6870 billet',.815,38.5,.773,12300,.175,126,'turbo_68_70_billet'],
+ forty:['G40-1150',.88,40,.78,14700,.189,118,'turbo_kt_50_forged_wheel'],
+ seven6:['7675 billet',.98,42,.78,18200,.217,108,'turbo_kt_55_pro_mod_lite'],
+ eight0:['8085 sportsman',1.12,44,.79,22500,.252,99,'turbo_kt_60_pro_series'],
+ twins:['Street twins',1.03,26,.75,13200,.216,155,'turbo_twin_parallel_kit_kt_35_x2'],
+ race:['Big twins',1.45,34,.75,23400,.30,132,'turbo_twin_parallel_kit_kt_50_x2'],
+ pd:['Roots blower',.70,34,.63,0,0,19],
+ screw:['Twin-screw blower',.96,37,.73,0,0,18],
+ cent:['Centrifugal',.91,36,.76,0,0,65]
+};
+// id, label, cylinders, bore, stroke, CR, redline, intake valves/cyl, diameter, lift, seat duration, IVC, runner length,
+// runner ID, compressor, request psi, injectors cc/min, pump L/h, pressure rating bar, piston speed rating, rotor L/rev, drive ratio
+const entries=[
+ ['lt1','LT1 · Camaro SS',8,103.25,92,11.5,6600,1,54,13.5,263,53,370,44,'na',12,480,255,17,22,2.3,2.25],
+ ['lt4','LT4 · CTS-V',8,103.25,92,10,6500,1,54,14,270,58,335,46,'pd',10,690,340,23,23,1.74,2.9],
+ ['jz','2JZ-GTE · Supra A80',6,86,86,8.5,6800,2,33.5,8.5,236,43,355,37,'small',11,550,230,22,23,1.3,2.1],
+ ['n54','N54 · BMW 335i',6,84,89.6,10.2,7000,2,32,9.7,248,46,350,36,'small',9,500,230,21,23,1.3,2.1],
+ ['b58','B58 · Supra A90',6,82,94.6,11,7000,2,32,10,250,48,340,36,'oe',16,620,260,26,24,1.3,2.1],
+ ['coyote','Coyote · Mustang GT',8,93,92.7,12,7500,2,37,13,276,58,333,39,'na',12,475,255,18,25,2.3,1.9],
+ ['f20','F20C · S2000',4,87,84,11,9000,2,36,12,284,64,261,35,'na',14,410,190,17,26,1,1.9],
+ ['ls7','LS7 · Corvette Z06',8,104.8,101.6,11,7000,1,56,15,273,59,357,47,'na',12,535,270,17,25,2.65,2.1],
+ ['ls','5.3 LS · Workshop',8,96,92,9.5,6400,1,48,11.5,254,49,412,40,'na',12,370,215,16,21,1.9,2.3],
+ ['lsa','LSA · Workshop',8,103.25,92,9.1,6500,1,55,12.3,266,55,360,45,'pd',10,620,320,22,23,1.9,2.48],
+ ['ej','EJ257 · STI GD',4,99.5,79,8.2,7000,2,36,9.7,252,51,362,39,'oe',15,600,230,24,23,1.3,2.1],
+ ['rb','RB26 · Skyline R34',6,86,73.7,8.5,8000,2,34.5,9,246,48,326,36,'small',14.5,475,225,23,23,1.3,2.1]
+];
+const fields='id name cyl bore stroke cr red valves diameter lift duration close length port sys target injector pump rating speed rotor ratio'.split(' ');
+// Cam card offsets from the host head. Durations and phasing in crank degrees, lift in mm.
+// name, intake/exhaust duration delta, lift deltas, lobe separation angle, ground advance, kit speed margin, catalog ID
+const profiles={
+ base:['Standard',0,0,0,0,null,0,0,null],
+ truck:['Truck',6,8,.8,.8,114,5,200,'internals_truck_cam'],
+ street:['Street · Stage 1',12,14,1.1,1.1,114,3,0,'internals_stage_1_cam'],
+ sport:['Sport · Stage 2',24,26,1.95,1.8,112,2,300,'internals_stage_2_cam'],
+ race:['Race · Stage 3',36,38,2.65,2.35,110,1,500,'internals_stage_3_cam'],
+ boost:['Boost · Low overlap',19,24,1.75,1.9,120,4,300,'internals_turbo_specific_cam_low_overlap'],
+ na:['NA · High lift',32,30,2.85,2.5,109,2,600,'internals_na_cam'],
+ nitrous:['Nitrous · Split duration',26,40,2.2,2.6,116,2,400,'internals_nitrous_cam'],
+ roller:['Solid roller',50,52,3.65,3.3,110,0,1200,'internals_solid_roller_race_cam']
+};
+const lobeLift=(l,a)=>a<=l.open||a>=l.shut?0:l.lift*sq(Math.sin(PI*(a-l.open)/l.duration));
+function lobe(center,duration,lift,diameter,c){
+ // Angle zero is overlap TDC. Intake moves positive and exhaust center is negative.
+ const d=diameter*.001,open=center-duration/2,shut=center+duration/2;
+ const event={center,duration,lift,open,shut,diameter};
+ // Flow-area setting scales combined CdA. Physical curtain and throat remain the bounds before port efficiency.
+ const throat=PI*sq(.86*d)/4,cd=(c.valves===1?.66:.73)*c.head/100;
+ const areaAt=a=>Math.min(PI*d*.001*lobeLift(event,a),throat)*c.valves*cd;
+ let sum=0;
+ for(let i=0;i<96;i++)sum+=areaAt(open+duration*(i+.5)/96);
+ const check=duration*(1-2/PI*Math.asin(Math.sqrt(1.27/lift)));
+ return {...event,check,areaAt,mean:sum/96,effective:sum/96*c.cyl*duration/720};
+}
+function camCard(c){
+ const [name,di,de,li,le,lsa,ground,margin,id]=profiles[c.cam];
+ const stockCenter=180+c.close-c.duration/2;
+ const separation=lsa??(stockCenter+(c.valves===1?118:116))/2;
+ const center=(lsa===null?stockCenter:separation-ground)-c.advance;
+ const intake=lobe(center,c.duration+di,c.lift+li,c.diameter,c);
+ const exhaust=lobe(center-2*separation,c.duration+8+de,c.lift*.96+le,c.diameter*(c.valves===1?.78:.86),c);
+ const overlap=Math.max(0,exhaust.shut-intake.open);
+ let overlapArea=0;
+ for(let i=0;i<64;i++){
+   const a=intake.open+(i+.5)*overlap/64;
+   const u=intake.areaAt(a),v=exhaust.areaAt(a);
+   overlapArea+=(u*v/Math.max(1e-12,Math.hypot(u,v)))*overlap/64;
+ }
+ return {name,id,intake,exhaust,separation,overlap,overlapArea,margin,
+  ivo:-intake.open,ivc:intake.shut-180,evo:-180-exhaust.open,evc:exhaust.shut};
+}
+const presets=entries.map(a=>({...Object.fromEntries(fields.map((k,i)=>[k,a[i]])),fuel:'gas',cam:'base',ambient:20,baro:101.325,ic:a[0]==="b58"?78:75,lambda:a[14]==='na'?.88:.83,phase:9,hardware:'standard',head:100,exhaust:100,rate:1050,wall:({ls7:22,lt4:19,coyote:19,jz:21,b58:21})[a[0]]||20,advance:0,load:100,protection:true,housing:.82,taper:({jz:4,n54:3.5,b58:7,ej:5,rb:5})[a[0]]||0,pulley:0,crankPulley:0}));
+const standards={rho:101325/(R*293.15),ft3:.028316846592};
+function config(x){
+ const y=presets.find(e=>e.id===x.id); if(!y)throw Error('Unknown profile');
+ let c={...y,...x};for(const k in y)if(typeof y[k]==='number'&&!Number.isFinite(c[k]))throw Error('Non-finite '+k);
+ if(x.sys!==undefined&&x.sys!==y.sys&&x.taper===undefined)c.taper=0;
+ if(!['standard','forged'].includes(c.hardware)||!['housing','cyl','port','bore','stroke','head','length','exhaust','rotor','ratio','injector','pump','lambda','rate','load','baro','diameter','lift','duration','speed','rating'].every(k=>c[k]>0)||c.cr<=1||c.red<1000||c.red>12000||c.ambient<=-273.15||c.wall<0||c.wall>=100||c.target<0||c.pulley<0||c.crankPulley<0||c.taper<0)throw RangeError('Invalid physical input');
+ if(!Object.hasOwn(compressors,c.sys)||!Object.hasOwn(fuels,c.fuel)||!Object.hasOwn(profiles,c.cam))throw Error('Unknown configuration');
+ return c;
+}
+function geom(c){
+ const b=c.bore*.001,s=c.stroke*.001,N=c.cyl,A=PI*b*b/4,V=A*s*N,rc=1/(c.cr-1),L=3.36;
+ const vol=deg=>{const a=deg*rad;return rc+.5*(1-Math.cos(a)+L-Math.sqrt(L*L-sq(Math.sin(a))))};
+ const cam=camCard(c),{intake,exhaust}=cam;
+ const runner=PI*sq(c.port*.001)/4;
+ const endExpansion=vol(180-cam.evo+.095*exhaust.duration);
+ return {s,N,A,V,rc,vol,cam,duration:intake.duration,lift:intake.lift,close:cam.ivc,valve:intake.mean,runner,
+    endExpansion,geometricDCR:vol(intake.shut)/rc};
+}
+// Pa, K, kg/s. Both paths use the same time-averaged valve areas and current gas density.
+function breathe(b,n,m,pc,t,pe,te,exMass,loadP){
+ const {c,g}=b,{V,N,runner,cam,close,vol,rc}=g;
+ const flow=V*n/120,rho=pc/(R*t),a=Math.sqrt(1.4*R*t);
+ const {intake,exhaust}=cam;
+ const port=runner*N*intake.duration/720;
+ // Closing ramp below 1.27 mm at the valve carries little flow. One acoustic
+ // transit gives the moving column additional time to fill after BDC.
+ const closingRamp=(intake.duration-intake.check)/2;
+ const delay=.52*closingRamp+6*n*c.length*.001/a;
+ const trapped=vol(180+Math.max(0,close-delay))-rc;
+ const resonantRPM=120*a/(4*c.length*.001*5.1)*(intake.shut/233),detune=(n/resonantRPM-1)/.25;
+ const dynamic=.5*rho*sq(flow/(runner*N)*4)*loadP;
+ const ram=cap(dynamic*(c.sys==='na'?2.5:1.0)*(1-detune)/(1+sq(detune)),-.20*pc,.22*pc);
+ const velocity=m/(rho*intake.effective);
+ const drop=.5*rho*(sq(velocity)*(1+sq(velocity/a))+.35*sq(m/(rho*port)))+ (c.sys==='na'?0:.65*dynamic);
+ const pIn=Math.max(.10*pc,pc*loadP-drop+ram);
+ // Exhaust valve loss is a separate pumping path, upstream of the turbine.
+ const displacedGas=Math.min(exMass,flow*pe/(R*te));
+ const exDrop=.5*sq(displacedGas/exhaust.effective)*R*te/pe;
+ const pEx=pe+exDrop;
+ const carry=rc*Math.max(0,pEx/pIn-1)*t/te;
+ // Estimate reversion by integrating two valve curtains in series. Pressure sign selects the donor.
+ const back=pe>pc*loadP,donor=back?pe:pc*loadP,rhod=donor/(R*(back?te:t));
+ const flux=Math.min(Math.sqrt(2*rhod*Math.abs(pe-pc*loadP)),.68*Math.sqrt(rhod*donor));
+ const exchange=cam.overlapArea*flux/(6*n)/(V/N*pIn/(R*t));
+ const residual=back?carry+exchange:Math.max(0,carry-exchange);
+ const crit=intake.effective*pc*Math.sqrt(1.4/(R*t))*(2/2.4)**3;
+ const next=Math.min(crit,flow*pIn/(R*t)*Math.max(.10,trapped-residual));
+ return {next,crit,pIn,pEx,ram,drop,exDrop,trapped,residual,exchange:back?exchange:-exchange};
+}
+// Physical loads and provisional material limits. Ratings never feed the gas solver.
+// Pressure in bar, forces in kN. Crank capacity uses original swept volume.
+const capacity={
+ lt1:[110,36],lt4:[165,39],jz:[162,30],n54:[155,31],b58:[192,33],coyote:[113,38],
+ f20:[112,43],ls7:[111,42],ls:[106,34],lsa:[153,38],ej:[158,34],rb:[150,31]
+};
+function mechanical(b,n,x,air,peak,peakAt,torque,vp,risk){
+ const {c,g,ref}=b,[pRated,tensionRated]=capacity[c.id],forged=c.hardware==='forged';
+ const scale=forged?1.65:1,spin=forged?1.15:1;
+ const inertia=.59*sq(c.bore/90)*g.s/2*sq(PI*n/30)/1000;
+ const rodPull=inertia*(1+1/3.36);
+ const rodPush=Math.max(0,(peak-c.baro*1000)*g.A/1000-inertia*(Math.cos(peakAt*rad)+Math.cos(2*peakAt*rad)/3.36));
+ const pressureUse=peak/1e5/(pRated*scale);
+ const speedUse=vp/(c.speed*spin);
+ const rodUse=Math.max(rodPull/(tensionRated*sq(spin)),rodPush/(pRated*100*ref.A*scale));
+ const crankUse=Math.max(Math.abs(torque)/(c.rating*1e5*ref.V/(4*PI)*scale),sq(n/((ref.red+500)*spin)));
+ const valveAccel=Math.max(...[g.cam.intake,g.cam.exhaust].map(l=>2*sq(PI)*l.lift*.001*sq(6*n/l.duration)));
+ // Each cam kit includes matched springs, sized from the host's stock acceleration.
+ const valveUse=valveAccel/(ref.accel*sq((ref.red+g.cam.margin+250)/ref.red));
+ const heatUse=Math.max((x.coolant-88)/27,(x.oil-92)/43,0);
+ const driveUse=Math.max(air.driveUse/(air.turbo?1.04:1),(air.tOut-273.15)/210);
+ const knockUse=c.protection?0:risk/3;
+ const loads=[pressureUse,speedUse,rodUse,crankUse,valveUse,air.turbo||air.pd||air.cent?driveUse:0,heatUse,knockUse];
+ const use=Math.max(...loads),over=Math.max(0,use-1);
+ const exposureRates=loads.map(u=>sq(Math.max(0,u-1)));
+ return {pressureUse,speedUse,rodUse,crankUse,valveUse,unitUse:loads[5],heatUse,knockUse,use,over,loads,exposureRates,engineUse:Math.max(...loads.slice(0,5)),
+   peakBar:peak/1e5,peakAt,rodPull,rodPush,valveAccel,weak:loadNames[loads.indexOf(use)],pressureLimit:pRated*scale};
+}
+const loadNames=['Cylinder pressure','Piston speed','Rod load','Crank load','Valve control','Induction unit','Fluid heat','Knock exposure'];
+function build(x){
+ const c=config(x),g=geom(c),p=presets.find(y=>y.id===c.id);
+ const A=PI*sq(p.bore*.001)/4,V=A*p.stroke*.001*p.cyl;
+ const ref={A,V,red:p.red,accel:2*sq(PI)*p.lift*.001*sq(6*p.red/p.duration)};
+ return {c,g,ref};
+}
+function initialState(b){return {coolant:88,oil:92,core:b.c.ambient,shaft:0,time:0,exposure:0,channels:loadNames.map(()=>0)}}
+function fueling(b,n,m,boost){
+ const {c}=b,[stoich,lhv,rhoFuel]=fuels[c.fuel];
+ const inj=c.injector*1e-6*c.cyl*rhoFuel/60,pump=c.pump*.001*rhoFuel/3600*cap(1-.008*boost,.50,1);
+ const need=m/(stoich*c.lambda),fuel=Math.min(need,.90*inj,pump);
+ const lambda=m/(stoich*fuel),fuelUse=Math.max(need/(.90*inj),need/pump);
+ const mixture=cap(1-1.6*sq(lambda-.88)-.8*Math.max(0,lambda-1.12),0,1);
+ const chemical=fuel*lhv,burn=Math.min(fuel,m/stoich)*lhv*mixture*.98;
+ return {inj,pump,need,fuel,lambda,fuelUse,chemical,burn,release:burn*(1-c.wall/100)**((4500/n)**.58)};
+}
+// Compressor head (gauge / barometric) and surge line at a corrected flow ratio.
+const headAt=(maxHead,ratio)=>ratio>=1-1e-12?0:maxHead*(1-ratio**3);
+const surgeAt=(maxHead,ratio)=>maxHead*sq(ratio/.31);
+// Solve the exhaust manifold and rotor for each air-flow trial, before reversion and filling.
+// A Stodola-type flow relation approximates the turbine. The wastegate is an ideal bypass.
+function airPath(b,n,m,x,dt){
+ const {c,g}=b,T0=c.ambient+273.15,p0=c.baro*1000,rho0=p0/(R*T0);
+ const [,flowLimit,maxPsi,eff0,Emax,turbineFlow,mapSpeed]=compressors[c.sys];
+ const turbo=Emax>0,pd=c.sys==='pd'||c.sys==='screw',cent=c.sys==='cent',forced=turbo||pd||cent;
+ const corrected=m*Math.sqrt(T0/288.15)*101325/p0;
+ const drive=c.ratio*(1+c.pulley/100)*(1+c.crankPulley/100);
+ const rpmDrive=pd?n*drive:cent?n*drive*4.1:0;
+ const use=rpmDrive/(mapSpeed*1000||1);
+ const ratio=forced?corrected/(pd?flowLimit*c.rotor/2:flowLimit):0;
+ const maxHead=maxPsi*psi/101325;
+ const head=headAt(maxHead,ratio);
+ const surge=surgeAt(maxHead,ratio);
+ const command=Math.max(0,c.target-c.taper*cap((n/c.red-.75)/.25,0,1));
+ const req=turbo?command*psi/p0:0;
+ const displacement=c.rotor*.001*drive*n/60*rho0*(.96-.23*Math.exp(-n/2100))/(1+1.36*use**6)**(1/6);
+ // Recirculated air leaves the driven compressor unloaded at partial throttle.
+ const inletDemand=m/(.32+.68*c.load/100);
+ const pdHead=pd?Math.max(0,(displacement-inletDemand)/(.115*displacement)):0;
+ // Optional bolt-on hardware (branch 06 bench). Absent values leave every result unchanged.
+ const hw=c.hw||{};
+ const pipeDrop=(turbo||cent)&&hw.pipeDrop?hw.pipeDrop(m)/p0:0;
+ const pulse=()=>{const u=cap(exMass/(3*turbineFlow||1),0,1);return (hw.pulseLo??1)*(1-u)+(hw.pulseHi??1)*u};
+ // Pressure between the exhaust valves and the turbine, relative to the standard header.
+ const headerDrop=p=>turbo&&hw.headerScale!==undefined?(hw.headerScale-1)*.5*sq(exMass/(g.N*g.runner*.32))*R*te/p:0;
+ const capHead=turbo&&x.stopped?0:turbo?Math.max(0,Math.min(head-pipeDrop,surge-pipeDrop,req)):pd?Math.min(maxHead,pdHead):
+   cent?Math.min(maxHead,Math.max(0,maxHead*(sq(use)-(ratio/(.32+.68*c.load/100))**3)-pipeDrop)):0;
+
+ const exhaustArea=g.N*g.runner*.32*c.exhaust/100;
+ const areaScale=turbo?turbineFlow*(c.housing/.82):1;
+ const oldEnergy=dt?Emax*sq(x.shaft):0;
+ let feed,exMass,te,tail,pc,tOut,eta,compressorW,shaft,drag,storeW,demand,maxWork;
+ function trial(h){
+  pc=p0*(1+h);
+  eta=forced?cap(eff0-.26*sq(ratio-.66)-.05*sq(h/maxHead-.6)-.32*sq(Math.max(0,use-.87)),.40,.82):1;
+  tOut=T0*(1+((1+h+pipeDrop)**(2/7)-1)/eta);
+  compressorW=m*1005*(tOut-T0);
+  feed=fueling(b,n,m,p0*h/psi);
+  exMass=m+feed.fuel;
+  // A fixed share of released heat supplies pre-turbine exhaust enthalpy.
+  te=T0+.425*feed.release/(1150*exMass);
+  tail=p0+.5*sq(exMass/exhaustArea)*R*te/p0*(hw.tailScale??1);
+  shaft=turbo&&head>0?Math.sqrt(h/head):0;
+  drag=turbo?.093*Emax*sq(shaft):0;
+  storeW=dt?(Emax*sq(shaft)-oldEnergy)/dt:0;
+  demand=turbo?Math.max(0,compressorW+drag+storeW):0;
+  maxWork=turbo?turbine(1):0;
+  return demand<=maxWork;
+ }
+ function inlet(q){return Math.hypot(tail,101325*exMass*q*Math.sqrt(te/1000)/areaScale)}
+ function turbine(q){
+  return exMass*q*1150*te*.68*.96*pulse()*(1-(tail/inlet(q))**(.33/1.33));
+ }
+ // Backward energy step limits pressure by actual available work. Steady points have dE/dt=0.
+ let limited=!trial(capHead);
+ if(limited){
+  let lo=0,hi=capHead;
+  for(let j=0;j<29;j++){const z=(lo+hi)*.5;if(trial(z))lo=z;else hi=z}
+  trial(lo);
+ }
+ let fraction=0;
+ if(turbo&&demand>0){
+  let lo=0,hi=1;
+  for(let j=0;j<26;j++){const q=(lo+hi)*.5;if(turbine(q)<demand)lo=q;else hi=q}
+  fraction=(lo+hi)*.5;
+ }
+ const inletP=turbo?inlet(fraction):tail;
+ const pe=Math.max(tail,inletP+headerDrop(inletP));
+ const turbineW=turbo?turbine(fraction):0;
+ const reject=turbo?Math.max(0,-(compressorW+drag+storeW)):0;
+ const t=forced?tOut+(x.core+273.15-tOut)*c.ic/100:T0+.06*(x.coolant-c.ambient);
+ const driveRpm=turbo?shaft*mapSpeed*1000*Math.sqrt(T0/288.15):rpmDrive;
+ const bound=turbo&&x.stopped?'Spooling':!forced?'Ambient':pd?(pdHead>maxHead?'Bypass':'Displacement'):cent?'Drive ratio':
+    limited?(storeW>1?'Spooling':'Turbine energy'):req<=capHead?'Target':head<=surge?'Flow envelope':'Surge margin';
+ return {pc,eta,tOut,t,pe,te,tail,feed,exMass,shaft,compressorW,turbineW,storeW,drag,reject,maxWork,
+   fraction,ratio,corrected,driveRpm,drive,driveUse:forced?driveRpm/(1000*mapSpeed):0,
+   bound,energy:Emax*sq(shaft),turbo,cent,pd,req:req*p0/psi,capPsi:capHead*p0/psi};
+}
+function point(b,n,state=null,dt=0){
+ const {c,g}=b,{V,s,rc,vol}=g;
+ if(!(n>=800&&n<=c.red&&dt>=0&&dt<=1))throw RangeError('RPM or step out of range');
+ const T0=c.ambient+273.15,p0=c.baro*1000,rho0=p0/(R*T0),flow=V*n/120,vp=s*n/30,f=n/120;
+ const oct=fuels[c.fuel][3],x=state||initialState(b),loadP=.32+.68*c.load/100;
+ let m,air,breath,lo=0,hi=flow*rho0*9;
+ for(let i=0;i<33;i++){
+   m=(lo+hi)/2;
+   air=airPath(b,n,m,x,dt);
+   breath=breathe(b,n,m,air.pc,air.t,air.pe,air.te,air.exMass,loadP);
+   if(m>breath.next)hi=m;else lo=m;
+ }
+ // Beyond the turbo's zero-head corrected flow, boost is exhausted. Use
+ // pressure as the remaining unknown so engine demand equals choked supply.
+ let chokeDrop=0;
+ if(air.turbo&&air.ratio>1){
+   m=compressors[c.sys][1]*p0/101325/Math.sqrt(T0/288.15);
+   air=airPath(b,n,m,x,dt);
+   let low=.001,high=p0;
+   for(let j=0;j<34;j++){
+     const p=(low+high)/2;
+     breath=breathe(b,n,m,p,air.t,air.pe,air.te,air.exMass,loadP);
+     if(breath.next>m)high=p;else low=p;
+     air.pc=p;
+   }
+   chokeDrop=p0-air.pc;
+   air.bound='Inlet choke';
+ }
+ const {pc,t,pe,eta,tOut,shaft,compressorW,pd,cent,turbo,req,ratio,feed}=air;
+ const {inj,pump,need,fuel,lambda,fuelUse,chemical,release}=feed;
+ const {pIn,ram:ramp,drop:runLoss,crit,next:massNext}=breath;
+ const ve=m/(flow*pc/(R*t)),boost=(pc-p0)/psi;
+ // End-gas screening proxy. It is a game signal, not safe calibration advice.
+ const ecr=g.geometricDCR;
+ const tend=t*ecr**.31,pend=m*R*tend/(flow*rc*1e5);
+ const index=(pend/30)**1.25*Math.exp(4800*(1/645-1/tend))*Math.sqrt(4000/n)*Math.exp(-.065*(oct-93)+1.9*(lambda-.88));
+ const risk=cap(Math.log(Math.max(1e-10,index))*7+9-c.phase,0,28);
+ const retard=c.protection?risk:0, ca50=c.phase+retard;
+ // Integrated expansion of 40 heat packets, centered on the 50% burn angle.
+ const width=34+.002*n+18*Math.abs(lambda-.88);
+ // Pressure trace shares the same packet angles and release as the work integral.
+ let cycle=0,heatMoment=0,peak=0,peakAt=0;
+ const pressureAt=v=>pend*1e5*(rc/v)**1.31+.32*heatMoment/(flow*v**1.32);
+ let crossed=false;
+ for(let j=0;j<40;j++){
+   const xj=(j+.5)/40,theta=ca50+width*(Math.acos(1-2*xj)/PI-.5);
+   if(theta>=0&&!crossed){crossed=true;peak=Math.max(peak,pressureAt(rc))}
+   const v=vol(theta);
+   heatMoment+=release/40*v**.32;
+   cycle+=Math.max(0,1-(v/g.endExpansion)**.32)/40;
+   const p=pressureAt(v);
+   if(p>peak){peak=p;peakAt=theta}
+ }
+ const gross=release*cycle;
+ const frictionP=(.42+.024*vp+.0016*vp*vp)*1e5;
+ const friction=frictionP*flow,pumping=(breath.pEx-pIn+ramp)*flow;
+ const belt=(pd||cent)?compressorW/.94:0;
+ const brake=gross-friction-pumping-belt;
+ const work=brake/f,torque=work/(4*PI);
+ const hp=brake/hpW,tq=torque/lbft,bar=work/V/1e5;
+ const stress=mechanical(b,n,x,air,peak,peakAt,torque,vp,risk);
+ const guard=loadNames.filter((k,i)=>stress.loads[i]>1);
+ if(need>inj*.90)guard.push('Injector limit');
+ if(need>pump)guard.push('Pump limit');
+ if(retard>.1)guard.push('Timing retard');
+ if(!c.protection&&risk>.1&&risk<=3)guard.push('Knock risk');
+ if(turbo&&boost+.1<req&&air.bound!=='Spooling')guard.push(air.bound);
+ if(pd&&air.bound==='Bypass')guard.push('Bypass open');
+ if(m>=crit*.999)guard.push('Valve choke');
+ if(Math.abs(massNext-m)>.00001)guard.push('Solver residual');
+ if(hp<0)guard.push('Net drag');
+ return {n,hp,tq,psi:boost,iat:t-273.15,mass:m*1000,cfm:m/standards.rho*60/standards.ft3,ve,lambda,
+  fuel:fuel*1000,demand:need*1000,injDuty:fuel/inj,pumpDuty:fuel/pump,fuelUse,
+  retard,risk,ca50,cycle,eta,bar,vp,...stress,guard,shaft,chemical:chemical/hpW,
+  gross:gross/hpW,friction:friction/hpW,pumping:pumping/hpW,belt:belt/hpW,work,
+  bte:brake/chemical,bsfc:brake>0?fuel*3.6e9/brake:null,ratio,boostCommand:req,chargeP:pIn/1000,exhaustP:pe/1000,
+  drop:runLoss/1000,ram:ramp/1000,manifold:pc/1000,tOut:tOut-273.15,compressor:compressorW/hpW,
+  fuelEnergy:chemical/1000,lag:dt,time:x.time+dt,residualFlow:Math.abs(massNext-m)*1000,
+  chokeDrop:chokeDrop/1000,boostMap:(pc*loadP-p0)/psi,pressureRatio:pc/p0,mapP:pc*loadP/1000,exValveDrop:breath.exDrop/1000,reversion:breath.exchange,residual:breath.residual,trapped:breath.trapped,
+  shaftRpm:air.driveRpm,driveUse:air.driveUse,drive:air.drive,energy:air.energy,exMass:air.exMass*1000,
+  turbineW:air.turbineW,compressorW,storageW:air.storeW,bearingW:air.drag,reliefW:air.reject,
+  bypass:turbo?1-air.fraction:0,turbineMaxW:air.maxWork,exTemp:air.te-273.15,tail:air.tail/1000,
+  limiter:air.bound,corrected:air.corrected*1000,capPsi:air.capPsi,releaseKW:release/1000,
+  core:x.core,coolant:x.coolant,oil:x.oil,exposure:x.exposure,heatLoss:(chemical-gross)/1000,wallKW:(feed.burn-release)/1000};
+}
+function step(b,state,{rpm,dt}){
+ const r=point(b,rpm,state,dt),c=b.c,lit=b.g.V*1000;
+ const q=r.wallKW, oilHeat=.72*r.friction*hpW/1000,oilTransfer=.8*(state.oil-state.coolant);
+ const sink=Math.max(0,(state.coolant-c.ambient)*cap((state.coolant-86)/9,0,1)*lit*.50);
+ const coolant=state.coolant+dt*(q+.28*r.friction*hpW/1000+oilTransfer-sink)/(44+lit*18);
+ const oil=state.oil+dt*(oilHeat-oilTransfer-.03*(state.oil-c.ambient))/(15+lit*5);
+ const heat=1.005*(r.mass/1000)*(r.tOut-r.iat);
+ const core=state.core+dt*((c.sys==='na'?0:heat)-.85*(state.core-c.ambient))/12;
+ // Dominant exposure only. Channel diagnostics may overlap and are never added together.
+ const exposure=state.exposure+dt*r.over*r.over;
+ const channels=r.exposureRates.map((v,i)=>(state.channels?.[i]||0)+dt*v);
+ return {state:{oil,coolant,core,exposure,channels,time:r.time,shaft:r.shaft},row:{...r,exposure}};
+}
+function summary(rows){const top=k=>rows.reduce((a,b)=>b[k]>a[k]?b:a);return {rows,peakHp:top('hp').hp,peakHpRpm:top('hp').n,peakTq:top('tq').tq,peakTqRpm:top('tq').n,peakBoost:top('psi').psi,worst:top('use').use,events:[...new Set(rows.flatMap(r=>r.guard))]}}
+function sweep(b,state=initialState(b)){
+ const rows=[];for(let n=1000;n<b.c.red;n+=100)rows.push(point(b,n,state));rows.push(point(b,b.c.red,state));return summary(rows);
+}
+function ramp(b,start=initialState(b)){
+ let state={...start,shaft:0,time:0,exposure:0,channels:loadNames.map(()=>0)},rows=[],duration=(b.c.red-1000)/b.c.rate,steps=Math.ceil(duration/.02);
+ rows.push(point(b,1000,{...state,stopped:true}));
+ for(let i=1;i<=steps;i++){let t=step(b,state,{rpm:1000+(b.c.red-1000)*i/steps,dt:duration/steps});state=t.state;rows.push(t.row)}
+ return {...summary(rows),state,duration,wear:state.exposure};
+}
+function cool(b,x,dt){if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid cooling time');return {...x,shaft:0,core:relax(x.core,b.c.ambient,dt,12/.85),coolant:relax(x.coolant,88,dt,40),oil:relax(x.oil,92,dt,65)}}
+return {headAt,surgeAt,loadNames,breathe,camCard,lobeLift,presets,profiles,compressors,fuels,config,build,point,sweep,initialState,step,ramp,cool,summary};
+})();
+if(typeof module!=='undefined')module.exports=EngineLab;
+
+/* CINDER header designs for every engine layout. Research only, used by the boost and parts benches.
+   na: tiers 1-5 follow the catalog headers. turbo: tiers 1-4.
+   pulse: how cleanly exhaust pulses reach the turbo (1 = inline six). flow: how much a header helps (1 = inline six).
+   Collector layouts are standard practice. pulse and flow are trial values. */
+const HeaderLab=(()=>{
+'use strict';
+const L={
+ 'I3':{primaries:3,pulse:1.05,flow:.95,why:'Pulses 240° apart never overlap, so one 3-into-1 collector is ideal.',
+  na:['Cast 3-1 Header','Short 3-1 Header','Long 3-1 Header','Stepped 3-1 Header','Merge-Collector 3-1 Race Header'],
+  turbo:['High-Flow Cast 3-1 Manifold','Tubular 3-1 Manifold','Equal-Length 3-1 Manifold','Forward-Mount 3-1 Race Manifold']},
+ 'I4':{primaries:4,pulse:.95,flow:1.05,why:'4-2-1 fills in the midrange and 4-1 favours high revs. Turbo versions pair cylinders 1+4 and 2+3 for a twin-scroll housing.',
+  na:['Cast 4-1 Header','Street 4-2-1 Header','Long 4-2-1 Header','Stepped 4-1 Race Header','Merge-Collector 4-1 Race Header'],
+  turbo:['High-Flow Cast Log Manifold','Tubular Equal-Length Manifold','Twin-Scroll 1+4 / 2+3 Manifold','Forward-Mount Twin-Scroll Race Manifold']},
+ 'I5':{primaries:5,pulse:.9,flow:.95,why:'Five pulses 144° apart overlap a little and cannot be split evenly, so 5-into-1 is the usual race layout.',
+  na:['Cast 5-1 Header','Short 5-1 Header','Long 5-1 Header','Stepped 5-1 Header','Merge-Collector 5-1 Race Header'],
+  turbo:['High-Flow Cast 5-1 Manifold','Tubular 5-1 Manifold','Equal-Length 5-1 Manifold','Big-Frame 5-1 Race Manifold']},
+ 'I6':{primaries:6,pulse:1,flow:1,why:'Splits into two clean groups of three (1-2-3 and 4-5-6), which suits twin-scroll and top-mount singles.',
+  na:['Cast 3-1 Pair','Street 6-2-1 Header','Long 6-2-1 Header','Stepped 6-2 Race Header','Merge-Collector 6-1 Race Header'],
+  turbo:['High-Flow Cast Manifold','Tubular Top-Mount Manifold','Twin-Scroll Top-Mount Manifold','Forward-Mount Race Manifold']},
+ 'V6':{primaries:3,pulse:1,flow:1,why:'Each bank is a clean group of three. One turbo per bank, or a crossover to a single.',
+  na:['Shorty 3-1 Pair','Mid-Length 3-1 Pair','Long-Tube 3-1 Pair','Stepped 3-1 Pair','Merge-Collector 3-1 Race Pair'],
+  turbo:['High-Flow Cast Bank Manifolds','Tubular 3-1 Bank Manifolds','Equal-Length Bank Manifolds','Forward-Facing Race Manifolds']},
+ 'V8':{primaries:4,pulse:.85,flow:1.15,why:'A cross-plane crank fires unevenly within each bank. Long tubes help a lot, and Tri-Y pairs the uneven pulses.',
+  na:['Shorty Headers','Mid-Length Tri-Y Headers','Long-Tube 4-1 Headers','Stepped Race Headers','Zoomie Headers'],
+  turbo:['Flipped Cast Manifolds','Tubular Turbo Headers','Forward-Facing 4-1 Headers','Big-Tube Forward-Facing Race Headers']},
+ 'V8 flat-plane':{primaries:4,pulse:.95,flow:1.1,why:'Even firing in each bank, so a plain 4-1 per side works like two race fours.',
+  na:['Shorty 4-1 Pair','Mid-Length 4-1 Pair','Long 4-1 Pair','Stepped 4-1 Pair','Merge-Collector 4-1 Race Pair'],
+  turbo:['High-Flow Cast Bank Manifolds','Tubular 4-1 Bank Manifolds','Equal-Length 4-1 Bank Manifolds','Race 4-1 Bank Manifolds']},
+ 'V10':{primaries:5,pulse:.9,flow:1.05,why:'Five cylinders per bank, so 5-into-1 on each side.',
+  na:['Shorty 5-1 Pair','Mid-Length 5-1 Pair','Long-Tube 5-1 Pair','Stepped 5-1 Pair','Merge-Collector 5-1 Race Pair'],
+  turbo:['High-Flow Cast Bank Manifolds','Tubular 5-1 Bank Manifolds','Equal-Length 5-1 Bank Manifolds','Big-Tube 5-1 Race Manifolds']},
+ 'V12':{primaries:6,pulse:1,flow:1.05,why:'Each bank behaves like an inline six: 6-2-1 for the street, 6-1 for high revs.',
+  na:['Cast Bank Pair','Street 6-2-1 Pair','Long 6-2-1 Pair','Stepped 6-2-1 Pair','Merge-Collector 6-1 Race Pair'],
+  turbo:['High-Flow Cast Bank Manifolds','Tubular 6-2 Bank Manifolds','Twin-Scroll Bank Manifolds','Race 6-2 Bank Manifolds']},
+ 'W16':{primaries:4,pulse:.85,flow:.9,why:'Four short banks and very little room, so each group of four gets its own compact collector.',
+  na:['Cast Quad Manifolds','Short 4-1 Quad Set','Mid-Length 4-1 Quad Set','Stepped 4-1 Quad Set','Merge-Collector Quad Race Set'],
+  turbo:['High-Flow Cast Quad Manifolds','Tubular 4-1 Quad Manifolds','Equal-Length Quad Manifolds','Race Quad Manifolds']},
+ 'Flat-4':{primaries:4,pulse:.9,flow:1.05,why:'The factory pipes are unequal, which makes the rumble. Equal-length pipes smooth it out and feed the turbo better.',
+  na:['Unequal-Length Header','Equal-Length 4-2-1 Header','Long 4-2-1 Header','Stepped 4-1 Header','Merge-Collector 4-1 Race Header'],
+  turbo:['Unequal-Length Header and Up-Pipe','Equal-Length Header and Up-Pipe','Twin-Scroll Equal-Length Header','Rotated-Mount Race Header']},
+ 'Flat-6':{primaries:3,pulse:1,flow:1.05,why:'Two clean groups of three on opposite sides, so 3-into-1 per bank.',
+  na:['Cast 3-1 Pair','Street 3-1 Pair','Long 3-1 Pair','Stepped 3-1 Pair','Merge-Collector 3-1 Race Pair'],
+  turbo:['High-Flow Cast 3-1 Pair','Tubular 3-1 Pair','Equal-Length 3-1 Pair','Center-Outlet Race Pair']},
+ 'Rotary 2-rotor':{primaries:2,pulse:1.1,flow:1.2,why:'Two very strong, very hot pulses. Rotaries respond more to the exhaust than piston engines, so primaries are long and thick-walled.',
+  na:['Cast 2-1 Header','Short 2-1 Header','Long-Primary 2-1 Header','True-Dual Long Primaries','Peripheral-Port Race Header'],
+  turbo:['High-Flow Cast Manifold','Thick-Wall Tubular Manifold','Twin-Scroll Tubular Manifold','Top-Mount Race Manifold']},
+ 'Rotary 4-rotor':{primaries:4,pulse:1.05,flow:1.2,why:'Four strong pulses, joined 4-into-1 for high revs or paired for a twin-scroll turbo.',
+  na:['Cast 4-1 Header','Short 4-1 Header','Long 4-2-1 Header','Stepped 4-1 Header','Peripheral-Port 4-1 Race Header'],
+  turbo:['High-Flow Cast Manifold','Thick-Wall Tubular 4-1 Manifold','Twin-Scroll 4-2 Manifold','Top-Mount Race Manifold']}
+};
+const LAYOUTS=Object.keys(L),FLAT_PLANE=/Voodoo|F136|F120|M840/;
+// Catalog layout name plus engine code to a header layout. Null for electric.
+const layoutOf=(layout,code='')=>layout==='Electric'?null:layout.startsWith('Rotary')?(/4/.test(layout)?'Rotary 4-rotor':'Rotary 2-rotor'):layout==='V8'&&FLAT_PLANE.test(code)?'V8 flat-plane':L[layout]?layout:(()=>{throw RangeError('No header design for '+layout)})();
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+const DESIGNS=LAYOUTS.flatMap(k=>['na','turbo'].flatMap(kind=>L[k][kind].map((name,i)=>({id:`${kind==='na'?'header':'turbo_header'}_${slug(k)}_t${i+1}`,layout:k,kind,tier:i+1,name}))));
+const design=(layout,kind,tier)=>DESIGNS.find(d=>d.layout===layout&&d.kind===kind&&d.tier===tier)||null;
+return {LAYOUTS,SPEC:L,DESIGNS,layoutOf,design};
+})();
+if(typeof module!=='undefined')module.exports=HeaderLab;
+/* CINDER 06 • boost hardware prototype. Research only. Gas, fuel, heat and turbo solving come
+   from ../05-01/model.js. This file adds hardware choices and the gear-shift transient.
+   Every part coefficient below is PROPOSED and uncalibrated. */
+const BoostLab=(()=>{
+'use strict';
+const E=typeof module!=='undefined'?require('../05-01/model.js'):EngineLab,H=typeof module!=='undefined'?require('./headers.js'):HeaderLab;
+const PSI=6894.757293,R=287.05,cap=(x,l,h)=>Math.max(l,Math.min(x,h));
+const SURGE_DRAG=1.5; // shaft power while surging, as a multiple of the power before the lift
+// loss: exhaust-port restriction relative to standard. lo/hi: turbine energy recovery at low and high exhaust flow.
+const HEADERS={
+ stock:{name:'Standard manifold',loss:1,lo:1,hi:1},
+ t1:{name:'Basic turbo header',loss:.95,lo:1.06,hi:.95},
+ t2:{name:'Upgraded turbo header',loss:.82,lo:1.03,hi:.99},
+ t3:{name:'Race header',loss:.64,lo:.98,hi:1.05},
+ t4:{name:'Tubular race header',loss:.52,lo:.95,hi:1.08}};
+// An engine layout scales the tier: flow scales the loss saved, pulse scales the energy that reaches the turbine.
+const headerFor=(layout,tier)=>{const h=HEADERS[tier];if(tier==='stock')return h;const {flow,pulse}=H.SPEC[layout];
+ return {...h,...H.design(layout,'turbo',+tier.slice(1)),loss:1-(1-h.loss)*flow,lo:h.lo*(1+.2*(pulse-1)),hi:h.hi*(1+.2*(pulse-1))}};
+// tail: exhaust back pressure relative to standard. Size follows the turbine, so this is relative.
+const PIPES={
+ stock:{name:'Standard downpipe',tail:1},
+ cat:{name:'Cat Delete',tail:.80},
+ test:{name:'Test Pipe',tail:.68},
+ race:{name:'Race Downpipe',tail:.52},
+ ti:{name:'Custom Titanium Downpipe',tail:.42}};
+const LAYOUT={lt1:'V8',lt4:'V8',jz:'I6',n54:'I6',b58:'I6',coyote:'V8',f20:'I4',ls7:'V8',ls:'V8',lsa:'V8',ej:'Flat-4',rb:'I6'};
+// Charge pipe volume (L) comes bundled with the intercooler. Rated hp and drop come from the catalog.
+const VOLUME={stock:6,intercooler_top_mount_intercooler:5,intercooler_front_mount_2_5in_core:7,intercooler_front_mount_3in_core:9,
+ intercooler_front_mount_3_5in_core:11,intercooler_front_mount_4in_core:13,intercooler_front_mount_4_5in_race_core:15,
+ intercooler_air_to_water_compact_core:5,intercooler_air_to_water_ice_box_race_kit:7};
+const STOCK_COOLER={id:'stock',name:'Standard cooler and pipes',rated_hp:350,drop:1};
+const VALVES={none:{name:'No valve',cfm:0},small:{name:'Small · 350 CFM',cfm:350},medium:{name:'Medium · 700 CFM',cfm:700},large:{name:'Large · 1300 CFM',cfm:1300}};
+// lag: seconds to open on lift. leak: gauge psi where the spring starts to be pushed open under load.
+const CONTROLS={soft:{name:'Soft spring',lag:.015,leak:14},medium:{name:'Medium spring',lag:.035,leak:24},stiff:{name:'Stiff spring',lag:.07,leak:45},electronic:{name:'Electronic (standalone ECU)',lag:0,leak:Infinity}};
+const DEFAULTS={engine:'jz',sys:'six4',target:18,header:'stock',pipe:'stock',cooler:'stock',valve:'medium',control:'medium',flat:false};
+const boosted=sys=>{const c=E.compressors[sys];return c[4]>0?'turbo':sys==='cent'?'cent':null};
+
+// Pressure lost above the standard cooler at this air flow (Pa). Loss rises with flow squared.
+function dropFn(cooler){
+ if(cooler.id==='stock')return undefined;
+ const flow=hp=>hp*.00075;
+ return m=>PSI*(cooler.drop*(m/flow(cooler.rated_hp))**2-STOCK_COOLER.drop*(m/flow(STOCK_COOLER.rated_hp))**2);
+}
+function setup(input,coolers=[STOCK_COOLER]){
+ const s={...DEFAULTS,...input};
+ const kind=boosted(s.sys);
+ if(!kind)throw RangeError('This bench covers turbo and centrifugal systems');
+ const cooler=coolers.find(c=>c.id===s.cooler);
+ if(!cooler||!HEADERS[s.header]||!PIPES[s.pipe]||!VALVES[s.valve]||!CONTROLS[s.control])throw RangeError('Unknown part');
+ const notes=[];
+ let target=s.target;
+ const leak=CONTROLS[s.control].leak;
+ if(s.valve!=='none'&&target>leak){target=leak+.5*(target-leak);notes.push(`${CONTROLS[s.control].name} leaks above ${leak} psi under load`)}
+ const hw={pipeDrop:dropFn(cooler)};
+ if(kind==='turbo'){
+  const h=headerFor(LAYOUT[s.engine],s.header);
+  if(s.header!=='stock')Object.assign(hw,{headerScale:h.loss,pulseLo:h.lo,pulseHi:h.hi});
+  if(s.pipe!=='stock')hw.tailScale=PIPES[s.pipe].tail;
+ }else if(s.header!=='stock'||s.pipe!=='stock')notes.push('Turbo header and downpipe have no effect on a centrifugal kit');
+ // Fuel system and rotating parts are held well above demand so only branch 06 hardware differs.
+ const b=E.build({id:s.engine,sys:s.sys,target,injector:1700,pump:600,hardware:'forged',hw});
+ return {s,b,kind,cooler,notes,family:LAYOUT[s.engine]};
+}
+const pull=x=>E.ramp(x.b);
+
+// Full throttle, lift (or flat shift) for one shift, then full throttle again in the next gear.
+function shift(x,{dt=.001,hold=.25,cut=.1}={}){
+ const {b,kind,s}=x,c=b.c;
+ const [,flowLimit,maxPsi,,Emax,,mapSpeed]=E.compressors[s.sys];
+ const p0=c.baro*1000,T0=c.ambient+273.15,maxHead=maxPsi*PSI/101325;
+ const corr=Math.sqrt(T0/288.15)*101325/p0,drop=dropFn(x.cooler);
+ const r1=Math.round(c.red*.9),r2=Math.round(c.red*.65);
+ const a=E.point(b,r1),z=E.point(b,r2);
+ const pipeOf=q=>Math.max(p0,p0+q.psi*PSI+(drop?drop(q.mass/1000):0));
+ const vol=VOLUME[x.cooler.id]/1000,T=a.iat+273.15,valve=VALVES[s.valve],ctl=CONTROLS[s.control];
+ const rated=valve.cfm*.028316846592/60*(101325/(R*293.15));
+ const flat=!!s.flat,duration=flat?cut:hold;
+ let P=pipeOf(a),energy=a.energy,t=0,surge=0,bursts=0,surging=false,peak=P;
+ const speed0=kind==='turbo'?Math.sqrt(a.energy/Emax):a.shaftRpm/(mapSpeed*1000);
+ const trace=[],gauge=p=>(p-p0)/PSI;
+ let next=0;
+ const log=(speed,sg)=>{if(t+1e-9>=next){trace.push({t,psi:gauge(P),krpm:speed*mapSpeed,surge:sg});next+=.01}};
+ let speed=speed0;
+ log(speed,false);
+ const n=Math.round(duration/dt);
+ for(let i=0;i<n;i++){
+  const h=(P-p0)/p0;
+  speed=kind==='turbo'?Math.sqrt(energy/Emax):speed0*(1+(r2/r1-1)*i/n);
+  let sg=false,work=0;
+  // Shaft work per kg follows tip speed squared, matched to the steady point before the lift.
+  const scale=speed0>0?(speed/speed0)**2:0,perKg=a.compressorW/(a.mass/1000)*scale;
+  if(flat){
+   // Throttle stays open, so the valve never sees vacuum. Cut ignition keeps part of the turbine energy.
+   if(kind==='turbo'){work=a.compressorW;energy=Math.max(0,energy+dt*(.35*a.turbineW-work-.093*energy));P=p0+(pipeOf(a)-p0)*Math.min(1,energy/a.energy)}
+  }else{
+   const full=speed*speed*maxHead;
+   const ratio=h<full?speed*Math.cbrt(1-h/full):0;
+   sg=h>.02&&E.surgeAt(maxHead,ratio)<h;
+   // In surge the flow reverses through the compressor, dropping pipe pressure until it can pump again.
+   const flow=sg?-.31*Math.sqrt(h/maxHead)*flowLimit/corr:ratio*flowLimit/corr;
+   work=sg?SURGE_DRAG*a.compressorW*scale:perKg*flow;
+   const out=(i*dt>=ctl.lag&&h>.03?rated*Math.sqrt((P-p0)/(15*PSI)):0)+.02*a.mass/1000*(P-p0)/Math.max(1,pipeOf(a)-p0);
+   P=Math.max(p0,P+dt*R*T/vol*(flow-out));
+   if(kind==='turbo')energy=Math.max(0,energy-dt*(work+.093*energy));
+  }
+  if(sg){surge+=dt;if(!surging)bursts++}
+  surging=sg;peak=Math.max(peak,P);t+=dt;
+  log(speed,sg);
+ }
+ const minSpeed=kind==='turbo'?Math.sqrt(energy/Emax):speed0*r2/r1;
+ // Back on throttle in the next gear. The R2 solver advances the turbo; pipe volume adds its fill time.
+ const goal=pipeOf(z),level=p0+.9*(goal-p0);
+ let state={...E.initialState(b),shaft:kind==='turbo'?minSpeed:0},recover=null,back=0;
+ const step=.01;
+ // The pipe holds its pressure only while the throttle stays open.
+ while(back<3){
+  const {state:ns,row}=E.step(b,state,{rpm:r2,dt:step});state=ns;
+  const want=pipeOf(row),tau=Math.max(.002,P*vol/(R*T*Math.max(.02,row.mass/1000)));
+  P=want+(P-want)*Math.exp(-step/tau);
+  back+=step;t+=step;
+  trace.push({t,psi:gauge(P),krpm:(kind==='turbo'?row.shaft:speed0*r2/r1)*mapSpeed,surge:false});
+  if(recover===null&&P>=level)recover=back;
+  if(recover!==null&&back>=Math.max(.6,recover+.2))break;
+ }
+ return {trace,surgeMs:Math.round(surge*1000),bursts,peakPsi:gauge(peak),startPsi:gauge(pipeOf(a)),goalPsi:gauge(goal),
+   startKrpm:speed0*mapSpeed,minKrpm:minSpeed*mapSpeed,recoverMs:recover===null?null:Math.round(recover*1000),duration,r1,r2};
+}
+function coach(x,run,sh){
+ const out=[...x.notes];
+ if(sh.surgeMs>0)out.push(x.s.valve==='none'?`Compressor surge on lift (${sh.surgeMs} ms): no blow-off valve`:`Surge on lift (${sh.surgeMs} ms): valve too small or spring too stiff`);
+ if(sh.recoverMs===null)out.push('Boost did not recover within 3 s');
+ if(run.events.includes('Turbine energy'))out.push('Turbine energy limits boost in part of the pull');
+ if(run.events.includes('Flow envelope')||run.events.includes('Surge margin'))out.push('Compressor limits the pull: a bigger pipe or header cannot fix that');
+ return out;
+}
+return {E,H,HEADERS,headerFor,PIPES,VALVES,CONTROLS,VOLUME,STOCK_COOLER,LAYOUT,DEFAULTS,boosted,setup,pull,shift,coach};
+})();
+if(typeof module!=='undefined')module.exports=BoostLab;
+
+(()=>{
+const L=BoostLab,E=L.E,$=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fill=(id,list)=>$(id).innerHTML=list.map(([v,n])=>`<option value="${v}">${esc(n)}</option>`).join('');
+const names=o=>Object.entries(o).map(([k,v])=>[k,v.name]);
+fill('engine',E.presets.map(p=>[p.id,p.name]));
+fill('sys',Object.keys(E.compressors).filter(L.boosted).map(k=>[k,E.compressors[k][0]]));
+fill('pipe',names(L.PIPES));fill('valve',names(L.VALVES));fill('control',names(L.CONTROLS));
+fill('cooler',COOLERS.map(c=>[c.id,c.name]));
+const keys=['engine','sys','target','header','pipe','cooler','valve','control'];
+// Header names follow the engine layout.
+const headers=()=>{const v=$('header').value||L.DEFAULTS.header,k=L.LAYOUT[$('engine').value];fill('header',Object.keys(L.HEADERS).map(t=>[t,L.headerFor(k,t).name]));$('header').value=v};
+$('engine').value=L.DEFAULTS.engine;headers();
+for(const k of keys)$(k).value=L.DEFAULTS[k];
+let pin=null,now=null;
+
+function chart(box,title,unit,xLabel,series){
+ const W=340,H=220,l=40,r=8,t=8,b=28,all=series.flatMap(s=>s.data);
+ const xs=all.map(d=>d[0]),ys=all.map(d=>d[1]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(0,...ys),y1=Math.max(1,...ys)*1.05;
+ const X=v=>l+(v-x0)/(x1-x0||1)*(W-l-r),Y=v=>H-b-(v-y0)/(y1-y0||1)*(H-t-b);
+ let svg='';
+ for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4;svg+=`<line class="grid" x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${l-5}" y="${Y(v)+4}" text-anchor="end">${Math.round(v)}</text>`}
+ for(let i=0;i<=3;i++){const v=x0+(x1-x0)*i/3;svg+=`<text x="${X(v)}" y="${H-12}" text-anchor="${i?i===3?'end':'middle':'start'}">${x1<20?v.toFixed(2):Math.round(v)}</text>`}
+ svg+=`<text x="${(W+l)/2}" y="${H-1}" text-anchor="middle">${xLabel}</text>`;
+ for(const s of [...series].reverse())svg+=`<polyline fill="none" stroke="var(--${s.pin?'pin':'cur'})" stroke-width="2" ${s.pin?'stroke-dasharray="5 4"':''} points="${s.data.map(d=>X(d[0]).toFixed(1)+','+Y(d[1]).toFixed(1)).join(' ')}"/>`;
+ svg+=`<line class="cursor" y1="${t}" y2="${H-b}" stroke="var(--mute)" visibility="hidden"/>`;
+ const card=document.createElement('div');card.className='card';
+ card.innerHTML=`${esc(title)}, ${unit}<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)} chart">${svg}</svg><small>Touch or hover for values</small>`;
+ const el=card.querySelector('svg'),line=card.querySelector('.cursor'),read=card.querySelector('small');
+ const move=e=>{const box=el.getBoundingClientRect(),k=Math.min(box.width/W,box.height/H),px=(e.clientX-box.left-(box.width-W*k)/2)/k;
+  const v=Math.max(x0,Math.min(x1,x0+(px-l)/(W-l-r)*(x1-x0)));
+  line.setAttribute('x1',X(v));line.setAttribute('x2',X(v));line.setAttribute('visibility','visible');
+  read.textContent=`${x1<20?v.toFixed(2):Math.round(v)} ${xLabel}: `+series.map(s=>{const d=s.data.reduce((a,c)=>Math.abs(c[0]-v)<Math.abs(a[0]-v)?c:a);return`${s.pin?'pinned':'current'} ${d[1].toFixed(1)} ${unit}`}).join(' · ')};
+ el.addEventListener('pointermove',move);el.addEventListener('pointerdown',move);
+ $(box).appendChild(card);
+}
+function run(){
+ headers();
+ const input={flat:$('flat').checked};
+ for(const k of keys)input[k]=$(k).value;
+ input.target=Math.max(4,Math.min(40,Number(input.target)||L.DEFAULTS.target));
+ const turbo=L.boosted(input.sys)==='turbo';
+ $('header').disabled=$('pipe').disabled=!turbo;
+ try{
+  const x=L.setup(input,COOLERS),pull=L.pull(x),sh=L.shift(x);
+  now={x,pull,sh,name:`${E.compressors[input.sys][0]} · ${input.target} psi`};
+ }catch(e){$('notes').innerHTML=`<li>${esc(e.message)}</li>`;return}
+ draw();
+}
+function draw(){
+ const {x,pull,sh}=now,s=x.s;
+ $('design').textContent=x.kind==='turbo'?`${x.family}: ${L.H.SPEC[x.family].why}`:'';
+ const stat=(label,value,old,digits,unit)=>{const d=pin&&value!=null&&old!=null?value-old:null;
+  return`<div class="card"><small>${label}</small><b>${value==null?'—':value.toFixed(digits)} ${unit}</b><small>${d===null?'&nbsp;':(d>=0?'+':'')+d.toFixed(digits)+' vs pinned'}</small></div>`};
+ $('stats').innerHTML=stat('Peak power',pull.peakHp,pin?.pull.peakHp,0,'hp')+stat('Peak torque',pull.peakTq,pin?.pull.peakTq,0,'lb-ft')
+  +stat('Peak boost',pull.peakBoost,pin?.pull.peakBoost,1,'psi')+stat('Surge on shift',sh.surgeMs,pin?.sh.surgeMs,0,'ms')
+  +stat('Boost back after shift',sh.recoverMs,pin?.sh.recoverMs,0,'ms')
+  +(x.kind==='turbo'?stat('Lowest turbo speed',sh.minKrpm,pin?.sh.minKrpm,0,'krpm'):'');
+ $('notes').innerHTML=L.coach(x,pull,sh).map(n=>`<li>${esc(n)}</li>`).join('');
+ $('pinkey').hidden=!pin;
+ $('pinkey').lastChild.textContent=pin?`Pinned: ${pin.name}`:'Pinned';
+ $('shiftinfo').textContent=`Full throttle at ${sh.r1} rpm, ${s.flat?'ignition cut':'throttle lift'} for ${Math.round(sh.duration*1000)} ms, back on at ${sh.r2} rpm. Recovery means 90% of pipe pressure in the next gear.`;
+ $('pull').innerHTML=$('shift').innerHTML='';
+ const series=f=>[{data:f(now)},...(pin?[{data:f(pin),pin:true}]:[])];
+ chart('pull','Power','hp','rpm',series(o=>o.pull.rows.map(r=>[r.n,r.hp])));
+ chart('pull','Torque','lb-ft','rpm',series(o=>o.pull.rows.map(r=>[r.n,r.tq])));
+ chart('pull','Boost','psi','rpm',series(o=>o.pull.rows.map(r=>[r.n,r.psi])));
+ chart('shift','Charge pipe pressure','psi','seconds',series(o=>o.sh.trace.map(r=>[r.t,r.psi])));
+ chart('shift',x.kind==='turbo'?'Turbo speed':'Blower speed','krpm','seconds',series(o=>o.sh.trace.map(r=>[r.t,r.krpm])));
+ const rows=pull.rows.filter((r,i)=>i%10===0||i===pull.rows.length-1);
+ $('table').innerHTML='<table><tr><th>rpm</th><th>hp</th><th>lb-ft</th><th>psi</th></tr>'+rows.map(r=>`<tr><td>${Math.round(r.n)}</td><td>${r.hp.toFixed(0)}</td><td>${r.tq.toFixed(0)}</td><td>${r.psi.toFixed(1)}</td></tr>`).join('')+'</table>';
+}
+for(const k of [...keys,'flat'])$(k).addEventListener('change',run);
+$('pin').onclick=()=>{if(now){pin=now;draw()}};
+$('unpin').onclick=()=>{pin=null;if(now)draw()};
+run();
+})();
+
+</script>
+</body>
+</html>

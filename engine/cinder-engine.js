@@ -35,11 +35,12 @@ const AREA0 = area(CAMS[0], HEADS[0]);
 
 // ---------- airflow path: stock headroom and loss at capacity (PROPOSED) ----------
 const PATH = {   // key: [label, stock capacity as multiple of stock peak demand, loss at capacity (fraction of pressure), subcategories]
-  filter: ['Air filter', 1.3, .030, ['air_filter']], tube: ['Intake tube', 1.3, .030, ['air_intake']],
+  filter: ['Air filter', 1.3, .090, ['air_filter']], tube: ['Intake tube', 1.3, .090, ['air_intake']],
   cooler: ['Intercooler', 1.3, .030, ['intercooler']], charge: ['Charge pipe', 1.4, .020, []],
-  tb: ['Throttle body', 1.3, .030, ['throttle_body']], plenum: ['Intake manifold', 1.3, .030, ['intake_manifold']],
+  tb: ['Throttle body', 1.3, .090, ['throttle_body']], plenum: ['Intake manifold', 1.3, .090, ['intake_manifold']],
   manifold: ['Exhaust manifold', 1.3, .140, ['header', 'turbo_manifold']], down: ['Downpipe', 1.3, .040, ['downpipe']],
   exhaust: ['Exhaust', 1.3, .160, ['exhaust_system', 'muffler', 'catalytic']] };
+// v0.4.13 (owner): stock intake parts restrict three times as much (.030 to .090), so intake upgrades are worth fitting. Stock power is unchanged.
 const TIER_FLOW = [1, 1.35, 1.7, 2.05, 2.4, 2.75];
 const BLOWER_IDLE_RISE = 21 * 5 / 9;                                       // v0.4.6 (owner): after throttle-down the blower housing cools to 21 F (11.7 C) above ambient and stays there while the engine runs
 const DOWNPIPE_LOSS = .10;                                                  // PROPOSED: turbo cars lose more through the downpipe than the PATH default (.04)                           // capacity multiple of an upgrade by tier (PROPOSED)
@@ -149,7 +150,7 @@ function referenceBoost(e, n) { const h = n / e.red; return e.boost * (e.mode ==
     const scale = Math.max(1, load / 12), rpmScale = Math.max(1, e.red / 6600), massScale = clamp(stockLit / e.cyl / .7, .17, 1.8);
     const [pm, pc, ps] = PISTONS[pistons ? pistons.tier : 0], [rm, rc, rt] = RODS[rods ? rods.tier : 0], [km, kt, kr] = CRANKS[crank ? crank.tier : 0];
     const mRec = (pm + rm / 3) * massScale / 1000, refForce = .771 * massScale * (e.stroke / 2000) * (Math.PI * e.red / 30) ** 2 * 1.298 / 1000;
-    const crankNm = Math.max(kt * Math.max(1, stockNm / 532), crank ? 0 : stockNm * 1.5);   // PROPOSED: a stock crank holds 1.5x stock torque
+    const crankNm = Math.max(kt * Math.max(1, stockNm / 532), stockNm * 1.5 * (crank ? 1.1 : 1));   // PROPOSED: a stock crank holds 1.5x stock torque. v0.4.12: any upgrade holds at least 10% more
     const pressure = [BLOCKS[block ? block.tier : 0] * scale, pc * scale, rc * scale, crankNm];
     const speed = [ps * Math.max(1, e.stroke * e.red / 30000 / 19.5), rt * Math.max(1, refForce / 20), kr * Math.sqrt(23 / km) * rpmScale * (e.stroke || 1) / (st || 1), e.red + 250 + camRev];
     // fuel system (g/s)
@@ -177,7 +178,7 @@ function referenceBoost(e, n) { const h = n / e.red; return e.boost * (e.mode ==
         if (s === 'intercooler' && p.stats.rated_hp) v = Math.max(qStock * head0, p.stats.rated_hp * .80 / GS_PER_CFM * 1.2);
         if (k === 'exhaust') c = Math.max(c, v); else c = v;                  // muffler or cat can only help the system they sit in
       }
-      if ((k === 'filter' || k === 'tube') && (turbo || blower) && !all(subs[0]).length) c = Math.max(c, supported * .80 / GS_PER_CFM * 1.15);   // kits bring their own inlet
+      if ((k === 'filter' || k === 'tube') && (turbo || blower)) c = Math.max(c, supported * .80 / GS_PER_CFM * 1.15);   // kits bring their own inlet. v0.4.12: a smaller aftermarket intake never replaces it
       cap[k] = c;
     }
     const tunedBy = unlocks;

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER 06 boost bench</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#131416);--ink:light-dark(#18181b,#ececec);--mute:light-dark(#5f5f66,#a2a2aa);--line:light-dark(#d8d6d0,#313237);--panel:light-dark(#fff,#1b1c1f);--accent:#e2401b;--cur:light-dark(#2a78d6,#3987e5);--pin:light-dark(#8a8880,#8f9096)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1000px;margin:0 auto;padding:12px 14px 40px}
+h1{font-size:19px;margin:4px 0}h2{font-size:16px;margin:20px 0 6px}
+small,.sub{color:var(--mute);font-size:13px}
+.controls,.charts,.stats{display:grid;gap:8px}
+.controls{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+label{display:block;font-size:13px;color:var(--mute)}
+select,input,button{width:100%;min-height:44px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;margin-right:8px}
+.check{display:flex;align-items:center;min-height:44px;align-self:end;color:var(--ink)}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.card b{display:block;font-size:20px}
+svg{display:block;width:100%;height:220px;touch-action:pan-y}
+svg text{fill:var(--mute);font-size:11px}
+.grid{stroke:var(--line)}
+.key span{margin-right:14px;font-size:13px}
+.key i{display:inline-block;width:18px;border-top:2px solid var(--cur);vertical-align:middle;margin-right:5px}
+.key .p i{border-top:2px dashed var(--pin)}
+#notes li{margin:3px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
+.scroll{overflow:auto;max-height:300px}
+</style>
+</head>
+<body>
+<main>
+<h1>Boost hardware bench <small>Branch 06 prototype</small></h1>
+<div class="sub">Research only. Every part number here is a gameplay estimate, not measured data.</div>
+<h2>Setup</h2>
+<div class="controls">
+<label>Engine<select id="engine"></select></label>
+<label>Turbo or blower<select id="sys"></select></label>
+<label>Boost target, psi<input id="target" type="number" min="4" max="40" inputmode="numeric"></label>
+<label>Turbo header<select id="header"></select></label>
+<label>Downpipe<select id="pipe"></select></label>
+<label>Intercooler and charge pipe<select id="cooler"></select></label>
+<label>Blow-off valve<select id="valve"></select></label>
+<label>Valve control<select id="control"></select></label>
+<label class="check"><input id="flat" type="checkbox">Flat-foot shift</label>
+<button id="pin">Pin for comparison</button>
+<button id="unpin">Clear pin</button>
+</div>
+<div class="sub" id="design"></div>
+<h2>Result</h2>
+<div class="stats" id="stats" aria-live="polite"></div>
+<ul id="notes"></ul>
+<div class="key"><span><i></i>Current</span><span class="p" id="pinkey" hidden><i></i>Pinned</span></div>
+<h2>Steady pull</h2>
+<div class="charts" id="pull"></div>
+<h2>Shift test</h2>
+<div class="sub" id="shiftinfo"></div>
+<div class="charts" id="shift"></div>
+<h2>Numbers</h2>
+<details><summary>Show the pull as a table</summary><div class="scroll" id="table"></div></details>
+<p class="sub">Limits: no measured compressor maps, surge lines, header volumes or shift logs. Fuel system and rotating parts are held strong so only branch 06 hardware differs. Cooler effectiveness does not change with size yet. Pipes add pressure loss and fill time only.</p>
+</main>
+<script>
+const COOLERS=__COOLERS__;
+__MODEL__
+__BOOST__
+__APP__
+</script>
+</body>
+</html>

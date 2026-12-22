@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER project map</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#131416);--ink:light-dark(#18181b,#ececec);--mute:light-dark(#5f5f66,#a2a2aa);--line:light-dark(#d8d6d0,#313237);--panel:light-dark(#fff,#1b1c1f);--accent:#e2401b;--done:#1f9d55;--wip:#d99100;--todo:light-dark(#98958d,#66676e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+a{color:inherit;text-decoration-color:var(--accent);text-underline-offset:3px;overflow-wrap:anywhere}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px 0}
+h1{font-size:18px;margin:0}h1 b{color:var(--accent)}
+h2{font-size:16px;margin:22px 0 8px}
+.sub,small{color:var(--mute);font-size:13px}
+nav{display:flex;gap:4px;margin-top:8px}
+nav button{flex:1;max-width:130px;border:0;border-bottom:3px solid transparent;background:none;border-radius:0}
+nav button[aria-selected=true]{border-bottom-color:var(--accent);font-weight:600}
+button,select,input{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:0 12px;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 48px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar input{flex:1 1 180px;cursor:text}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin:6px 0}
+.done{color:var(--done)}.in_progress{color:var(--wip)}.not_started{color:var(--todo)}
+#mapwrap{position:relative;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden}
+#map{display:block;width:100%;height:min(70vh,720px);touch-action:none;cursor:grab}
+#map text{fill:var(--ink);font-size:13px;user-select:none}
+#map .edge{stroke:var(--line);stroke-width:1.5;fill:none}
+#map .dep{stroke:var(--accent);stroke-width:2;fill:none}
+#map .node{cursor:pointer}
+#map .dim{opacity:.18}
+.zoom{position:absolute;right:8px;top:8px;display:flex;gap:6px}
+.zoom button{min-width:44px}
+#detail{margin-top:10px;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;background:var(--panel);padding:12px 14px}
+#detail h3{margin:0 0 4px;font-size:16px}#detail p{margin:6px 0}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-size:12px;margin:0 4px 4px 0;background:none;min-height:0}
+button.chip{min-height:32px}
+details{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:8px}
+summary{cursor:pointer;padding:10px 14px;min-height:44px}
+summary .name{font-weight:600}
+.meter{display:flex;gap:2px;height:8px;margin-top:6px}
+.meter i{display:block;border-radius:2px;background:currentColor}
+ul{list-style:none;margin:0;padding:0}
+li.row{border-top:1px solid var(--line);padding:8px 14px;display:flex;gap:10px;align-items:baseline}
+li.row>span:nth-child(2){flex:1}
+.open{all:unset;cursor:pointer}.open:hover{text-decoration:underline}
+.open:focus-visible{outline:2px solid var(--accent)}
+ol{padding-left:22px}
+.grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <h1><b>CINDER</b> project map</h1>
+  <div class="sub" id="total"></div>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" data-v="vmap">Map</button>
+    <button role="tab" data-v="vprog">Progress</button>
+    <button role="tab" data-v="vnext">Next</button>
+    <button role="tab" data-v="vfiles">Files</button>
+  </nav>
+</header>
+<main>
+<section id="vmap">
+  <div class="key"><span><span class="done">●</span> Done</span><span><span class="in_progress">◐</span> In progress</span><span><span class="not_started">○</span> Not started</span><span><span style="color:var(--accent)">━</span> Dependency of selection</span></div>
+  <div id="mapwrap">
+    <svg id="map" role="group" aria-label="Project web map. The Progress view lists the same items."></svg>
+    <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button></div>
+  </div>
+  <div id="detail" aria-live="polite">Tap a branch or feature. Drag to pan; pinch, scroll or use + and − to zoom.</div>
+</section>
+<section id="vprog">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search features" aria-label="Search features">
+    <select id="group" aria-label="Group by"><option value="branch">By branch</option><option value="phase">By phase</option></select>
+    <select id="sort" aria-label="Sort"><option value="id">Sort: number</option><option value="progress">Sort: furthest along</option><option value="blocked">Sort: most open decisions</option><option value="name">Sort: name</option></select>
+    <select id="status" aria-label="Filter by progress"><option value="">All progress</option><option value="done">Done</option><option value="in_progress">In progress</option><option value="not_started">Not started</option></select>
+  </div>
+  <div id="list"></div>
+</section>
+<section id="vnext"></section>
+<section id="vfiles"></section>
+</main>
+<script>
+const D=/*DATA*/null;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LABEL={done:'Done',in_progress:'In progress',not_started:'Not started'},MARK={done:'●',in_progress:'◐',not_started:'○'};
+const F={},B={};
+D.branches.forEach(b=>{B[b.id]=b;b.features.forEach(f=>{F[f.id]=f;f.branch=b.id})});
+const open=id=>D.decisions.filter(d=>d.status==='open'&&d.blocks.includes(id));
+const deps=id=>D.depends.filter(d=>d[0]===id).map(d=>d[1]);
+const users=id=>D.depends.filter(d=>d[1]===id).map(d=>d[0]);
+const count=fs=>{const c={done:0,in_progress:0,not_started:0};fs.forEach(f=>c[f.progress]++);return c};
+const link=p=>`<a href="${encodeURI(p)}">${esc(p)}</a>`;
+const fchip=id=>`<button class="chip" data-f="${id}"><span class="${F[id].progress}">${MARK[F[id].progress]}</span> ${id} ${esc(F[id].title)}</button>`;
+{const all=Object.values(F),c=count(all);$('#total').textContent=`${all.length} features · ${c.done} done · ${c.in_progress} in progress · ${c.not_started} not started · ${D.decisions.filter(d=>d.status==='open').length} open decisions`;}
+
+/* ---------- map ---------- */
+const svg=$('#map'),NS='http://www.w3.org/2000/svg';
+const el=(n,a,p)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const pos={},nodes={},slots=D.branches.reduce((n,b)=>n+Math.max(b.features.length,1)+1,0);
+const pt=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
+const gE=el('g',{},svg),gD=el('g',{},svg),gN=el('g',{},svg);
+function node(id,x,y,r,prog,label,a,aria){
+  const g=el('g',{class:'node',tabindex:0,role:'button','aria-label':aria,transform:`translate(${x} ${y})`},gN);
+  el('circle',{r:r+9,fill:'transparent'},g);
+  const col=`var(--${prog==='in_progress'?'wip':prog==='done'?'done':'todo'})`;
+  el('circle',{r,fill:prog==='not_started'?'var(--panel)':col,stroke:col,'stroke-width':2.5},g);
+  if(prog==='in_progress')el('path',{d:`M0 ${-r+3}A${r-3} ${r-3} 0 0 0 0 ${r-3}Z`,fill:'var(--panel)'},g);
+  if(label){const t=el('text',{},g);t.textContent=label;
+    if(a!=null){const left=Math.cos(a)<0,deg=a*180/Math.PI+(left?180:0);t.setAttribute('transform',`rotate(${deg})`);t.setAttribute('x',left?-r-6:r+6);t.setAttribute('y',4);t.setAttribute('text-anchor',left?'end':'start')}
+    else{t.setAttribute('text-anchor','middle');t.setAttribute('y',r+15);t.setAttribute('style','font-weight:700;paint-order:stroke;stroke:var(--panel);stroke-width:4px')}}
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(id)}});
+  nodes[id]=g;g.dataset.id=id;pos[id]=[x,y];
+}
+let s=0;
+D.branches.forEach(b=>{
+  const n=Math.max(b.features.length,1),ang=i=>(s+i+.5)/slots*2*Math.PI-Math.PI/2,mid=ang((n-1)/2);
+  const [bx,by]=pt(270,mid);
+  el('path',{class:'edge',d:`M0 0L${bx} ${by}`},gE);
+  b.features.forEach((f,i)=>{const a=ang(i),[x,y]=pt(490,a),[cx,cy]=pt(380,mid);
+    el('path',{class:'edge',d:`M${bx} ${by}Q${cx} ${cy} ${x} ${y}`},gE);
+    node(f.id,x,y,8,f.progress,`${f.id} ${f.title}`,a,`${f.id} ${f.title}, ${LABEL[f.progress]}`)});
+  const c=count(b.features),prog=!b.features.length||c.not_started===b.features.length?'not_started':c.done===b.features.length?'done':'in_progress';
+  node('b'+b.id,bx,by,15,prog,`${b.id} ${b.short}`,null,`Branch ${b.id} ${b.name}`);
+  s+=n+1;
+});
+{const g=el('g',{},gN);el('circle',{r:52,fill:'var(--accent)'},g);const t=el('text',{'text-anchor':'middle',y:6,style:'fill:#fff;font-weight:700;font-size:18px'},g);t.textContent='CINDER';}
+
+const HOME=[-740,-740,1480,1480];let vb=[...HOME];
+const draw=()=>svg.setAttribute('viewBox',vb.join(' '));
+const toSvg=(x,y)=>{const p=new DOMPoint(x,y).matrixTransform(svg.getScreenCTM().inverse());return[p.x,p.y]};
+function zoom(k,c){const w=Math.min(2200,Math.max(260,vb[2]*k));k=w/vb[2];c=c||[vb[0]+vb[2]/2,vb[1]+vb[3]/2];vb=[c[0]-(c[0]-vb[0])*k,c[1]-(c[1]-vb[1])*k,w,vb[3]*k];draw()}
+$('#zin').onclick=()=>zoom(.7);$('#zout').onclick=()=>zoom(1.4);$('#zfit').onclick=()=>{vb=[...HOME];draw()};
+svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.15:.87,toSvg(e.clientX,e.clientY))},{passive:false});
+const P=new Map();let moved=0,hit=null;
+svg.addEventListener('pointerdown',e=>{if(!P.size){moved=0;hit=e.target.closest('.node')}else moved=99;P.set(e.pointerId,[e.clientX,e.clientY]);svg.setPointerCapture(e.pointerId)});
+svg.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];
+  if(P.size===1){const a=toSvg(...o),b=toSvg(...n);vb[0]+=a[0]-b[0];vb[1]+=a[1]-b[1];moved+=Math.hypot(n[0]-o[0],n[1]-o[1]);draw()}
+  else{const other=[...P].find(([i])=>i!==e.pointerId)[1],was=Math.hypot(o[0]-other[0],o[1]-other[1]),is=Math.hypot(n[0]-other[0],n[1]-other[1]);if(is>0)zoom(was/is,toSvg((n[0]+other[0])/2,(n[1]+other[1])/2))}
+  P.set(e.pointerId,n)});
+svg.addEventListener('pointerup',e=>{P.delete(e.pointerId);if(!P.size&&hit&&moved<8)select(hit.dataset.id)});
+svg.addEventListener('pointercancel',e=>P.delete(e.pointerId));
+draw();
+
+function select(id){
+  gD.replaceChildren();
+  const branch=id[0]==='b'?B[id.slice(1)]:null;
+  const keep=new Set([id]);
+  if(branch)branch.features.forEach(f=>keep.add(f.id));
+  else{keep.add('b'+F[id].branch);[...deps(id),...users(id)].forEach(o=>{keep.add(o);const a=pos[id],b=pos[o];el('path',{class:'dep',d:`M${a}Q0 0 ${b}`},gD)})}
+  for(const k in nodes)nodes[k].classList.toggle('dim',!keep.has(k));
+  const d=$('#detail');
+  if(branch){const c=count(branch.features);
+    d.innerHTML=`<h3>${branch.id} ${esc(branch.name)}</h3><p>${c.done} done · ${c.in_progress} in progress · ${c.not_started} not started</p>${branch.features.length?branch.features.map(f=>fchip(f.id)).join(''):'<p>No features registered yet.</p>'}`;
+  }else{const f=F[id],o=open(id),list=(t,a)=>a.length?`<p><small>${t}</small><br>${a.map(fchip).join('')}</p>`:'';
+    const files=[...(D.code[id]||[]),...(D.docs[id]||[])];
+    d.innerHTML=`<h3>${id} ${esc(f.title)}</h3><span class="chip"><span class="${f.progress}">${MARK[f.progress]}</span> ${LABEL[f.progress]}</span><span class="chip">Design: ${esc(f.state)}</span><p>${esc(f.detail)}</p>`
+      +(f.options?`<p><small>Options</small><br>${esc(f.options)}</p>`:'')+(f.test?`<p><small>Test</small><br>${esc(f.test)}</p>`:'')
+      +(o.length?`<p><small>Waiting on decisions</small><br>${o.map(x=>`<span class="chip">${x.id} ${esc(x.name)}</span>`).join('')}</p>`:'')
+      +list('Depends on',deps(id))+list('Needed by',users(id))+(files.length?`<p><small>Files</small><br>${files.map(link).join('<br>')}</p>`:'');
+  }
+}
+
+/* ---------- progress list ---------- */
+const meter=fs=>{const c=count(fs);return`<div class="meter" role="img" aria-label="${c.done} done, ${c.in_progress} in progress, ${c.not_started} not started">${Object.keys(c).filter(k=>c[k]).map(k=>`<i class="${k}" style="flex:${c[k]}"></i>`).join('')}</div><small>${c.done} done · ${c.in_progress} in progress · ${c.not_started} not started</small>`};
+function list(){
+  const q=$('#q').value.trim().toLowerCase(),st=$('#status').value,by=$('#sort').value;
+  const groups=$('#group').value==='branch'?D.branches.map(b=>({name:`${b.id} ${b.name}`,fs:b.features})):D.phases.map(p=>({name:p.name,fs:p.features.map(i=>F[i])}));
+  const rank={done:0,in_progress:1,not_started:2},id=(a,b)=>a.id.localeCompare(b.id);
+  const cmp={id,name:(a,b)=>a.title.localeCompare(b.title),progress:(a,b)=>rank[a.progress]-rank[b.progress]||id(a,b),blocked:(a,b)=>open(b.id).length-open(a.id).length||id(a,b)}[by];
+  const filtered=q||st;
+  $('#list').innerHTML=groups.map(g=>{
+    const fs=g.fs.filter(f=>(!st||f.progress===st)&&(!q||`${f.id} ${f.title} ${f.detail}`.toLowerCase().includes(q))).sort(cmp);
+    if(filtered&&!fs.length)return'';
+    return`<details ${filtered?'open':''}><summary><span class="name">${esc(g.name)}</span>${g.fs.length?meter(g.fs):'<br><small>No features registered yet</small>'}</summary><ul>${fs.map(f=>`<li class="row"><span class="${f.progress}" title="${LABEL[f.progress]}" aria-label="${LABEL[f.progress]}">${MARK[f.progress]}</span><span><button class="open" data-f="${f.id}">${f.id} ${esc(f.title)}</button><br><small>${LABEL[f.progress]} · ${esc(f.state)}${open(f.id).length?' · waits on '+open(f.id).map(d=>d.id).join(', '):''}</small></span></li>`).join('')}</ul></details>`}).join('')||'<p>No matching features.</p>';
+}
+['q','group','sort','status'].forEach(i=>$('#'+i).addEventListener('input',list));list();
+
+/* ---------- next + files ---------- */
+$('#vnext').innerHTML=`<h2>Active work, in order</h2><div class="card"><ol>${D.active.map(a=>`<li>${esc(a)}</li>`).join('')}</ol><small>Branch 08 uses the shared engine. R2 stays isolated.</small><br>${link('research/08-racing/CINDER-08-racing.html')}</div>
+<h2>Open decisions</h2><div class="grid">${D.decisions.filter(d=>d.status==='open').map(d=>`<div class="card"><b>${d.id}</b><br>${esc(d.name)}<p><small>Blocks</small><br>${d.blocks.map(fchip).join('')}</p></div>`).join('')}</div>
+<h2>Phases</h2>${D.phases.map(p=>`<div class="card" style="margin-bottom:8px"><b>${esc(p.name)}</b>${meter(p.features.map(i=>F[i]))}</div>`).join('')}`;
+$('#vfiles').innerHTML=D.files.map(g=>`<h2>${esc(g.title)}</h2>${g.note?`<p class="sub">${esc(g.note)}</p>`:''}<div class="grid">${g.items.map(([n,p])=>`<div class="card"><a href="${encodeURI(p)}"><b>${esc(n)}</b></a><br><small>${esc(p)}</small></div>`).join('')}</div>`).join('');
+
+/* ---------- tabs ---------- */
+function show(v){if(!document.getElementById(v))v='vmap';document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==v);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-f]');if(!c)return;show('vmap');select(c.dataset.f);$('#detail').scrollIntoView({block:'nearest'})});
+show(location.hash.slice(1));
+</script>
+</body>
+</html>

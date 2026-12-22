@@ -184,6 +184,9 @@ function fueling(b,n,m,boost){
  const chemical=fuel*lhv,burn=Math.min(fuel,m/stoich)*lhv*mixture*.98;
  return {inj,pump,need,fuel,lambda,fuelUse,chemical,burn,release:burn*(1-c.wall/100)**((4500/n)**.58)};
 }
+// Compressor head (gauge / barometric) and surge line at a corrected flow ratio.
+const headAt=(maxHead,ratio)=>ratio>=1-1e-12?0:maxHead*(1-ratio**3);
+const surgeAt=(maxHead,ratio)=>maxHead*sq(ratio/.31);
 // Solve the exhaust manifold and rotor for each air-flow trial, before reversion and filling.
 // A Stodola-type flow relation approximates the turbine. The wastegate is an ideal bypass.
 function airPath(b,n,m,x,dt){
@@ -196,16 +199,23 @@ function airPath(b,n,m,x,dt){
  const use=rpmDrive/(mapSpeed*1000||1);
  const ratio=forced?corrected/(pd?flowLimit*c.rotor/2:flowLimit):0;
  const maxHead=maxPsi*psi/101325;
- const head=ratio>=1-1e-12?0:maxHead*(1-ratio**3);
- const surge=maxHead*sq(ratio/.31);
+ const head=headAt(maxHead,ratio);
+ const surge=surgeAt(maxHead,ratio);
  const command=Math.max(0,c.target-c.taper*cap((n/c.red-.75)/.25,0,1));
  const req=turbo?command*psi/p0:0;
  const displacement=c.rotor*.001*drive*n/60*rho0*(.96-.23*Math.exp(-n/2100))/(1+1.36*use**6)**(1/6);
  // Recirculated air leaves the driven compressor unloaded at partial throttle.
  const inletDemand=m/(.32+.68*c.load/100);
  const pdHead=pd?Math.max(0,(displacement-inletDemand)/(.115*displacement)):0;
- const capHead=turbo&&x.stopped?0:turbo?Math.min(head,surge,req):pd?Math.min(maxHead,pdHead):
-   cent?Math.min(maxHead,Math.max(0,maxHead*(sq(use)-(ratio/(.32+.68*c.load/100))**3))):0;
+ // Optional bolt-on hardware (branch 06 bench). Absent values leave every result unchanged.
+ const hw=c.hw||{};
+ const pipeDrop=(turbo||cent)&&hw.pipeDrop?hw.pipeDrop(m)/p0:0;
+ const pulse=()=>{const u=cap(exMass/(3*turbineFlow||1),0,1);return (hw.pulseLo??1)*(1-u)+(hw.pulseHi??1)*u};
+ // Pressure between the exhaust valves and the turbine, relative to the standard header.
+ const headerDrop=p=>turbo&&hw.headerScale!==undefined?(hw.headerScale-1)*.5*sq(exMass/(g.N*g.runner*.32))*R*te/p:0;
+ const capHead=turbo&&x.stopped?0:turbo?Math.max(0,Math.min(head-pipeDrop,surge-pipeDrop,req)):pd?Math.min(maxHead,pdHead):
+   cent?Math.min(maxHead,Math.max(0,maxHead*(sq(use)-(ratio/(.32+.68*c.load/100))**3)-pipeDrop)):0;
+
  const exhaustArea=g.N*g.runner*.32*c.exhaust/100;
  const areaScale=turbo?turbineFlow*(c.housing/.82):1;
  const oldEnergy=dt?Emax*sq(x.shaft):0;
@@ -213,13 +223,13 @@ function airPath(b,n,m,x,dt){
  function trial(h){
   pc=p0*(1+h);
   eta=forced?cap(eff0-.26*sq(ratio-.66)-.05*sq(h/maxHead-.6)-.32*sq(Math.max(0,use-.87)),.40,.82):1;
-  tOut=T0*(1+((1+h)**(2/7)-1)/eta);
+  tOut=T0*(1+((1+h+pipeDrop)**(2/7)-1)/eta);
   compressorW=m*1005*(tOut-T0);
   feed=fueling(b,n,m,p0*h/psi);
   exMass=m+feed.fuel;
   // A fixed share of released heat supplies pre-turbine exhaust enthalpy.
   te=T0+.425*feed.release/(1150*exMass);
-  tail=p0+.5*sq(exMass/exhaustArea)*R*te/p0;
+  tail=p0+.5*sq(exMass/exhaustArea)*R*te/p0*(hw.tailScale??1);
   shaft=turbo&&head>0?Math.sqrt(h/head):0;
   drag=turbo?.093*Emax*sq(shaft):0;
   storeW=dt?(Emax*sq(shaft)-oldEnergy)/dt:0;
@@ -229,7 +239,7 @@ function airPath(b,n,m,x,dt){
  }
  function inlet(q){return Math.hypot(tail,101325*exMass*q*Math.sqrt(te/1000)/areaScale)}
  function turbine(q){
-  return exMass*q*1150*te*.68*.96*(1-(tail/inlet(q))**(.33/1.33));
+  return exMass*q*1150*te*.68*.96*pulse()*(1-(tail/inlet(q))**(.33/1.33));
  }
  // Backward energy step limits pressure by actual available work. Steady points have dE/dt=0.
  let limited=!trial(capHead);
@@ -244,7 +254,8 @@ function airPath(b,n,m,x,dt){
   for(let j=0;j<26;j++){const q=(lo+hi)*.5;if(turbine(q)<demand)lo=q;else hi=q}
   fraction=(lo+hi)*.5;
  }
- const pe=turbo?inlet(fraction):tail;
+ const inletP=turbo?inlet(fraction):tail;
+ const pe=Math.max(tail,inletP+headerDrop(inletP));
  const turbineW=turbo?turbine(fraction):0;
  const reject=turbo?Math.max(0,-(compressorW+drag+storeW)):0;
  const t=forced?tOut+(x.core+273.15-tOut)*c.ic/100:T0+.06*(x.coolant-c.ambient);
@@ -364,6 +375,6 @@ function ramp(b,start=initialState(b)){
  return {...summary(rows),state,duration,wear:state.exposure};
 }
 function cool(b,x,dt){if(!Number.isFinite(dt)||dt<0)throw RangeError('Invalid cooling time');return {...x,shaft:0,core:relax(x.core,b.c.ambient,dt,12/.85),coolant:relax(x.coolant,88,dt,40),oil:relax(x.oil,92,dt,65)}}
-return {loadNames,breathe,camCard,lobeLift,presets,profiles,compressors,fuels,config,build,point,sweep,initialState,step,ramp,cool,summary};
+return {headAt,surgeAt,loadNames,breathe,camCard,lobeLift,presets,profiles,compressors,fuels,config,build,point,sweep,initialState,step,ramp,cool,summary};
 })();
 if(typeof module!=='undefined')module.exports=EngineLab;

@@ -96,7 +96,7 @@ test('006 · restricted inlet plateaus at 150% and compressed stages respect loc
   const g = E.build(supra);
   for (const key of ['filter','tb']) {
     const old = g.cap[key];
-    g.cap[key] = key === 'filter' ? 200 : 95;
+    g.cap[key] = key === 'filter' ? 120 : 57;   // v0.4.13: stock intakes lose more pressure, so a ceiling needs a tighter part
     for (const rpm of [3000,4000,5000,6000]) {
       const r = E.point(g,rpm);
       assert(r.guard.includes('Airflow ceiling'));
@@ -121,7 +121,10 @@ test('v0.3 stock power, torque and boost curves unchanged for '+data.cars.length
   for (const args of [...data.cars.map(c=>[c.id]),...data.engines.map(s=>[swapCar,[],s.id])]) {
     const current=E.run(...args);
     finite(current.rows);
-    assert.deepEqual(current.curve,previous.run(...args).curve);
+    const old=previous.run(...args).curve;
+    assert.equal(current.curve.length,old.length);
+    // Rounding only: the loss table changed in v0.4.13, and stock losses cancel.
+    current.curve.forEach((r,i)=>{for(const k in old[i])assert(Math.abs(r[k]-old[i][k])<=1e-9*Math.max(1,Math.abs(old[i][k])),args[0]+' '+k)});
   }
 });
 console.log(passed+' regression groups passed.');

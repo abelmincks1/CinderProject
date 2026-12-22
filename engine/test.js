@@ -57,4 +57,11 @@ const fd = E.run('mazda_rx_7_fd3s_1993', ['6766 Turbo', 'Tuned ECU', 'Big-Bore I
 check('FD RX-7 takes a single turbo', !fd.incompatible.length && fd.peakHp > 300, `${fx(fd.peakHp)} hp at ${fx(fd.peakBoost, 1)} psi`);
 const ev = E.run('tesla_model_s_plaid_gen1_2021');
 check('EV makes full torque from low rpm', ev.rows[0].tq > ev.peakTq * .99, `${fx(ev.rows[0].tq)} lb-ft at ${ev.rows[0].n} rpm`);
+// 8. v0.4.12: an upgrade is never weaker than the part it replaces
+let weaker = [], inlet = [];
+for (const c of D.cars) { const s = E.build(c.id); if (s.e.ev || s.e.rot) continue;
+  for (const p of D.parts.filter(p => ['crankshaft', 'pistons', 'connecting_rods', 'block_upgrade'].includes(p.subcategory))) { const g = E.build(c.id, [p.id]); if (g.pressure.some((v, i) => v < s.pressure[i] - 1e-6)) weaker.push(c.id + '+' + p.name) }
+  const kit = E.build(c.id, [P('6766 Turbo')]); if (kit.kitted) for (const n of ['Cold Air Intake', '3" Cone Filter']) { const g = E.build(c.id, [P('6766 Turbo'), P(n)]); if (g.cap.tube < kit.cap.tube || g.cap.filter < kit.cap.filter) inlet.push(c.id + '+' + n) } }
+check('no strength part holds less than the stock part', !weaker.length, weaker.slice(0, 3).join(', '));
+check('no intake part shrinks a kit inlet', !inlet.length, inlet.slice(0, 3).join(', '));
 console.log('PROBLEMS:', bad, '| calibration misses (step 3):', cal);

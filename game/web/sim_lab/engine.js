@@ -70,6 +70,7 @@ class Build{
    if(f){const w=this.fitWhy(f,turboAny);if(w){this.incompatible.push([p.name,w]);continue}
     if(f.layouts&&!f.layouts.includes(e.layout)){this.incompatible.push([p.name,f.why]);continue}
     if(f.valvetrain&&e.vt!==f.valvetrain){this.incompatible.push([p.name,f.why]);continue}
+    if(f.drivetrain&&!f.drivetrain.includes(this.car.drivetrain.split("-")[0])){this.incompatible.push([p.name,f.why]);continue}
     if(f.trans&&!f.trans.includes(tt)){this.incompatible.push([p.name,f.why]);continue}}
    if((c.excludes_layouts||[]).includes(e.layout)){this.incompatible.push([p.name,`Doesn't fit ${e.layout} engines`]);continue}
    const [lo,hi]=c.displacement_l;

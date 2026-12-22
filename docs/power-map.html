@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER · From combustion to the finish line</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:760px;color:var(--foreground,#192534);font:15px/1.4 var(--font-sans,system-ui)}
+section{display:grid;grid-template-columns:29% 1fr;gap:12px;position:relative;padding:13px 0;border-bottom:1px solid var(--border,#d5dde1)}
+h2,p{margin:0}h2{font-size:15px;line-height:1.25}small{font-size:12px;font-weight:600;display:block;margin-bottom:4px}
+section:not(:last-of-type) h2:after{content:"↓";display:block;font-weight:400;font-size:19px}
+em{font-style:normal;color:var(--chart-2,#087061);font-weight:700}
+b{font-weight:650}code{font:600 13px/1.5 var(--font-mono,monospace)}
+aside{margin-top:16px;background:var(--secondary,#eef3f5);border-radius:var(--radius,14px);padding:16px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+button{font:600 14px system-ui;color:inherit;border:1px solid var(--border,#9aaab1);background:transparent;min-height:44px;padding:6px 13px;border-radius:22px;cursor:pointer}
+[aria-pressed=true]{color:var(--background,white);background:var(--foreground,#192534)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:8px}
+output b{display:block;font-size:clamp(17px,3vw,23px);font-variant-numeric:tabular-nums}
+.track{display:flex;gap:3px;margin:5px 0;height:8px}.track span{background:var(--chart-2,#087061);border-radius:2px}.track i{flex:1;background:repeating-linear-gradient(130deg,#9998 0 2px,transparent 2px 5px)}
+details{padding:10px 0;font-size:14px}summary{cursor:pointer;font-weight:600}details p{margin:8px 0}
+@media(max-width:470px){body,section h2{font-size:14px}section{gap:8px}button{padding:5px 10px}aside{padding:12px}}
+</style></head><body>
+<main>
+<section><h2><small>01 · Engine</small>Air + fuel</h2><p>Intake, cams, heads, ports, exhaust and boost set airflow. Injectors and pump must supply enough fuel. Heat and knock can pull timing.</p></section>
+<section><h2><small>02 · Crankshaft</small>Engine power</h2><p>Combustion turns the crank. Read both values at the <b>same RPM</b>.<br><code>hp = torque (lb-ft) × RPM ÷ 5,252</code><br>Protected mode can reduce boost, revs or load when internal parts reach their limits.</p></section>
+<section><h2><small>03 · Driveline</small>Torque limit</h2><p>The clutch can slip. The parts bench also caps torque for the gearbox, differential and axles in Protected mode. <b>Raising a cap can restore delivery without changing engine HP.</b></p></section>
+<section><h2><small>04 · Wheels</small>Gearing + grip</h2><p>Gears trade speed for torque. A limited-slip differential can send more torque to the tire with grip.<br><code>Wheel torque = input torque × gear × final drive × efficiency</code></p></section>
+<section><h2><small>05 · Track</small>Acceleration</h2><p>Usable force is the lesser of wheel torque ÷ tire radius and available grip. Subtract drag and rolling resistance, then divide by mass. Shift time also affects the run.<br><em>Measure 60 ft, quarter-mile time and trap speed.</em></p></section>
+<aside><b>What changes with a limited-slip differential?</b>
+<nav aria-label="Example car"><button aria-pressed="true">V8 AE86</button><button aria-pressed="false">Camaro SS</button></nav>
+<output aria-live="polite"></output>
+</aside>
+<details><summary>Which equations are connected in CINDER today?</summary>
+<p><b>Shared engine.</b> At each RPM the current version scales reference power by air mass and fuel composition, accounts for blower drive and nitrous, then applies combustion, ignition, fuel supply and safety factors. Torque comes from that same sample. Peak torque and peak HP can occur at different speeds.</p>
+<p><b>Parts bench.</b> It repeats the engine calculation under protection. For each sample it takes the lower of engine torque and the active driveline cap, then converts that torque back to HP. It now shows crank, capped and estimated wheel HP separately. “Usable power” averages a rev window.</p>
+<p><b>Older race simulator.</b> It uses its own engine curve, a slip factor and a simplified grip bonus. It does not simulate separate left and right tires. The two examples are independent tests. The new <a href="../research/08-racing/CINDER-08-racing.html">Branch 08 prototype</a> runs the shared engine at each time step. The historical Camaro example above remains a comparison with the older simulator.</p>
+</details>
+</main>
+<script>
+const buttons=[...document.querySelectorAll('button')];
+function show(index){
+ buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
+ const values=index?[455,455]:[347,430];
+ document.querySelector('output').innerHTML='<div class="row">'+values.map((hp,i)=>'<div><small>'+(i?'Limited-slip':'Stock diff')+'</small><b>'+hp+' hp</b><div class="track"><span style="width:'+100*hp/values[1]+'%"></span><i></i></div>'+(index?['13.00 s','12.89 s'][i]+' · ¼ mile':'After torque cap')+'</div>').join('')+'</div><p>'+(index?'Older race sim · 2016 Camaro SS. The engine stays at 455 hp. The launch grip bonus cuts 0.11 s from this run.':'Parts bench · 6.2 L V8 swap. The engine makes 430 hp in both runs. The striped gap is 83 hp held back by the stock differential limit. Upgraded clutch, gearbox and axles fitted. Set bonuses off.')+'</p>';
+}
+buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0)
+</script></body></html>

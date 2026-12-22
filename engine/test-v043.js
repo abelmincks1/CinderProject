@@ -29,8 +29,10 @@ tests('Five pulley steps across Roots, screw and two centrifugal units on the Ca
    let lastBoost=0,lastHP=0;
    for(const v of [0,4,8,12,16]){
      const rows=pull(E,cam,kit,16,v?['Blower Pulley +'+v+'%']:[]);
-     const boost=peak(rows,'psi').psi,hp=peak(rows,'hp').hp;
-     assert(boost>lastBoost && hp>lastHP,kit);lastBoost=boost;lastHP=hp;
+     const boost=peak(rows,'psi').psi,top=peak(rows,'hp'),hp=top.hp;
+     // v0.4.13: the F-1X can reach the stock exhaust's hard ceiling. Power then levels off and the pull says why.
+     const capped=top.guard.includes('Airflow ceiling') && hp>lastHP*.99;
+     assert(boost>lastBoost && (hp>lastHP || capped),kit);lastBoost=boost;lastHP=hp;
    }
  }
 });

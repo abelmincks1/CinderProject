@@ -117,3 +117,24 @@ Owner asked for a decision with reasons; review checks follow.
 - **Superchargers: no engine change.** At matched boost the losses (blower drive power, charge heat, 2.5 degrees of timing on the competition map, a small VE drop) are each physically plausible. The P-1X proxy references ask for +69% at 8.5 psi, more than the roughly +58% that boost alone can give, so they are now marked information only in `engine/calibrate-induction.js`. LT1 proxy (-11.9%), TVS (-9.9%) and Whipple (-15.4%) need their source builds checked before tuning to them.
 - **Audit flag (not changed):** 2,676 single-part cases lower peak power, about 1,740 from fuel conversions (E30 to methanol) and about 390 from piston swaps, mostly on stock builds without a matching tune. These read as real trade-offs, but they clash with the design rule that support parts never lower power. Owner decision: show them as amber (no effect without a tune), keep the loss with a warning, or require a tune.
 - New `tools/scorecard.sh`: every accuracy and regression number on one screen.
+
+## 2026-12-21 · v0.4.12 · Upgrades are never weaker than what they replace
+Owner approved the crankshaft fix.
+- **Cast Crankshaft**: it rated below the stock crank on 47 of 129 piston engines (cars and swaps). Any crank upgrade now holds at least 10% more torque than stock.
+- **Aftermarket intakes on turbo and blower kits**: a smaller intake or filter no longer replaces the kit's larger inlet.
+- Stock cars, the 16 benchmarks and all rule suites are unchanged. `engine/test.js` has two new checks. The lab page is rebuilt.
+- Previous engine: `backup_misc/engine-history/cinder-engine.v0411-previous.js`.
+
+## 2026-12-21 · v0.4.13 · Stock intakes restrict more
+Owner approved the change.
+- Pressure loss of the stock filter, intake tube, throttle body and manifold goes from .030 to .090, so intake upgrades are worth fitting.
+- Stock power, torque and boost are unchanged on all 105 cars and 31 swaps (largest difference 5e-16, decimal rounding).
+- Calibration is unchanged: 12 of 16 benchmarks within 5%, 16 of 16 within 10%.
+- Test fixtures changed: `test-v031.js` 006 uses tighter parts, and its stock comparison allows 1e-9 for rounding. `test-v043.js` lets the last pulley step level off when the airflow ceiling is flagged. `test-durability.js` fits a race clutch in the dyno heat test.
+- The previous engine is kept in `backup_misc/engine-history/cinder-engine.v0412-previous.js`.
+
+## 2026-12-22 · Drivetrain fitment and Branch 08 handoff
+
+- Shared JS and Python fitment use the chassis drive layout, even with a swap. The torque splitter requires AWD. This billet rear kit targets RWD. The lightweight flywheel requires a manual gearbox and retains its mass, rotating inertia and shift effects. Removed the older catalog's flat 3 hp rating.
+- [Parts lab](../research/04-parts-impact/README.md) separates crank output, capped delivery and estimated wheel output. It can pass a build to the [08-01 quarter mile](../research/08-racing/README.md). The approved cooling and driveline bonuses remain in research.
+- No change to engine calibration. The A90 23 psi torque comparison still misses. The former race calculation remains available for historical comparisons.

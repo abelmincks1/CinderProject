@@ -1,0 +1,11 @@
+const {JSDOM,VirtualConsole}=require('jsdom'),fs=require('fs'),assert=require('node:assert/strict');
+const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>errors.push(e.message));
+const {window:w}=new JSDOM(fs.readFileSync(__dirname+'/CINDER-06-boost.html','utf8'),{runScripts:'dangerously',virtualConsole:vc});
+const d=w.document,$=id=>d.getElementById(id),set=(id,v)=>{$(id).value=v;$(id).dispatchEvent(new w.Event('change'))};
+assert.equal(d.querySelectorAll('svg').length,5);
+$('pin').click();set('pipe','ti');assert.match($('stats').textContent,/vs pinned/);assert.equal(d.querySelectorAll('polyline').length,10);
+set('engine','lt1');set('sys','cent');set('valve','none');assert($('header').disabled);assert.match($('notes').textContent,/no blow-off valve/);
+set('engine','ej');set('sys','oe');assert.match($('header').textContent,/Up-Pipe/);assert.match($('design').textContent,/Flat-4/);
+for(const o of d.querySelectorAll('#cooler option'))set('cooler',o.value);
+assert.deepEqual(errors,[]);
+console.log('PASS page script,',d.querySelectorAll('#cooler option').length,'cooler choices');

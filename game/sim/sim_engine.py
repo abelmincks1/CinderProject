@@ -133,6 +133,9 @@ class Build:
                 if w: self.incompatible.append((p["name"], w)); continue
                 if "layouts" in f and e["layout"] not in f["layouts"]: self.incompatible.append((p["name"], f["why"])); continue
                 if "valvetrain" in f and e["vt"] != f["valvetrain"]: self.incompatible.append((p["name"], f["why"])); continue
+                if "drivetrain" in f and self.car["drivetrain"].split("-")[0] not in f["drivetrain"]:
+                    self.incompatible.append((p["name"], f["why"]))
+                    continue
                 if "trans" in f and tt not in f["trans"]: self.incompatible.append((p["name"], f["why"])); continue
             if e["layout"] in c.get("excludes_layouts", []): self.incompatible.append((p["name"], f"Doesn't fit {e['layout']} engines")); continue
             lo, hi = c["displacement_l"]
