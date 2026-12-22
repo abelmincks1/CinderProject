@@ -38,7 +38,8 @@
         </div>
       </div>
       <nav class="tabs" role="tablist" aria-label="Roadmap editor sections">
-        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="board">Board</button>
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="map">Map</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="board">Board</button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="features">Features <span class="tab-badge" id="badgeFeatures">0</span></button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="decisions">Decisions <span class="tab-badge" id="badgeDecisions">0</span></button>
         <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="graph">Graph <span class="tab-badge" id="badgeIssues">0</span></button>
@@ -49,7 +50,8 @@
   </header>
 
   <main class="app-main">
-    <section id="view-board" class="view-section" role="tabpanel" aria-label="Overview and Phase Board"></section>
+    <section id="view-map" class="view-section" role="tabpanel" aria-label="Bubble map"></section>
+    <section id="view-board" class="view-section" role="tabpanel" aria-label="Overview and Phase Board" hidden></section>
     <section id="view-features" class="view-section" role="tabpanel" aria-label="Features and Branches" hidden></section>
     <section id="view-decisions" class="view-section" role="tabpanel" aria-label="Decisions" hidden></section>
     <section id="view-graph" class="view-section" role="tabpanel" aria-label="Dependencies and Flow" hidden></section>
@@ -66,6 +68,9 @@ window.__CINDER_ROADMAP_SEED__ = /*__SEED__*/null;
   </script>
   <script>
 /*__MODEL__*/
+  </script>
+  <script>
+/*__BUBBLE__*/
   </script>
   <script>
 /*__APP__*/

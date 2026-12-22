@@ -22,7 +22,7 @@ def s(name):
 
 FILES = [
     ('Start here', '', [
-        ('Project readme', 'README.md'), ('Handoff rules', 'AGENTS.md'),
+        ('Project readme', 'README.md'), ('Roadmap bubble map (edit and brainstorm)', 'roadmap/editor/CINDER-Roadmap-Editor.html'), ('Handoff rules', 'AGENTS.md'),
         ('Prior decisions and requests', 'context/CINDER-Export/PRIOR_CONTEXT.md'),
         ('Original project brief', 'context/PROJECT_BRIEF (1).md')]),
     ('Current work', 'The preserved baseline and the isolated research bench.', [

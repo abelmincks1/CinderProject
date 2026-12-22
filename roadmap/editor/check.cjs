@@ -392,9 +392,83 @@ test('Built CINDER-Roadmap-Editor.html is self-contained with valid JS syntax & 
       seedFound = JSON.parse(seedMatch[1]);
     }
   }
-  assert.equal(count, 3, `Expected 3 inline scripts (seed, model, app), found ${count}`);
+  assert.equal(count, 4, `Expected 4 inline scripts (seed, model, bubble map, app), found ${count}`);
+  assert.equal(html.includes('data-tab="map"'), true, 'Bubble map tab missing');
+  assert.equal(html.includes('id="view-map"'), true, 'Bubble map view missing');
   assert.ok(seedFound, 'Could not extract embedded seed JSON');
   assert.deepStrictEqual(seedFound, baseline);
+});
+
+const B = require('./bubble.js');
+
+test('Brainstorm ideas: add, edit, move, promote to feature, and branch cascades', () => {
+  assert.equal(M.nextFeatureId(baseline, '12'), '12-01');
+  let d = M.addIdea(baseline, { title: 'Launch-hook camera cut', branch: '12' });
+  d = M.addIdea(d, { title: 'Loose idea' });
+  assert.deepStrictEqual(d.ideas.map((i) => i.id), ['I-1', 'I-2']);
+  assert.equal(baseline.ideas, undefined, 'baseline must not be mutated');
+  assert.throws(() => M.addIdea(d, { title: '  ' }), /required/);
+  assert.throws(() => M.addIdea(d, { title: 'x', branch: 'nope' }), /not found/);
+  d = M.updateIdea(d, 'I-2', { note: 'why', branch: '08' });
+  assert.equal(d.ideas[1].branch, '08');
+  d = M.updateIdea(d, 'I-2', { branch: '' });
+  assert.equal('branch' in d.ideas[1], false);
+  const pr = M.promoteIdea(d, 'I-1');
+  assert.equal(pr.featureId, '12-01');
+  assert.equal(M.findFeature(pr.data, '12-01').feature.state, 'Proposed');
+  assert.deepStrictEqual(pr.data.ideas.map((i) => i.id), ['I-2']);
+  assert.throws(() => M.promoteIdea(pr.data, 'I-2'), /Pick a branch/);
+  assert.equal(M.validate(pr.data).errors.length, 0);
+  // Branch rename and delete keep idea links consistent.
+  let e = M.addIdea(baseline, { title: 'a', branch: '08' });
+  e = M.updateBranch(e, '08', { id: '08b' });
+  assert.equal(e.ideas[0].branch, '08b');
+  e = M.deleteBranch(e, '08b', { deleteFeatures: true });
+  assert.equal('branch' in e.ideas[0], false);
+  // Ideas survive serialization round-trip and the last delete removes the key.
+  assert.deepStrictEqual(M.parseProjectJson(M.serializeProject(d, 1)).data.ideas, d.ideas);
+  assert.equal('ideas' in M.deleteIdea(M.addIdea(baseline, { title: 'z' }), 'I-1'), false);
+});
+
+test('Bubble map packs every roadmap item without overlap and inside its parent', () => {
+  const withIdeas = M.addIdea(M.addIdea(baseline, { title: 'idea A', branch: '08' }), { title: 'idea B' });
+  const t = B.buildTree(M, withIdeas);
+  const featureCount = M.getAllFeatures(withIdeas).length;
+  let feats = 0, ideas = 0, decs = 0, branches = 0;
+  B.walk(t.root, (n) => {
+    if (n.kind === 'feature') feats++;
+    if (n.kind === 'idea') ideas++;
+    if (n.kind === 'decision') decs++;
+    if (n.kind === 'branch') branches++;
+    const kids = n.children || [];
+    for (let i = 0; i < kids.length; i++) {
+      const a = kids[i];
+      const da = Math.hypot(a.ax - n.ax, a.ay - n.ay);
+      assert.ok(da + a.r <= n.r + 1e-6, `${a.id} pokes out of ${n.id}`);
+      for (let j = i + 1; j < kids.length; j++) {
+        const b = kids[j];
+        assert.ok(Math.hypot(a.ax - b.ax, a.ay - b.ay) >= a.r + b.r - 1e-3, `${a.id} overlaps ${b.id}`);
+      }
+    }
+  });
+  assert.equal(feats, featureCount);
+  assert.equal(branches, withIdeas.branches.length);
+  assert.equal(decs, withIdeas.decisions.length);
+  assert.equal(ideas, 2);
+  // Hit-testing finds the deepest bubble under a point.
+  const f = t.nodes['f:08-03'];
+  assert.equal(B.hitTest(t.root, f.ax, f.ay).id, 'f:08-03');
+  assert.equal(B.hitTest(t.root, f.ax, f.ay, 'f:08-03').id, 'b:08');
+  // Packing is deterministic.
+  const t2 = B.buildTree(M, withIdeas);
+  assert.equal(t2.nodes['f:08-03'].ax, f.ax);
+});
+
+test('Bubble label wrapping respects width and line limits', () => {
+  assert.deepStrictEqual(B.wrapText('Tires and suspension', 30, 2), ['Tires and suspension']);
+  const w = B.wrapText('Calibrate the quarter mile with real slips and weather', 12, 2);
+  assert.equal(w.length, 2);
+  assert.ok(w[1].endsWith('…'));
 });
 
 console.log(`\nALL ${passed} TESTS PASSED`);

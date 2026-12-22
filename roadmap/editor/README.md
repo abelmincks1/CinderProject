@@ -2,6 +2,8 @@
 
 Standalone, offline, mobile-friendly visual editor for [`roadmap/project.json`](../project.json).
 
+The roadmap is a project-planning tool for the studio, not a game feature. It opens on the **Map** tab: an interactive bubble graph of the whole project that you edit in place.
+
 ## Open / Use
 
 Open `roadmap/editor/CINDER-Roadmap-Editor.html` directly in any modern desktop or mobile browser (no server or internet required).
@@ -16,6 +18,7 @@ python3 roadmap/editor/build.py
 - `roadmap/project.json` as the embedded baseline seed
 - `roadmap/editor/styles.css`
 - `roadmap/editor/model.js` (pure UMD/CJS data module, zero DOM dependencies)
+- `roadmap/editor/bubble.js`
 - `roadmap/editor/app.js`
 - `Barlow Condensed` and `Inter` fonts from `research/05-01/` (falls back cleanly to system fonts if unavailable)
 
@@ -35,6 +38,9 @@ python3 tools/roadmap_graph.py && python3 tools/build_map.py
 
 ## Features
 
+- **Map (default)**: Zoomable bubble graph. Branches hold feature bubbles, and the Decisions and Idea board groups hold their own bubbles. Tap a bubble to zoom in and select it, tap the background or press `Esc` to zoom out, and use the breadcrumbs to jump back. The inspector edits everything in place: title, progress, design state, phases, design/options/test text, notes, priority, owner, tags, dependencies (needs / needed by), blocking decisions, code and docs links, branch flow and ordering. You can add branches, features, decisions and ideas, delete them with confirmation, and undo. Colour bubbles by progress, design state or phase. Link arrows show the selected bubble's dependencies, decision blocks or branch flow, or every dependency at once. Search dims non-matching bubbles, and `Enter` jumps to the first match.
+  - **Drag and drop**: drop a feature on a branch to move it (its ID stays the same), on another feature to add a dependency (loops are refused), or on a decision to toggle a block. Drop an idea on a branch to file it there, or on the Idea board to unfile it.
+  - **Brainstorm**: the quick bar adds an idea to the branch you are viewing, or to the Idea board. Ideas are stored in an optional top-level `ideas` array (`{id, title, note?, branch?}`), which `tools/roadmap_graph.py` ignores. **Promote** turns an idea into a Proposed feature with the next free ID.
 - **Overview & Phase Board**: Summary KPIs, live phase progress bars, unassigned feature warnings, phase CRUD/reordering, touch-friendly Up/Down & dropdown moves, and desktop drag-and-drop across/within phase lanes.
 - **Features & Branches**: Full search & filtering (branch, phase, design state, progress, blocked by open decision, priority, custom tags). Add/edit/reorder/delete branches and features including optional custom fields (`owner`, `priority`, `tags`, `notes`, and arbitrary JSON keys). Renaming a feature ID cascades across `phases`, `decisions.blocks`, `depends`, `flow`, `code`, and `docs`.
 - **Decisions**: Add/edit/delete decisions, custom statuses, searchable multi-select `blocks` feature picker, and clickable reverse links.
@@ -47,6 +53,7 @@ python3 tools/roadmap_graph.py && python3 tools/build_map.py
 - `model.js` — Pure UMD/CJS state, CRUD, validation, cycle detection, diff, history & Markdown export module
 - `styles.css` — Dark asphalt + ember-orange responsive UI (`320px`, `390px`, `844×390`, `1280px`)
 - `index.in` — HTML shell template
+- `bubble.js` — Bubble map: circle packing, zoom, drag and drop, and the inspector. Its layout functions are UMD so Node can test them
 - `app.js` — Browser UI controller & inline SVG graph renderer
 - `build.py` — Standalone single-file HTML builder
 - `check.cjs` — Node verification test suite

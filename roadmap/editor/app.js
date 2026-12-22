@@ -103,7 +103,7 @@
   var history = M.createHistory(initialData, 100);
   var state = {
     data: initialData,
-    tab: 'board',
+    tab: 'map',
     filters: {
       query: '',
       branchId: 'all',
@@ -331,16 +331,39 @@
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
-    ['board', 'features', 'decisions', 'graph', 'links', 'sync'].forEach(function (id) {
+    ['map', 'board', 'features', 'decisions', 'graph', 'links', 'sync'].forEach(function (id) {
       var el = document.getElementById('view-' + id);
       if (el) el.hidden = id !== tab;
     });
     renderActiveView();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    document.body.classList.toggle('map-mode', tab === 'map');
+  }
+
+  // ===== VIEW 0: Bubble Map (default) =====
+  var bubbleMap = null;
+  function renderMap() {
+    if (!window.CinderBubbleMap) return;
+    if (!bubbleMap) {
+      bubbleMap = window.CinderBubbleMap.mount(document.getElementById('view-map'), {
+        M: M,
+        esc: esc,
+        getData: function () { return state.data; },
+        commit: commit,
+        toast: toast,
+        openConfirm: openConfirm,
+        switchTab: switchTab,
+        openFeatureModal: function (id) { openFeatureModal(id); },
+        openBranchModal: function (id) { openBranchModal(id); },
+        openDecisionModal: function (id) { openDecisionModal(id); }
+      });
+    }
+    bubbleMap.render();
   }
 
   function renderActiveView() {
-    if (state.tab === 'board') renderBoard();
+    if (state.tab === 'map') renderMap();
+    else if (state.tab === 'board') renderBoard();
     else if (state.tab === 'features') renderFeatures();
     else if (state.tab === 'decisions') renderDecisions();
     else if (state.tab === 'graph') renderGraph();
@@ -2198,6 +2221,7 @@
 
   // Boot
   updateChrome();
+  document.body.classList.toggle('map-mode', state.tab === 'map');
   renderActiveView();
   if (restoredDraft) {
     toast('Restored autosaved draft from ' + formatTime(lastSavedAt));

@@ -912,6 +912,9 @@
         if (e[0] === oldId) e[0] = newId;
         if (e[1] === oldId) e[1] = newId;
       });
+      (next.ideas || []).forEach(function (it) {
+        if (it && it.branch === oldId) it.branch = newId;
+      });
     }
     return next;
   }
@@ -958,6 +961,9 @@
     }
     next.branches.splice(idx, 1);
     if (options.cleanRefs !== false) {
+      (next.ideas || []).forEach(function (it) {
+        if (it && it.branch === branchId) delete it.branch;
+      });
       next.flow = (next.flow || []).filter(function (e) { return e[0] !== branchId && e[1] !== branchId; });
     }
     return next;
@@ -1798,6 +1804,94 @@
     return lines.join('\n').trimEnd() + '\n';
   }
 
+  // ===== BRAINSTORM: IDEAS (optional top-level "ideas" array) =====
+  // Ideas are loose brainstorm notes: { id, title, note?, branch? }. They are
+  // ignored by tools/roadmap_graph.py and can be promoted into real features.
+  function nextFeatureId(data, branchId) {
+    var branch = getBranch(data, branchId);
+    var prefix = String(branchId) + '-';
+    var max = 0;
+    (branch ? branch.features : []).forEach(function (f) {
+      if (f.id.indexOf(prefix) !== 0) return;
+      var rest = f.id.slice(prefix.length);
+      if (/^\d+$/.test(rest)) max = Math.max(max, parseInt(rest, 10));
+    });
+    var id;
+    do {
+      max++;
+      id = prefix + (max < 10 ? '0' + max : String(max));
+    } while (findFeature(data, id));
+    return id;
+  }
+
+  function nextIdeaId(data) {
+    var max = 0;
+    (data.ideas || []).forEach(function (it) {
+      var m = /^I-(\d+)$/.exec(it && it.id);
+      if (m) max = Math.max(max, parseInt(m[1], 10));
+    });
+    return 'I-' + (max + 1);
+  }
+
+  function findIdeaIndex(data, ideaId) {
+    var list = data.ideas || [];
+    for (var i = 0; i < list.length; i++) if (list[i].id === ideaId) return i;
+    return -1;
+  }
+
+  function addIdea(data, ideaObj) {
+    var next = deepClone(data);
+    if (!Array.isArray(next.ideas)) next.ideas = [];
+    var title = String((ideaObj && ideaObj.title) || '').trim();
+    if (!title) throw new Error('Idea text is required.');
+    var idea = { id: (ideaObj && ideaObj.id) || nextIdeaId(next), title: title };
+    if (ideaObj && ideaObj.note) idea.note = String(ideaObj.note);
+    if (ideaObj && ideaObj.branch) {
+      if (!getBranch(next, ideaObj.branch)) throw new Error('Branch "' + ideaObj.branch + '" not found.');
+      idea.branch = String(ideaObj.branch);
+    }
+    if (findIdeaIndex(next, idea.id) !== -1) throw new Error('Idea ID "' + idea.id + '" already exists.');
+    next.ideas.push(idea);
+    return next;
+  }
+
+  function updateIdea(data, ideaId, patch) {
+    var next = deepClone(data);
+    var i = findIdeaIndex(next, ideaId);
+    if (i === -1) throw new Error('Idea "' + ideaId + '" not found.');
+    var idea = next.ideas[i];
+    Object.keys(patch || {}).forEach(function (k) {
+      var v = patch[k];
+      if (k === 'id') return;
+      if (k === 'branch' && v && !getBranch(next, v)) throw new Error('Branch "' + v + '" not found.');
+      if (v === '' || v == null) delete idea[k];
+      else idea[k] = String(v);
+    });
+    if (!idea.title) throw new Error('Idea text is required.');
+    return next;
+  }
+
+  function deleteIdea(data, ideaId) {
+    var next = deepClone(data);
+    var i = findIdeaIndex(next, ideaId);
+    if (i !== -1) next.ideas.splice(i, 1);
+    if (Array.isArray(next.ideas) && next.ideas.length === 0) delete next.ideas;
+    return next;
+  }
+
+  // Turns an idea into a real Proposed feature and removes the idea.
+  function promoteIdea(data, ideaId, branchId, opts) {
+    var i = findIdeaIndex(data, ideaId);
+    if (i === -1) throw new Error('Idea "' + ideaId + '" not found.');
+    var idea = data.ideas[i];
+    var target = branchId || idea.branch;
+    if (!target) throw new Error('Pick a branch to promote this idea into.');
+    var fid = (opts && opts.id) || nextFeatureId(data, target);
+    var next = addFeature(data, target, { id: fid, title: idea.title, detail: idea.note || '', state: 'Proposed', progress: 'not_started' }, opts);
+    next = deleteIdea(next, ideaId);
+    return { data: next, featureId: fid };
+  }
+
   return {
     STANDARD_FEATURE_KEYS: STANDARD_FEATURE_KEYS,
     DEFAULT_STATES: DEFAULT_STATES,
@@ -1858,6 +1952,12 @@
     removeFeatureLinks: removeFeatureLinks,
     createHistory: createHistory,
     diffProjects: diffProjects,
-    exportMarkdown: exportMarkdown
+    exportMarkdown: exportMarkdown,
+    nextFeatureId: nextFeatureId,
+    nextIdeaId: nextIdeaId,
+    addIdea: addIdea,
+    updateIdea: updateIdea,
+    deleteIdea: deleteIdea,
+    promoteIdea: promoteIdea
   };
 });

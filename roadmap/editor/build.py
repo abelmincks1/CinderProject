@@ -5,6 +5,7 @@ Bundles:
 - roadmap/project.json (as initial seed data)
 - roadmap/editor/styles.css
 - roadmap/editor/model.js
+- roadmap/editor/bubble.js (zoomable bubble map, default view)
 - roadmap/editor/app.js
 - Barlow Condensed & Inter fonts from research/05-01/ when present (system fallback otherwise)
 """
@@ -54,6 +55,7 @@ def main():
     styles = (HERE / 'styles.css').read_text(encoding='utf-8')
     model_js = (HERE / 'model.js').read_text(encoding='utf-8')
     app_js = (HERE / 'app.js').read_text(encoding='utf-8')
+    bubble_js = (HERE / 'bubble.js').read_text(encoding='utf-8')
     fonts_css, licenses = build_fonts_css()
 
     html = (
@@ -62,6 +64,7 @@ def main():
         .replace('/*__STYLES__*/', styles)
         .replace('/*__SEED__*/null', safe_json_blob(seed_data))
         .replace('/*__MODEL__*/', model_js)
+        .replace('/*__BUBBLE__*/', bubble_js)
         .replace('/*__APP__*/', app_js)
     )
     if licenses:
