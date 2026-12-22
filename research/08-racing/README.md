@@ -33,6 +33,10 @@ These are model results on the standard strip with the default shift and launch 
 
 The V8-swapped AE86 stress case uses an upgraded clutch, gearbox and axles. Both runs produce 430 crank hp. The differential cap holds delivery to about 347 hp before losses on the stock unit. Fitting the limited-slip unit restores transmission of the full 430 hp before losses.
 
+## Compared with published tests
+
+Run `node compare-slips.cjs`. It compares eight factory cars with [published figures](slips.json) and changes nothing in the model. The lab clock starts at first movement. A strip clock starts after about 1 ft (rollout), which is worth about 0.3 s here, so the script also reports times with that foot removed. The figures come from search summaries, and most do not state whether rollout was used. The displayed time slip still includes the first foot until the owner decides.
+
 ## Limits and next work
 
 The live chassis still needs calibration against recorded slips. The shared engine suite retains the A90 Supra reflash torque miss at 23 psi. The RX-8 versus RX-7 comparison also remains open. No global power scaling was introduced. Electric cars are outside this combustion prototype.

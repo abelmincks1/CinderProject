@@ -1,0 +1,19 @@
+{
+ "note": "Published magazine or maker figures for factory cars, taken from search summaries on 2026-12-22, not checked against original test sheets. Rollout, weather, surface and driver are mostly unstated. et = quarter mile s, mph = trap, zero60 = s. null = not found.",
+ "cars": {
+  "chevrolet_camaro_ss_6th_gen_2016": [{"from":"Digital Trends, manual (likely maker claim)","et":12.5,"mph":115,"zero60":4.3,"url":"https://digitaltrends.com/?p=832613"}],
+  "bmw_335i_e92_2007": [
+   {"from":"Edmunds, manual","et":13.3,"mph":105.9,"zero60":4.8,"url":"https://www.edmunds.com/bmw/3-series/2007/comparison-test1.html"},
+   {"from":"MotorWeek, manual sedan","et":13.7,"mph":103,"zero60":5.3,"url":"https://www.motorweek.org/reviews/road_tests/2007_bmw_335i"}],
+  "mazda_rx_7_fd3s_1993": [{"from":"MotorWeek via 0-60specs","et":14.0,"mph":100,"zero60":5.3,"url":"https://www.0-60specs.com/mazda-rx-7-0-60-times/"}],
+  "toyota_supra_turbo_a80_1993": [{"from":"Supercars.net, test source not named","et":13.1,"mph":null,"zero60":4.6,"url":"https://www.supercars.net/blog/1993-toyota-supra-guide-history-specifications-performance/"}],
+  "honda_s2000_ap1_2000": [
+   {"from":"MotorWeek","et":14.9,"mph":96,"zero60":6.5,"url":"https://motorweek.org/road_tests/2000_honda_s2000/"},
+   {"from":"Motor Trend via owner forum","et":13.8,"mph":100.5,"zero60":5.2,"url":"https://www.s2ki.com/forums/s2000-talk-1/13-8-1-4-mile-time-33246/page3/"}],
+  "ford_mustang_gt_s550_2018": [{"from":"Car and Driver via Mustang6G, manual Performance Pack","et":12.6,"mph":115,"zero60":4.3,"url":"https://www.mustang6g.com/2018-mustang-gt-instrumented-test/"}],
+  "chevrolet_corvette_z06_c6_2006": [
+   {"from":"Car and Driver, relayed","et":11.7,"mph":125,"zero60":3.6,"url":"https://corvetteactioncenter.com/specs/c6/2006/z06/2006z06perf.html"},
+   {"from":"Edmunds, relayed","et":12.2,"mph":120.2,"zero60":4.5,"url":"https://www.cheersandgears.com/forums/topic/2855-edmunds-chevy-corvette-z06-review"}],
+  "nissan_gt_r_r35_2009": [{"from":"Edmunds, 0-60 with 1 ft rollout","et":11.7,"mph":116.8,"zero60":3.2,"url":"https://edmunds.com/nissan/gt-r/2009/long-term-road-test"}]
+ }
+}
