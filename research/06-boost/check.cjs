@@ -71,12 +71,14 @@ const COOLERS=[L.STOCK_COOLER,...require('../../game/data/parts_database.json').
 // Not in the catalog: more restrictive than standard, so the drop is above zero.
 const CHOKED={id:'choked',name:'Undersized test cooler',rated_hp:250,drop:1.5};
 const flows=[0,.05,.1,.2,.4,.6,.8,1,1.2,1.6];
-ok('no cooler gives pressure back: drop is never negative and rises with flow',()=>{
+ok('no cooler gives pressure back: total drop is never negative, rises with flow, and freer cores drop less than standard',()=>{
  assert.equal(COOLERS.length,9);
  for(const c of [...COOLERS.slice(1),CHOKED]){
-  const drop=L.setup({cooler:c.id},[...COOLERS,CHOKED]).b.c.hw.pipeDrop,v=flows.map(drop);
+  const drop=L.setup({cooler:c.id},[...COOLERS,CHOKED]).b.c.hw.pipeDrop;
+  const v=flows.map(m=>E.coolerDrop(m,{pipeDrop:drop})),stockV=flows.map(m=>E.coolerDrop(m));
   v.forEach((p,i)=>assert(p>=0&&(!i||p>=v[i-1]),c.id+v));
-  if(c===CHOKED)assert(v[4]>1000,'restriction must still cost pressure '+v[4]);
+  if(c===CHOKED)assert(v[4]>stockV[4]+1000,'restriction must still cost pressure '+v[4]);
+  else assert(v[4]<stockV[4],'upgraded cooler should drop less than standard '+c.id+' '+v[4]+' vs '+stockV[4]);
  }
 });
 ok('compressor never cools the air or makes power, with any cooler',()=>{
@@ -88,14 +90,22 @@ ok('compressor never cools the air or makes power, with any cooler',()=>{
   }
  }
 });
-ok('LS7 with race twins: ice box is no worse than standard, no free power, a choked cooler loses',()=>{
+ok('LS7 with race twins: ice box beats standard without exceeding lossless ceiling, a choked cooler loses',()=>{
  const ICE='intercooler_air_to_water_ice_box_race_kit';
+ const LOSSLESS={id:'lossless',name:'Zero-drop reference',rated_hp:1e9,drop:0};
  for(const target of [10,18,30])for(const n of [3000,5000,6000,6500,7000]){
-  const at=cooler=>E.point(L.setup({engine:'ls7',sys:'race',target,cooler},[...COOLERS,CHOKED]).b,n);
-  const s=at('stock'),i=at(ICE),c=at('choked'),tag=[target,n].join(' ');
-  assert(i.hp>=s.hp-1e-6&&i.hp<s.hp*1.05,tag+' '+s.hp+' '+i.hp);
+  const at=cooler=>E.point(L.setup({engine:'ls7',sys:'race',target,cooler},[...COOLERS,CHOKED,LOSSLESS]).b,n);
+  const s=at('stock'),i=at(ICE),c=at('choked'),z=at('lossless'),tag=[target,n].join(' ');
+  assert(i.hp>=s.hp-1e-6&&i.hp<=z.hp+1e-6,tag+' '+s.hp+' '+i.hp+' '+z.hp);
   assert(i.psi>=s.psi-1e-6&&i.psi<=target+1e-6,tag+' '+s.psi+' '+i.psi);
   assert(c.hp<=s.hp+1e-6&&c.psi<=s.psi+1e-6,tag+' choked '+c.hp);
+ }
+});
+ok('all 8 upgraded catalog coolers beat standard on steady pulls (2JZ 6466, 24 psi)',()=>{
+ const base=L.pull(L.setup({engine:'jz',sys:'six4',target:24,cooler:'stock'},COOLERS)).peakHp;
+ for(const c of COOLERS.slice(1)){
+  const peak=L.pull(L.setup({engine:'jz',sys:'six4',target:24,cooler:c.id},COOLERS)).peakHp;
+  assert(peak>base,c.id+' '+peak+' vs stock '+base);
  }
 });
 ok('a bigger valve never surges longer, slows the turbo more or recovers later',()=>{

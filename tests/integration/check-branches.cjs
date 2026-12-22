@@ -189,9 +189,9 @@ known('blow-off valve on a centrifugal kit', () => { const b = build(CAM, [CENTR
 
 // ---------- 5. boost and impact physics ----------
 const coolers = [B.STOCK_COOLER, ...PD.parts.filter(p => p.subcategory === 'intercooler').map(p => ({ id: p.id, name: p.name, rated_hp: p.stats.rated_hp, drop: p.stats.pressure_drop_psi }))];
-await check('pipeDrop is finite and never negative from zero to absurd flow, for every cooler', () => {
+await check('cooler drop is finite and never negative from zero to absurd flow, for every cooler', () => {
   const test = { id: 'choked', name: 'x', rated_hp: 250, drop: 1.5 };
-  for (const c of [...coolers.slice(1), test]) { const f = B.setup({ cooler: c.id }, [...coolers, test]).b.c.hw.pipeDrop; let last = 0; for (const m of [0, 1e-300, 1e-9, .01, .5, 1, 5, 50, 1e3, 1e6]) { const v = f(m); assert(Number.isFinite(v) && v >= last, c.id + ' ' + m + ' ' + v); last = v; } }
+  for (const c of [...coolers.slice(1), test]) { const f = B.setup({ cooler: c.id }, [...coolers, test]).b.c.hw.pipeDrop, drop = B.E.coolerDrop ? m => B.E.coolerDrop(m, { pipeDrop: f }) : f; let last = 0; for (const m of [0, 1e-300, 1e-9, .01, .5, 1, 5, 50, 1e3, 1e6]) { const v = drop(m); assert(Number.isFinite(v) && v >= last, c.id + ' ' + m + ' ' + v); last = v; } }
 });
 known('intercoolers tie in steady state', () => {
   const r = coolers.map(c => { const x = B.setup({ cooler: c.id }, coolers); return [B.pull(x).peakHp, B.shift(x).recoverMs]; });

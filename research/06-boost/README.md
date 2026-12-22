@@ -12,9 +12,9 @@ python3 build.py    # rebuild after editing headers.js, boost.js, app.js, shell.
 
 ## How it works
 
-`boost.js` uses `../05-01/model.js` for gas, fuel, heat and turbo solving. R2 accepts an optional `hw` object (header, downpipe, pipe drop). Without it R2's results are unchanged.
+`boost.js` uses `../05-01/model.js` for gas, fuel, heat and turbo solving. R2 accepts an optional `hw` object (header, downpipe, pipe drop). `hw.pipeDrop(kg/s)` returns Pa relative to R2's standard cooler (`1 psi` at `0.28 kg/s`, matching `STOCK_COOLER` at 350 hp / 0.80 g/s per hp), and R2 clamps the total cooler drop at or above zero. Without `hw`, R2's results are unchanged.
 
-The shift test is new: charge pipe pressure fills from the compressor and drains through the valve, the throttle and, in surge, backwards through the compressor. Recovery in the next gear uses R2's own time step.
+The shift test is new: charge pipe pressure fills from the compressor and drains through the valve, the throttle and, in surge, backwards through the compressor. Recovery in the next gear uses R2's own time step. For non-flat shifts, reopening the throttle assumes the charge pipe empties to ambient (a trial assumption calibrated for normal ~250 ms shifts).
 
 ## Headers
 
@@ -30,4 +30,3 @@ All header, downpipe, valve, spring, pipe volume and surge drag values in `boost
 - Cooler effectiveness does not change with core size.
 - Header volume is represented by low and high flow energy recovery, not a filling state.
 - Electronic valve threshold, launch, 2-step and anti-lag.
-- The catalog still allows a blow-off valve on turbos only. Centrifugal fitment needs a catalog change when promoted.

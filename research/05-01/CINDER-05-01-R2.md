@@ -10,7 +10,7 @@
 
 **Next, use LT1 · 6766 E85.** Run the dyno, pin it and switch to Small billet. Start a new session between pulls to compare the same thermal conditions. The smaller compressor builds pressure earlier and runs out of flow earlier. The Boost chart plots actual outlet pressure and the request. Scrub the high end to find the limiting mechanism and inspect the rotor work balance. The label under the graph identifies the condition at peak power. The scanner follows the cursor.
 
-**Then change only the internals.** On the same 6766 setup, Standard and Forged both return 876.5 hp in a fresh timed pull. The highest load falls from 126.1% to 95.5% of the relevant capacity. The overload index drops from 0.222 to zero. The crank receives no extra work from stronger parts.
+**Then change only the internals.** On the same 6766 setup, Standard and Forged both return 825.5 hp in a fresh timed pull. The highest load falls from 124.8% to 97.0% of the relevant capacity. The overload index drops from 0.178 to zero. The crank receives no extra work from stronger parts.
 
 **Finally, use Math audit.** Load a test to inspect a fresh steady curve against a built-in reference. Modified cases overlay their stock R2 engine. The target is a single crank-hp estimate and has no invented curve. R1 and v0.4.11 overlays are archived observations. R2 logs are separate so old pulls cannot silently acquire different physics.
 
@@ -59,17 +59,17 @@ Fourteen turbo choices include two compact factory equivalents, singles and para
 
 Corrected flow is actual mass flow × √(T / 288.15) × 101325 / p. Flow fraction q divides by the unit's zero-head limit. The pressure-ratio rise is limited by the request, the high-flow envelope H(1 − q³) and the low-flow boundary H(q / 0.31)², where H is maximum gauge pressure divided by standard absolute pressure. The boost request can taper over the final 25% of the RPM range. Taper is editable and resets when the air supply changes. A turbo at its zero-head flow limit can force inlet vacuum. The solver holds corrected mass at that limit and solves for the remaining inlet pressure. The deficit adds pumping work. It never grants extra air because a larger engine demands it.
 
-Compressor discharge temperature = inlet K × [1 + (PR^(2/7) − 1) / efficiency]. Compressor watts = kg/s × 1005 × temperature rise. Efficiency falls quadratically away from estimated flow and pressure centers and at high blower speed. Intercooling moves the charge toward the current core temperature by the selected effectiveness. The core can heat incoming air during a hot restart.
+Compressor discharge temperature = inlet K × [1 + (PR^(2/7) − 1) / efficiency]. Compressor watts = kg/s × 1005 × temperature rise. Efficiency falls quadratically away from estimated flow and pressure centers and at high blower speed. A provisional standard charge cooler and pipework drop 1 psi at 0.28 kg/s (scaling with flow squared) on turbo and centrifugal paths; optional `hw.pipeDrop(kg/s)` shifts that drop relative to standard and the total drop never goes below zero. Intercooling moves the charge toward the current core temperature by the selected effectiveness. The core can heat incoming air during a hot restart.
 
 Fuel and air together give exhaust mass. A provisional 42.5% share of released heat raises exhaust temperature with cp = 1150 J/kg K. Applying a Stodola-type expansion relation to a turbo is a simplification. Inlet pressure squared equals tail pressure squared plus the squared corrected turbine-flow term. Effective turbine area scales with housing A/R relative to 0.82. The turbine supplies mass through the turbine × cp × inlet K × 0.68 × 0.96 × [1 − (tail / inlet)^(0.33/1.33)]. Wastegate flow takes the remainder. This is an ideal, unlimited bypass.
 
 Rotor energy is reference energy × normalized shaft speed squared. A backward time step limits achievable pressure to available turbine work. The gate fraction closes the remaining power balance. The ledger reads turbine watts = compressor watts + bearing watts + rotor energy change / second + relief watts. Bearing loss is 0.093 per second times stored joules. Excess energy during forced deceleration leaves as relief. The shaft model uses a speed-squared head approximation. No turbo belt deduction is made.
 
-For Roots and twin-screw, swept rotor volume × drive speed × inlet density estimates delivery. Leakage, filling and speed roll-off set pressure. A centrifugal unit uses a speed-squared head law with 4.1 internal gearing. Both pulley changes multiply the base ratio. The two driven paths draw compressor watts / 0.94 from the crank. Partial-load bypass is approximated by referring demand back through the throttle ratio. Crank and blower pulley percentages correspond to speed increases, not diameter reductions.
+For Roots and twin-screw, swept rotor volume × drive speed × inlet density estimates delivery. Leakage, filling and speed roll-off set pressure. A centrifugal unit uses a speed-squared head law with 4.1 internal gearing. Both pulley changes multiply the base ratio. The two driven paths draw compressor watts / 0.94 from the crank. Partial-load bypass opens with load (load² on Roots/twin-screw, linear on turbo wastegate and centrifugal bypass) while referring demand back through the throttle ratio. Crank and blower pulley percentages correspond to speed increases, not diameter reductions.
 
 ## 3 · Combustion, stress and heat
 
-Fuel demand = air / (stoichiometric ratio × requested lambda). Delivery is the minimum of demand, 90% injector duty and available pump mass. Pump flow falls 0.8% per positive psi with a 50% floor. Actual fuel determines lambda. Only oxygen-supported fuel releases energy. A mixture penalty and 98% combustion factor precede heat rejection. The fraction retained after wall loss is (1 − reference loss) raised to (4500 / rpm)^0.58, a residence-time estimate. The knock screen uses estimated end-of-compression pressure and temperature with a 645 K reference, charge, octane, speed and lambda. Protection retards combustion. With protection off, risk becomes a load signal.
+Fuel demand = air / (stoichiometric ratio × requested lambda). Delivery is the minimum of demand, 90% injector duty and available pump mass. Pump flow falls 0.8% per positive psi with a 50% floor. Actual fuel determines lambda. Only oxygen-supported fuel releases energy. A mixture penalty and 98% combustion factor precede heat rejection. The fraction retained after wall loss is (1 − reference loss) raised to (4500 / rpm)^0.58, a residence-time estimate. The knock screen uses estimated end-of-compression pressure and temperature with a 645 K reference, charge, octane, speed and lambda. Protection retards combustion. With protection off, risk becomes a load signal and reduces indicated work by `1 − exp(−0.022 × risk)`, rejecting the lost work to coolant so disabling protection never pays.
 
 Forty heat packets share a cosine burn distribution around CA50. Each contributes a work fraction 1 − (packet volume / expansion-end volume)^0.32. The same packet energies contribute to the estimated pressure trace with a 1.32 expansion exponent and a 1.31 motored compression exponent. The maximum among packet locations and TDC gives peak pressure. The approximation is a single-zone screening estimate.
 
@@ -88,28 +88,28 @@ Brake watts = indicated watts − gas-exchange watts − friction watts − belt
 
 Forged changes pressure and speed margins by 1.65 and 1.15. Neither feeds the work calculation. Rod mass scales from 0.59 kg at 90 mm bore with bore squared. A cam carries matched valve-control capacity based on original acceleration, a 250 rpm reserve and the kit speed allowance. These values are game assumptions.
 
-Each step records seconds × positive excess² per channel. The overall exposure uses the maximum at each instant to avoid adding multiple indications of the same overload. Only completed pulls commit heat and the displayed index. Stop restores the prior curve. Cooling reduces temperatures without resetting exposure. A new session starts at ambient core, 88 °C coolant and 92 °C oil. A page reload clears working exposure and heat. Historical traces retain their initial conditions separately. This diagnostic index never subtracts game health, models a repair bill or changes the prior flat dyno wear proposal.
+Each step records seconds × positive excess² per channel. The overall exposure uses the maximum at each instant to avoid adding multiple indications of the same overload. Only completed pulls commit heat and accumulate exposure in `state.exposure`; row exposure and `wear` stay per pull. Stop restores the prior curve. Cooling reduces temperatures without resetting exposure. A new session starts at ambient core, 88 °C coolant, 92 °C oil and zero exposure. A page reload clears working exposure and heat. Historical traces retain their initial conditions separately. This diagnostic index never subtracts game health, models a repair bill or changes the prior flat dyno wear proposal.
 
 Wall heat and 28% of friction heat enter coolant. The other 72% of friction enters oil. Oil-to-coolant transfer, thermostat rejection and core recovery use separate lumped reservoirs. No second charge penalty or global horsepower multiplier is applied.
 
 ## 4 · Calibration results
 
-**Eight archived engines.** Every peak crank-hp and peak torque value is within 5% of v0.4.11. Averaging the eight per-engine mean absolute torque errors over matched 100 rpm samples gives 36.85 lb-ft in R1 and 15.95 lb-ft in R2. Mean absolute peak-power location error falls from 450 to 200 rpm. The B58 still differs by 27.53 lb-ft on average. A good peak alone cannot validate a curve.
+**Eight archived engines.** Every peak crank-hp and peak torque value is within 5% of v0.4.11. Averaging the eight per-engine mean absolute torque errors over matched 100 rpm samples gives 36.85 lb-ft in R1 and 15.74 lb-ft in R2. Mean absolute peak-power location error falls from 450 to 200 rpm. The B58 still differs by 26.76 lb-ft on average. A good peak alone cannot validate a curve.
 
 | Engine | Archive hp | Initial R2 hp | Final hp | Final torque lb-ft | Peak hp rpm shift | R1 → R2 torque error lb-ft |
 |---|---|---|---|---|---|---|
 | LT1 | 455 | 371.1 | 460.6 (+1.22%) | 443.7 (-2.49%) | +0 | 41.8 → 14.7 |
 | LT4 | 640 | 579.0 | 666.5 (+4.15%) | 599.2 (-4.89%) | +100 | 66.4 → 16.1 |
-| JZ | 320 | 319.5 | 314.2 (-1.83%) | 321.4 (+2.05%) | +200 | 32.5 → 19.8 |
-| N54 | 325 | 324.0 | 317.0 (-2.47%) | 315.1 (-4.50%) | +100 | 22.4 → 13.8 |
-| B58 | 385 | 406.7 | 401.3 (+4.23%) | 402.0 (-4.29%) | -300 | 39.5 → 27.5 |
+| JZ | 320 | 319.5 | 312.1 (-2.48%) | 320.5 (+1.73%) | +100 | 32.5 → 19.0 |
+| N54 | 325 | 324.0 | 314.9 (-3.09%) | 314.2 (-4.80%) | +100 | 22.4 → 13.7 |
+| B58 | 385 | 406.7 | 398.3 (+3.45%) | 400.1 (-4.73%) | -400 | 39.5 → 26.8 |
 | COYOTE | 460 | 391.1 | 471.4 (+2.48%) | 399.8 (-4.81%) | -400 | 21.0 → 13.2 |
 | F20 | 240 | 190.0 | 237.2 (-1.15%) | 155.1 (+1.34%) | +400 | 7.9 → 3.0 |
 | LS7 | 505 | 402.9 | 513.5 (+1.68%) | 471.8 (+0.39%) | -100 | 63.3 → 19.5 |
 
 Initial values come from the pre-calibration solver and fixtures at b58ae6f. The gas-exchange fix, heat-loss law, wave model, head CdA and drive delivery were calibrated after the mechanical calculation. The Coyote, F20C and LS7 use revised effective runner dimensions. The initial compact turbo maps grew from 0.33 and 0.405 to 0.415 and 0.427 kg/s. The LT4 uses 2.90 base drive and LSA 2.48. Effective 4,500 rpm wall loss is 19% for LT4 and Coyote, 21% for 2JZ and B58, 22% for LS7 and 20% otherwise. B58 has 78% charge cooling. Stock 2JZ, N54, B58, EJ and RB have 4, 3.5, 7, 5 and 5 psi of taper. These adjustable inputs are fitted estimates. The solver cannot read factory hp, torque, target curves, rarity or a reward bonus.
 
-**Modified builds.** Ten of 14 mapped cases fall within 10%, four within 5%. The original goal of 16 within 10% and at least 12 within 5% remains open. Two cases are unsupported. This is a comparison against existing estimates using approximate hardware translations. It cannot establish real dyno accuracy. The 5.3, LSA, EJ and RB have no stock scoring curve in this set.
+**Modified builds.** Eleven of 14 mapped cases fall within 10%, five within 5%. The original goal of 16 within 10% and at least 12 within 5% remains open. Two cases are unsupported. This is a comparison against existing estimates using approximate hardware translations. It cannot establish real dyno accuracy. The 5.3, LSA, EJ and RB have no stock scoring curve in this set.
 
 | Test | Target hp | R2 hp | Error | Peak psi |
 |---|---|---|---|---|
@@ -118,19 +118,19 @@ Initial values come from the pre-calibration solver and fixtures at b58ae6f. The
 | 3 · Camaro SS: Stage 2 cam, tune | 510 | 501.3 | -1.71% | 0.0 |
 | 4 · Camaro SS: heads, cam, bolt-ons, tune | 610 | 545.7 | -10.54% | 0.0 |
 | 5 · Camaro SS: 3.0L twin-screw kit | 690 | 828.1 | +20.01% | 12.6 |
-| 6 · Camaro SS: single 6766 turbo at 12 psi | 720 | 795.6 | +10.51% | 12.0 |
+| 6 · Camaro SS: single 6766 turbo at 12 psi | 720 | 774.6 | +7.58% | 12.0 |
 | 7 · Camaro SS: 14-71 on E85, built | 1000 | Unmapped | — | — |
 | 8 · Camaro SS: 150 wet shot | 600 | Unmapped | — | — |
-| 9 · A90 Supra: Reflash, 21 psi | 420 | 445.5 | +6.08% | 21.0 |
-| 10 · A90 Supra: stage 2+ (DP, intake, E50, pump) | 475 | 458.8 | -3.40% | 23.0 |
-| 11 · 335i N54: tune, downpipe, FMIC, 18 psi | 410 | 430.6 | +5.01% | 18.0 |
-| 12 · A80 Supra: stock twins at 17 psi | 430 | 404.4 | -5.94% | 17.0 |
-| 13 · A80 Supra: 6766 single at 25 psi, E85 | 700 | 641.5 | -8.36% | 25.0 |
-| 14 · STI GD: tune, 21 psi, DP, intake, fuel | 370 | 385.7 | +4.25% | 21.0 |
-| 15 · STI GD: stock ECU, intake, exhaust, FMIC, DP, 17.4 psi | 340 | 335.7 | -1.26% | 17.4 |
-| 16 · R34 GT-R: stock turbos at 16 psi | 360 | 415.1 | +15.32% | 16.0 |
+| 9 · A90 Supra: Reflash, 21 psi | 420 | 434.2 | +3.38% | 21.0 |
+| 10 · A90 Supra: stage 2+ (DP, intake, E50, pump) | 475 | 446.8 | -5.93% | 23.0 |
+| 11 · 335i N54: tune, downpipe, FMIC, 18 psi | 410 | 419.2 | +2.24% | 18.0 |
+| 12 · A80 Supra: stock twins at 17 psi | 430 | 393.8 | -8.42% | 17.0 |
+| 13 · A80 Supra: 6766 single at 25 psi, E85 | 700 | 635.6 | -9.20% | 25.0 |
+| 14 · STI GD: tune, 21 psi, DP, intake, fuel | 370 | 377.2 | +1.94% | 21.0 |
+| 15 · STI GD: stock ECU, intake, exhaust, FMIC, DP, 17.4 psi | 340 | 334.1 | -1.75% | 17.4 |
+| 16 · R34 GT-R: stock turbos at 16 psi | 360 | 404.2 | +12.27% | 16.0 |
 
-Cases 4, 5, 6 and 16 are outside tolerance. Prioritize a measured cylinder-head and runner flow curve for the cammed LT1, matched pulley speed and crank parasitics for the 3.0 L screw, logged exhaust pressure for the 6766 LT1 and an RB-specific stock twin map. The screw test uses a 1.79 base drive instead of the preliminary 2.10, bringing peak pressure closer to the archived 13.3 psi. Reflash cases hold a flat request, while the stock-ECU STI keeps taper. The test file discloses every setting. Intake and exhaust modifications are represented by equivalent area, timing and cooling inputs. Original fitment logic and vehicle-specific fuel control are outside the bench. The 14-71 with water-methanol and wet nitrous need dedicated chemistry and hardware support.
+Cases 4, 5 and 16 are outside tolerance. Prioritize a measured cylinder-head and runner flow curve for the cammed LT1, matched pulley speed and crank parasitics for the 3.0 L screw, logged exhaust pressure for the 6766 LT1 and an RB-specific stock twin map. The screw test uses a 1.79 base drive instead of the preliminary 2.10, bringing peak pressure closer to the archived 13.3 psi. Reflash cases hold a flat request, while the stock-ECU STI keeps taper. The test file discloses every setting. Intake and exhaust modifications are represented by equivalent area, timing and cooling inputs. Original fitment logic and vehicle-specific fuel control are outside the bench. The 14-71 with water-methanol and wet nitrous need dedicated chemistry and hardware support.
 
 ## What the comparisons tell us
 
@@ -147,12 +147,12 @@ The naturally aspirated LT1 uses the same 6,600 rpm limiter throughout. Torque i
 
 | Same LT1 Sport E85 · 15 psi | First 95% request rpm | Steady hp | Timed hp |
 |---|---|---|---|
-| Small billet | 1,671 | 498.6 | 496.7 |
-| Street single | 2,112 | 679.9 | 676.3 |
-| 6466 | 2,405 | 823.6 | 818.8 |
-| 6766 | 2,552 | 890.7 | 876.5 |
-| 7675 | 3,223 | 923.8 | 906.0 |
-| Big twins | 4,398 | 938.2 | 922.7 |
+| Small billet | 1,692 | 477.8 | 476.0 |
+| Street single | 2,133 | 643.7 | 640.2 |
+| 6466 | 2,468 | 772.8 | 768.2 |
+| 6766 | 2,615 | 830.8 | 825.5 |
+| 7675 | 3,370 | 899.8 | 880.4 |
+| Big twins | 4,943 | 916.3 | 899.7 |
 
 The compact turbo reaches the same request early, then runs out of corrected flow. Raising the target alone can increase midrange torque and leave peak hp nearly unchanged. With the smallest turbo on a 7.0 L LS7, the inlet falls 3.28 psi below ambient at 7,000 rpm and corrected flow holds at 300 g/s.
 
@@ -167,7 +167,7 @@ The pulley comparison starts from the same LSA with 1,050 cc/min injectors and a
 
 ## Verification, decisions and limits
 
-The full numerical run checked 366,322 steady and timed rows including a grid of 12 engines × 18 induction paths × 9 cam choices × 3 fuels. Worst mass closure error was under 0.00061 g/s. Additional checks exercised 108 cam cards, 4,824 induction rows and 10,000 seeded combinations of geometry, conditions, fuel and state. Halving the time step in three pulls changed peak power by at most 0.037 hp and pointwise boost by 0.153 psi, rounded. These are numerical checks, not field validation.
+The full numerical run checked 376,752 steady and timed rows including a grid of 12 engines × 18 induction paths × 9 cam choices × 3 fuels plus unprotected-knock verification. Worst mass closure error was under 0.00165 g/s. Additional checks exercised 108 cam cards, 4,824 induction rows, 1,056 cooler rows, part-load/exposure checks and 10,000 seeded combinations of geometry, conditions, fuel and state. Halving the time step in three pulls changed peak power by at most 0.109 hp and pointwise boost by 0.137 psi, rounded. These are numerical checks, not field validation.
 
 D01 retains a theoretical physical foundation with disclosed simplified submodels. D02 keeps one profile selector backed by common lobe specifications. D03 keeps internal mass and reference CFM. D04 remains deferred, so there is no global power multiplier. D05 allows overload with warnings and reversible research exposure. D06 resets working temperatures between sessions. No game-save, economic, failure, catalog or production code changes.
 

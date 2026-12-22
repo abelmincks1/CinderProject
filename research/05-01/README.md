@@ -28,7 +28,7 @@ cmp CINDER-05-01.html /tmp/bench.html
 
 Node 24.24.0 and Python 3.12.16 were used here. The full grid may take several minutes. Tiny differences in platform math can affect exact comparisons. verify.cjs writes validation.json. The three component tests, comparison runs and randomized cases are additional to the full grid. To refresh bench reports after model changes, regenerate calibrated.json and review.json, update the human-readable analysis and rebuild. Version the log key when physics changes.
 
-The branch 06 bench in ../06-boost passes an optional hw object (tailScale, headerScale, pulseLo, pulseHi, pipeDrop) in the config. Without it, results are unchanged.
+The branch 06 bench in ../06-boost passes an optional hw object (tailScale, headerScale, pulseLo, pulseHi, pipeDrop) in the config. hw.pipeDrop(kg/s) returns Pa relative to R2's standard cooler (1 psi at 0.28 kg/s) and may be negative for a freer core; R2 clamps the total cooler drop >= 0. Without hw, results use the standard cooler and pipes.
 
 The solver API is EngineLab.build(config), point(build,rpm), sweep(build), initialState(build), step(build,state,{rpm,dt}), ramp(build,state) and cool(build,state,seconds). Use the bounded inputs from the UI. Mass outputs are g/s. SCFM uses the 20 °C reference. Pressures ending in P are absolute kPa, psi is compressor gauge pressure, power fields ending in W are watts, crank, gross, belt, friction and pumping are hp. Thermal fields in each row give the entering state. The returned step state is advanced. Model and browser consume the same JavaScript. No game runtime imports the research model.
 

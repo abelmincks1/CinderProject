@@ -41,17 +41,12 @@ const boosted=sys=>{const c=E.compressors[sys];return c[4]>0?'turbo':sys==='cent
 // Air flow per rated crank hp (kg/s). Same .80 g/s per hp the shared engine uses for every rated_hp part
 // (GS_PER_CFM lines in engine/cinder-engine.js). Was .00075 here.
 const FLOW_PER_HP=.00080;
-// Pressure lost beyond the standard cooler at this air flow (Pa), never below zero. Loss rises with flow squared.
-// R2 treats the standard cooler as lossless: compressor outlet pressure equals manifold pressure. A cooler with less
-// restriction than standard therefore has nothing left to give back. A negative drop would put the manifold above the
-// compressor outlet, which is free boost and negative compressor work. It cannot be a smaller credit either: R2 passes
-// only air flow, so any credit still goes below zero head when boost is near zero (spooling or past the flow limit).
-// Cost: a cooler that beats the standard one ties with it in steady state. Rewarding it needs an absolute standard
-// drop inside R2, with recalibration.
+// Difference from R2's standard cooler drop at this air flow (Pa). Negative for a freer core;
+// R2 adds STD_COOLER (1 psi at 0.28 kg/s, matching STOCK_COOLER) and clamps the total >= 0.
 function dropFn(cooler){
  if(cooler.id==='stock')return undefined;
  const loss=(c,m)=>c.drop*(m/(FLOW_PER_HP*c.rated_hp))**2;
- return m=>PSI*Math.max(0,loss(cooler,m)-loss(STOCK_COOLER,m));
+ return m=>PSI*(loss(cooler,m)-loss(STOCK_COOLER,m));
 }
 function setup(input,coolers=[STOCK_COOLER]){
  const s={...DEFAULTS,...input};
@@ -80,10 +75,10 @@ function shift(x,{dt=.001,hold=.25,cut=.1}={}){
  const {b,kind,s}=x,c=b.c;
  const [,flowLimit,maxPsi,,Emax,,mapSpeed]=E.compressors[s.sys];
  const p0=c.baro*1000,T0=c.ambient+273.15,maxHead=maxPsi*PSI/101325;
- const corr=Math.sqrt(T0/288.15)*101325/p0,drop=dropFn(x.cooler);
+ const corr=Math.sqrt(T0/288.15)*101325/p0;
  const r1=Math.round(c.red*.9),r2=Math.round(c.red*.65);
  const a=E.point(b,r1),z=E.point(b,r2);
- const pipeOf=q=>Math.max(p0,p0+q.psi*PSI+(drop?drop(q.mass/1000):0));
+ const pipeOf=q=>Math.max(p0,p0+q.psi*PSI+q.coolerDrop*1000);
  const vol=VOLUME[x.cooler.id]/1000,T=a.iat+273.15,valve=VALVES[s.valve],ctl=CONTROLS[s.control];
  const rated=valve.cfm*.028316846592/60*(101325/(R*293.15));
  const flat=!!s.flat,duration=flat?cut:hold;
