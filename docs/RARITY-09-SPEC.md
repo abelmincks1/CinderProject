@@ -38,14 +38,14 @@ Aligned directly to `game/data/parts_database.json:19565-19591` (`tier_colors`) 
 
 | # | Rarity Tier | Code Tag | Hex (`parts_database.json:19565-19591`) | Color Name | Color-Independent Border / Style | Cosmetic Finish Family (`statMult: 1.0`) | 1st-Discovery Prestige | Duplicate Salvage (`CC`) | Direct Craft Cost (`CC`) |
 |---:|---|---|---|---|---|---|---:|---:|---:|
-| **1** | **Common** | `[COM]` | `#8C96A0` | Gunmetal *(T1)* | `1px solid` | Raw Cast / Bead-Blast OEM | `10` | `15` | `60` |
-| **2** | **Uncommon** | `[UNC]` | `#4CB85A` | Green *(T2)* | `1px dashed` | Matte Powdercoat / Satin Street | `25` | `35` | `140` |
-| **3** | **Rare** | `[RARE]` | `#3C82DC` | Blue *(T3)* | `2px solid` | Machined Billet / Anodized Accent | `60` | `90` | `360` |
-| **4** | **Epic** | `[EPIC]` | `#9A5BD8` | Purple *(T4)* | `2px double` | Heat-Blued Titanium / Forged Carbon | `150` | `225` | `900` |
-| **5** | **Legendary** | `[LEG]` | `#E8A93A` | Gold *(T5)* | `2px beveled + corner ticks` | 24K Gold-Leaf / Works Motorsport | `400` | `600` | `2,400` |
-| **6** | **Mythic** | `[MYTH]` | `#FF4D2E` *(proposed new)* | Ember Crimson | `2px notched + ember shimmer` | Prismatic Cinder Ember / Serialized 1-of-N | `1,000` | `1,500` | `6,000`* |
+| **1** | **Common** | `[COM]` | `#8C96A0` | Gunmetal *(T1)* | `1px solid` | Factory Cast / Satin Matte | `10` | `20` | `80` |
+| **2** | **Uncommon** | `[UNC]` | `#4CB85A` | Green *(T2)* | `1px dashed` | Satin Matte / Brushed Billet | `25` | `45` | `180` |
+| **3** | **Rare** | `[RARE]` | `#3C82DC` | Blue *(T3)* | `2px solid` | Brushed Billet / Anodized Ember | `60` | `110` | `420` |
+| **4** | **Epic** | `[EPIC]` | `#9A5BD8` | Purple *(T4)* | `2px double` | Anodized Ember / Titanium Heat-Blued | `140` | `260` | `950` |
+| **5** | **Legendary** | `[LEG]` | `#E8A93A` | Gold *(T5)* | `2px beveled + corner ticks` | Titanium Heat-Blued / 24K Founders Gold / Prismatic Carbon | `320` | `600` | `2,100` |
+| **6** | **Mythic** | `[MYTH]` | `#FF4D6D` *(implemented)* | Ember-Crimson | `2px notched + ember shimmer` | Prismatic Carbon / Serialized Mythic *(edition-only)* | `750` | `1,400` | `4,800`* |
 
-*\*Direct Craft applies to all **non-limited** Mythic cosmetic finishes (`6,000 CC`); retired or serialized Limited Editions (`09-03`) are never craftable.*
+*\*Synced to `core/rarity.js` (`RARITIES`): craft cost starts at `4.0×` salvage on Common/Uncommon and tapers slightly to `3.43×` on Mythic. Direct Craft applies to all **non-limited** finishes (`"Serialized Mythic"` is `editionOnly: true` and never craftable).*
 
 ### 1.4 Catalog Rarity Grounding Audit (All 431 Entries Verified)
 
@@ -63,63 +63,63 @@ Direct inspection of the three canonical JSON catalogs surfaced **three concrete
 
 ## 2. Slot-Machine Virtual-Reel RNG, Published Odds & Pity Math (`09-05`)
 
-### 2.1 Published Odds Table — All 6 Drop Machines (`10,000 bp = 100.00%`)
+### 2.1 Published Odds Table — All 6 Drop Machines (`REEL_STOPS = 1000`, `100.00%`)
 
-All probabilities are stored internally as **exact integer basis points (`0..10000`)** so floating-point drift can never break the `100.00%` sum invariant (`09-05` test).
+Synced to `core/rarity.js` (`MACHINES`). Every published weight is a whole number of thousandths (`REEL_STOPS = 1000`), so the virtual reel states the published odds exactly without rounding drift (`09-05` test).
 
-- **Part & Cosmetic Finish Crates (3 machines):** Anchored to `parts_database.json:25-31` (`rarity_drop_weight: {common:60, uncommon:25, rare:10, epic:4, legendary:1}`). `street_crate` preserves `25% / 10% / 4% / 1%` verbatim and carves `0.25%` (`1-in-400`) from Common for Mythic finishes/editions; `pro_crate` and `vault_crate` mirror the `Uncommon+` and `Rare+` tier floors of `engine_crate_tiers`.
-- **Engine Swap Crates (3 machines):** Match `game/data/engine_swaps.json:100-125` (`engine_crate_tiers`) **verbatim**. Every engine remains directly purchasable for list cash (`engine_swaps.json:126`).
+- **Part & Cosmetic Finish Crates (3 machines, `pityEnabled: true`):** Weighted around `parts_database.json:25-31` (`rarity_drop_weight: {common:60, uncommon:25, rare:10, epic:4, legendary:1}`) with `pro_crate` and `vault_crate` mirroring the `Uncommon+` and `Rare+` tier floors of `engine_crate_tiers`.
+- **Engine Swap Crates (3 machines, `pityEnabled: false`):** Match `game/data/engine_swaps.json:100-125` (`engine_crate_tiers`) **verbatim**. Every engine remains directly purchasable for list cash (`engine_swaps.json:126`).
 
-| Machine ID | Display Name | Pool Source | `Common` | `Uncommon` | `Rare` | `Epic` | `Legendary` | `Mythic` | Exact Sum (`bp` / `%`) | Base `E[CC]` (if dupe) |
+| Machine ID | Display Name | Pool Source | `Common` | `Uncommon` | `Rare` | `Epic` | `Legendary` | `Mythic` | Exact Sum (`stops` / `%`) | Base `E[CC]` (if dupe) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `street_crate` | Street Drop Crate | 295 Parts + Finishes + Editions | `59.75%` *(5975)* | `25.00%` *(2500)* | `10.00%` *(1000)* | `4.00%` *(400)* | `1.00%` *(100)* | `0.25%` *(25)* | `10000` / **`100.00%`** | `45.46 CC` |
-| `pro_crate` | Pro Tuner Crate | 295 Parts + Finishes + Editions | `0.00%` *(0)* | `42.00%` *(4200)* | `36.00%` *(3600)* | `16.00%` *(1600)* | `5.00%` *(500)* | `1.00%` *(100)* | `10000` / **`100.00%`** | `128.10 CC` |
-| `vault_crate` | Collector Vault Crate | 295 Parts + Finishes + Editions | `0.00%` *(0)* | `0.00%` *(0)* | `44.00%` *(4400)* | `37.00%` *(3700)* | `15.00%` *(1500)* | `4.00%` *(400)* | `10000` / **`100.00%`** | `272.85 CC` |
-| `junkyard_engine` | Junkyard Crate *(verbatim)* | 31 Swap Engines (`L102-108`) | `70.00%` *(7000)* | `25.00%` *(2500)* | `5.00%` *(500)* | `0.00%` *(0)* | `0.00%` *(0)* | `0.00%` *(0)* | `10000` / **`100.00%`** | `23.75 CC` |
-| `builder_engine` | Builder Crate *(verbatim)* | 31 Swap Engines (`L110-116`) | `0.00%` *(0)* | `45.00%` *(4500)* | `40.00%` *(4000)* | `15.00%` *(1500)* | `0.00%` *(0)* | `0.00%` *(0)* | `10000` / **`100.00%`** | `85.50 CC` |
-| `legend_engine` | Legend Crate *(verbatim)* | 31 Swap Engines (`L118-124`) | `0.00%` *(0)* | `0.00%` *(0)* | `45.00%` *(4500)* | `40.00%` *(4000)* | `15.00%` *(1500)* | `0.00%` *(0)* | `10000` / **`100.00%`** | `220.50 CC` |
+| `street_crate` | Street Crate | 295 Parts + Finishes + Editions | `58.0%` *(580)* | `27.0%` *(270)* | `10.5%` *(105)* | `3.5%` *(35)* | `0.9%` *(9)* | `0.1%` *(1)* | `1000` / **`100.00%`** | `51.20 CC` |
+| `pro_crate` | Pro Crate | 295 Parts + Finishes + Editions | `0.0%` *(0)* | `42.0%` *(420)* | `35.0%` *(350)* | `16.0%` *(160)* | `6.2%` *(62)* | `0.8%` *(8)* | `1000` / **`100.00%`** | `147.40 CC` |
+| `vault_crate` | Vault Crate | 295 Parts + Finishes + Editions | `0.0%` *(0)* | `0.0%` *(0)* | `44.0%` *(440)* | `36.0%` *(360)* | `16.5%` *(165)* | `3.5%` *(35)* | `1000` / **`100.00%`** | `290.00 CC` |
+| `junkyard_engine` | Junkyard Crate *(verbatim)* | 31 Swap Engines (`L102-108`) | `70.0%` *(700)* | `25.0%` *(250)* | `5.0%` *(50)* | `0.0%` *(0)* | `0.0%` *(0)* | `0.0%` *(0)* | `1000` / **`100.00%`** | `30.75 CC` |
+| `builder_engine` | Builder Crate *(verbatim)* | 31 Swap Engines (`L110-116`) | `0.0%` *(0)* | `45.0%` *(450)* | `40.0%` *(400)* | `15.0%` *(150)* | `0.0%` *(0)* | `0.0%` *(0)* | `1000` / **`100.00%`** | `103.25 CC` |
+| `legend_engine` | Legend Crate *(verbatim)* | 31 Swap Engines (`L118-124`) | `0.0%` *(0)* | `0.0%` *(0)* | `45.0%` *(450)* | `40.0%` *(400)* | `15.0%` *(150)* | `0.0%` *(0)* | `1000` / **`100.00%`** | `243.50 CC` |
 
 ### 2.2 Exact Proportional Re-Normalization (Empty / Exhausted Tier Rule)
 
-Before applying pity or rolling the virtual reel, every machine evaluates tier availability $a_r \in \{0, 1\}$, where $a_r = 1$ iff tier $r$ has at least one unexhausted eligible item or edition (`poolCount(r) > 0`):
+Before applying pity or rolling the virtual reel, `tiersOf()` evaluates each tier's availability. Ordinary non-edition finishes keep a tier open after its numbered edition sells out unless `requireEdition: true` is active (`Simulate Sell-Out` toggles `requireEdition` in `research/09-rarity/` so testers can observe a sold-out tier drop to `0.00%` and redistribute proportionally to `100.00%`):
 
 $$\tilde{w}_r = w_r \cdot a_r, \qquad W = \sum_{j \in \mathcal{R}} \tilde{w}_j, \qquad p_r^{(0)} = \frac{\tilde{w}_r}{W} \quad (\text{for } W > 0)$$
 
-- **Zero-pool guard ($W = 0$):** If every eligible tier in a machine is empty or sold out, the machine **locks** (`canSpin: false`, `"POOL EXHAUSTED — NO CREDITS CHARGED"`). It never silently substitutes lower-tier filler or charges the player.
-- **Worked example (`vault_crate` when Mythic limited pool is sold out, $a_{\text{mythic}} = 0$):**
-  - Active mass $W = 4400 + 3700 + 1500 = 9600\text{ bp}$.
-  - Effective base odds become: `Rare = 4400/9600 = 45.8333%`, `Epic = 3700/9600 = 38.5417%`, `Legendary = 1500/9600 = 15.6250%`, `Mythic = 0.0000%` (`Sum = 100.0000%`).
-  - The `Odds & Pity` tab displays both `Base Odds` and `Live Effective Odds` with an explicit amber `[RE-NORMALIZED: Mythic pool sold out]` notice.
+- **Zero-pool guard ($W = 0$):** If every eligible tier in a machine is empty or sold out, `core/rarity.js` throws `MACHINE_EMPTY` (`canSpin: false`), never substituting lower-tier filler or charging the player.
+- **Worked example (`vault_crate` with `requireEdition: true` and Mythic editions sold out, $a_{\text{mythic}} = 0$):**
+  - Active mass $W = 440 + 360 + 165 = 965\text{ stops}$.
+  - Effective base odds become: `Rare = 440/965 = 45.60%`, `Epic = 360/965 = 37.31%`, `Legendary = 165/965 = 17.10%`, `Mythic = 0.00%` (`Sum = 100.00%`).
+  - The `Odds & Pity` tab displays both `Published Base Odds` and `Effective Odds` alongside an exhausted-tier notice.
 
-### 2.3 Soft & Hard Pity Math (`Rare+` 4/5, `Epic+` 8/12, `Legendary+` 25/40)
+### 2.3 Soft & Hard Pity Math (`PITY_RULES` in `core/rarity.js`)
 
-Pity tracks consecutive misses per machine pool using three non-negative counters: `sinceRare`, `sinceEpic`, `sinceLegendary`. On the upcoming spin, the 1-indexed dry-streak spin number is $k_t = \text{since}_t + 1$:
+Pity counters (`sinceRare`, `sinceEpic`, `sinceLegendary`) hold **consecutive dry spins so far** and are **shared across the 3 parts crates** (`pityEnabled: true`). Engine crates and `pity: false` spins neither build nor spend pity:
 
-| Pity Track | Target Tail Set $T$ | Soft Start $s$ | Hard Guarantee $h$ | Ramp Fraction $\alpha(k)$ for $s \le k \le h$ | Counter Reset Rule |
-|---|---|---:|---:|---|---|
-| **Rare+ Pity** | `{rare, epic, legendary, mythic}` | `4` *(after 3 misses)* | `5` *(after 4 misses)* | $\alpha_R = \frac{k_R - 3}{2} \in \{0.50,\, 1.00\}$ | Resets `sinceRare = 0` on any `Rare+` pull |
-| **Epic+ Pity** | `{epic, legendary, mythic}` | `8` *(after 7 misses)* | `12` *(after 11 misses)* | $\alpha_E = \frac{k_E - 7}{5} \in \{0.20, 0.40, 0.60, 0.80, 1.00\}$ | Resets `sinceEpic = 0` & `sinceRare = 0` on any `Epic+` pull |
-| **Legendary+ Pity** | `{legendary, mythic}` | `25` *(after 24 misses)* | `40` *(after 39 misses)* | $\alpha_L = \frac{k_L - 24}{16} \in \{\frac{1}{16}, \dots, \frac{16}{16}\}$ | Resets **all three** (`sinceLegendary = sinceEpic = sinceRare = 0`) on `Legendary` or `Mythic` |
+| Pity Track | Target Tail Set $T$ | Counter | `softFrom` *(spin)* | `softStep` | `hardAt` *(spin)* | Counter Reset Rule |
+|---|---|---|---:|---:|---:|---|
+| **Rare+ Pity** | `{rare, epic, legendary, mythic}` | `sinceRare` | `3` *(spin 4)* | `+20.0 pp` (`0.20`) | `4` *(spin 5)* | Resets `sinceRare = 0` on any `Rare+` pull |
+| **Epic+ Pity** | `{epic, legendary, mythic}` | `sinceEpic` | `7` *(spin 8)* | `+8.0 pp` (`0.08`) | `11` *(spin 12)* | Resets `sinceEpic = 0` & `sinceRare = 0` on any `Epic+` pull |
+| **Legendary+ Pity** | `{legendary, mythic}` | `sinceLegendary` | `24` *(spin 25)* | `+2.5 pp` (`0.025`) | `39` *(spin 40)* | Resets all three on `Legendary` or `Mythic` |
 
-**Exact Redistribution Formula & Precedence:**
-1. Evaluate pity tracks in strict **highest-tier-first precedence**: `Legendary+` → `Epic+` → `Rare+`.
-2. A track is **eligible** on the current machine iff $0 < M_T < 1$, where $M_T = \sum_{r \in T} p_r^{(0)}$ is the re-normalized base probability of tail set $T$. (Thus `vault_crate` and `legend_engine` naturally skip `Rare+` pity since $M_R = 1.0$; `junkyard_engine` naturally skips `Epic+`/`Legendary+` pity since $M_E = M_L = 0$.)
-3. For the highest eligible active track ($k \ge s$), compute boosted tail mass $M'_T$ and re-scale tail vs non-tail tiers proportionally:
-   $$M'_T = M_T + \alpha(k)\cdot(1 - M_T), \qquad p_r = \begin{cases} p_r^{(0)} \cdot \dfrac{M'_T}{M_T} & r \in T \\[8pt] p_r^{(0)} \cdot \dfrac{1 - M'_T}{1 - M_T} & r \notin T \end{cases}$$
-4. **Invariants:** $\sum_{r \in \mathcal{R}} p_r \equiv 1.0000$ on every spin; internal ratios within $T$ (e.g., `Legendary : Mythic = 4 : 1` on `street_crate`) stay untouched; at hard pity ($\alpha = 1$), all non-tail tiers drop to exact `0.00%`.
+**Additive-Step Redistribution Formula & Precedence (`oddsFor`):**
+1. Evaluate pity tracks in **ascending order**: `rare` → `epic` → `legendary`, so raising a higher tier never lowers the chance of meeting a lower guarantee.
+2. A track applies iff `since >= softFrom`, the tail mass $M_T > 0$, and the non-tail mass $1 - M_T > 0$ (`vault_crate` and `legend_engine` already have $M_R = 1.0$; `junkyard_engine` has `pityEnabled: false`).
+3. Compute boosted tail mass and re-normalize:
+   $$M'_T = \begin{cases} 1.0 & \text{if } \text{since} \ge \text{hardAt} \\ \min\!\bigl(1.0,\; M_T + \text{softStep} \cdot (\text{since} - \text{softFrom} + 1)\bigr) & \text{otherwise} \end{cases}$$
+   $$p_r = \begin{cases} p_r^{(0)} \cdot \dfrac{M'_T}{M_T} & r \in T \\[8pt] p_r^{(0)} \cdot \dfrac{1 - M'_T}{1 - M_T} & r \notin T \end{cases}$$
+4. **Long-run impact disclosure:** With pity enabled, `street_crate` long-run Legendary frequency rises from `0.9%` published base to ~`4.1%` effective average, so the UI always displays `effectiveOdds()` alongside `baseOdds`, and `runOddsAudit()` reports both `expected` and `published`.
 
-**Verified Worked Pity Snapshots (`street_crate`):**
+**Verified Worked Pity Snapshots (`street_crate`, base `58.00 / 27.00 / 10.50 / 3.50 / 0.90 / 0.10`):**
 
-| Spin State (`sinceR, sinceE, sinceL`) | Active Track ($\alpha$) | `Common` | `Uncommon` | `Rare` | `Epic` | `Legendary` | `Mythic` | Sum |
+| Counter State (`sinceR, sinceE, sinceL`) | Active Track | `Common` | `Uncommon` | `Rare` | `Epic` | `Legendary` | `Mythic` | Sum |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| Base `(0, 0, 0)` | None (`0.00`) | `59.75%` | `25.00%` | `10.00%` | `4.00%` | `1.00%` | `0.25%` | `100.00%` |
-| Rare+ Soft — Spin 4 `(3, 3, 3)` | `Rare+` (`0.50`) | `29.88%` | `12.50%` | `37.79%` | `15.11%` | `3.78%` | `0.94%` | `100.00%` |
-| Rare+ Hard — Spin 5 `(4, 4, 4)` | `Rare+` (`1.00`) | `0.00%` | `0.00%` | `65.57%` | `26.23%` | `6.56%` | `1.64%` | `100.00%` |
-| Epic+ Soft — Spin 8 `(0, 7, 7)` | `Epic+` (`0.20`) | `47.80%` | `20.00%` | `8.00%` | `18.44%` | `4.61%` | `1.15%` | `100.00%` |
-| Epic+ Hard — Spin 12 `(0, 11, 11)` | `Epic+` (`1.00`) | `0.00%` | `0.00%` | `0.00%` | `76.19%` | `19.05%` | `4.76%` | `100.00%` |
-| Leg+ Soft — Spin 25 `(0, 0, 24)` | `Legendary+` (`0.0625`) | `56.02%` | `23.44%` | `9.38%` | `3.75%` | `5.94%` | `1.48%` | `100.00%` |
-| Leg+ Mid — Spin 32 `(0, 0, 31)` | `Legendary+` (`0.50`) | `29.88%` | `12.50%` | `5.00%` | `2.00%` | `40.50%` | `10.12%` | `100.00%` |
-| Leg+ Hard — Spin 40 `(0, 0, 39)` | `Legendary+` (`1.00`) | `0.00%` | `0.00%` | `0.00%` | `0.00%` | `80.00%` | `20.00%` | `100.00%` |
+| Base `(0, 0, 0)` | None | `58.00%` | `27.00%` | `10.50%` | `3.50%` | `0.90%` | `0.10%` | `100.00%` |
+| Rare+ Soft — Spin 4 `(3, 3, 3)` | `Rare+` (`+20 pp` → `35%`) | `44.35%` | `20.65%` | `24.50%` | `8.17%` | `2.10%` | `0.23%` | `100.00%` |
+| Rare+ Hard — Spin 5 `(4, 4, 4)` | `Rare+` (`100%`) | `0.00%` | `0.00%` | `70.00%` | `23.33%` | `6.00%` | `0.67%` | `100.00%` |
+| Epic+ Soft — Spin 8 `(0, 7, 7)` | `Epic+` (`+8 pp` → `12.5%`) | `53.14%` | `24.74%` | `9.62%` | `9.72%` | `2.50%` | `0.28%` | `100.00%` |
+| Epic+ Hard — Spin 12 `(0, 11, 11)` | `Epic+` (`100%`) | `0.00%` | `0.00%` | `0.00%` | `77.78%` | `20.00%` | `2.22%` | `100.00%` |
+| Leg+ Soft — Spin 25 `(0, 0, 24)` | `Leg+` (`+2.5 pp` → `3.5%`) | `56.54%` | `26.32%` | `10.23%` | `3.41%` | `3.15%` | `0.35%` | `100.00%` |
+| Leg+ Hard — Spin 40 `(0, 0, 39)` | `Leg+` (`100%`) | `0.00%` | `0.00%` | `0.00%` | `0.00%` | `90.00%` | `10.00%` | `100.00%` |
 
 ### 2.4 Single Seeded `mulberry32` Roll Driving BOTH Visual Modes
 
@@ -138,41 +138,43 @@ function mulberry32(seed) {
 }
 ```
 
-**Fixed Per-Spin Draw Budget (Outcome Locked Before Frame 1):**
+**Implemented Per-Spin Draw Separation (`core/rarity.js`):**
 
-| Draw # | Variable | Purpose | Deterministic Mapping |
-|---:|---|---|---|
-| 1 | `u_tier` | **Virtual-Reel Tier Stop** | `stop = Math.floor(u_tier * 10000)` mapped against cumulative integer virtual-reel stops of effective `p_r` |
-| 2 | `u_item` | **Item / Edition Pick** | Uniform index into eligible unexhausted catalog items + active Limited Editions in winning tier `r*` |
-| 3 | `u_finish` | **Cosmetic Finish Pick** | Selects cosmetic finish `finishId` appropriate to `r*` (always `statMult: 1.0`) |
-| 4 | `u_reel` | **3-Reel Pattern & Bonus** | Resolves 3-reel alignment (`JACKPOT_3MATCH` vs `TEASE_2MATCH` vs `STANDARD_3DIFF`) and bonus payout |
-| 5 | `u_offset` | **Tape Stop Sub-Pixel Offset** | `needleOffsetPct = (u_offset - 0.5) * 0.64` (`±32%` of slot width inside `winnerIndex: 44`) |
-| 6..60 | `u_decoy[i]` | **Purely Visual Tape Decoys** | Populates the 55 decorative slots (`0..43` and `45..55`) sampled strictly from the machine's **valid non-zero** tiers |
+Outcome resolution consumes **exactly 5 deterministic `mulberry32` draws (`u[0..4]`)** before any visuals are built; tape and reel neighbor strips use a **forked generator**, so drawing or skipping animations never changes an outcome, pity counter, or serial:
+
+| Draw # | Variable | Purpose |
+|---:|---|---|
+| 1 | `u[0]` | **Rarity Tier Roll** against `effectiveOdds().odds` |
+| 2 | `u[1]` | **Edition Roll** against `EDITION_CHANCE` (`0.10` Common–Legendary, `1.0` Mythic when an edition is open) |
+| 3 | `u[2]` | **Catalog Item / Edition Pick** uniformly from the eligible pool |
+| 4 | `u[3]` | **Cosmetic Finish Pick** uniformly from open finishes valid for that tier (`statMult: 1`) |
+| 5 | `u[4]` | **Reel-1 Category Badge Tier** for the 3-reel slot display |
 
 **Dual-View Parity Contract:**
-1. **56-Slot PCR Horizontal Crate Tape (`winnerIndex: 44`):**
-   - Array length = **`56`** (`0..43` lead-in, **`44` locked winner**, `45..55` post-stop tail so the viewport never exposes blank tape edge even on `1280px` desktop).
-   - Decoy slots sample exclusively from tiers with `p_r > 0` on the active machine (never displays fake Mythic tiles on `junkyard_engine`!).
-   - Travel distance aligns center needle to `slot[44].centerX + needleOffsetPct * slotWidth` over `3.6 s` with cubic-out ease (`1 - (1 - t)^3`), firing a subtle audio/visual tick on each slot boundary crossing.
-2. **3-Reel Vertical Slot Display:**
-   - Displays the **exact same winning `(r*, itemId, finishId)`**:
-     - **Reel 1:** Category / Platform Crest + Tier Ring (stops at `0.70 s`).
-     - **Reel 2:** Procedural Pixel-Art Part / Engine Silhouette (stops at `1.30 s`).
-     - **Reel 3:** Rarity Seal & Cosmetic Finish Swatch (stops at `2.10 s`, or **`2.75 s`** when Reel-3 Tease triggers).
-   - **3-Match Jackpot Bonus (Cosmetic / Economic Only — Zero Stat Boosts):**
-     - `Legendary` / `Mythic`: `100%` 3-match crest alignment → awards **`+50%` Bonus Craft Credits** (or **`+1 Free Respin Token`** if `u_reel >= 0.50`).
-     - `Rare` / `Epic`: `12%` 3-match alignment (`u_reel < 0.12`) → awards **`+30%` Bonus Craft Credits**.
-     - `Common` / `Uncommon`: `5%` 3-match alignment (`u_reel < 0.05`) → awards **`+25 CC` Lucky Spark** bonus.
-   - **Ethical Near-Miss / Tease Rule:**
-     - A `TEASE_2MATCH` (Reels 1 & 2 lock matching `Epic+` crests, triggering `+650 ms` Reel-3 suspense deceleration + rising tone + ember border pulse) occurs naturally on `18%` of non-jackpot rolls ONLY when the machine actually contains `Epic+` in its active pool. It is explicitly labeled `"Visual reel flourish — odds unchanged"` in `Odds & Pity`.
+1. **56-Slot PCR Horizontal Crate Tape (`TAPE_LENGTH = 56`, `WINNER_INDEX = 44`):**
+   - Array length = **`56`** with the exact rolled drop at index **`44`**.
+   - Neighbor slots are fresh honest draws from the machine's valid `virtualReel` weights (`reelWeights`) with no inflated near-misses and no unattainable tiers.
+2. **3-Reel Vertical Slot Display (`STRIP_LENGTH = 24`, `STRIP_STOP_INDEX = 20`):**
+   - Displays the exact same outcome across three `tier`-tagged stops: Reel 1 (Category badge), Reel 2 (Rolled rarity), Reel 3 (Finish `homeRarity`).
+   - **Honest 3-Match Jackpot Bonus (Cosmetic / Economic Only — Zero Stat Boosts):** When all three reel tiers match (`JACKPOTS` in `core/rarity.js`, ~`17–28%` depending on machine): `Common +5 CC`, `Uncommon +15 CC`, `Rare 1 Free Respin Token`, `Epic +150 CC`, `Legendary +500 CC`, `Mythic +1,500 CC`.
+   - **Honest Reel-3 Tease:** Triggers strictly when the first two reels naturally match (`reels.tease === true`); zero fake near-miss weighting.
 
 ---
 
 ## 3. Serialized Limited Editions (`09-03`) & Anti-Farm Collector Prestige (`09-04`)
 
-### 3.1 Serialized Limited Edition Schema & Atomic Allocation (`09-03`)
+### 3.1 Serialized Limited Edition Schema & Default Prototype Editions (`09-03`)
 
-Every Limited Edition represents a numbered cosmetic/collector run sharing **identical mechanical specs (`statMult: 1.0`)** with its base catalog item:
+Every Limited Edition represents a numbered cosmetic/collector run sharing **identical mechanical specs (`statMult: 1.0`)** with its base catalog item. `core/rarity.js` (`defaultEditions()`) ships four catalog-grounded prototype runs (`EDITION_CHANCE`: `0.10` for Common–Legendary, `1.0` for Mythic):
+
+| `editionId` | Name | Kind / Base Item | Rarity / Finish | Cap |
+|---|---|---|---|---:|
+| `ed_colossus_ember` | Colossus Ember Series | `parts` · `turbo_kt_94_colossus` | `mythic` · `serialized_mythic` | `25` |
+| `ed_apex_pro_signature` | Apex-Pro Signature Series | `parts` · `ecu_pro_mod_multi_map_ecu` | `mythic` · `serialized_mythic` | `50` |
+| `ed_founders_block` | Founders Billet Block | `parts` · `internals_billet_race_block` | `legendary` · `founders_gold_24k` | `100` |
+| `ed_founders_v10` | Founders V10 | `engines` · `eng_f1_v10` | `legendary` · `founders_gold_24k` | `50` |
+
+Representative record shape (extended with Phase 4 timestamps when promoted to `game/`):
 
 ```json
 {
@@ -246,39 +248,30 @@ $$\text{discoveryKey} = \texttt{"\$\{itemId\}::\$\{finishId\}"}$$
 CINDER's collectible economy must feel generous and player-respecting — **never a hard RNG lock**:
 
 1. **Ordinary Hardware Stays Cash-Purchasable (`04-03`, `engine_swaps.json:126`):** All 295 catalog parts, 31 swap engines, and 105 cars remain directly purchasable with in-game race cash in the Store / Dealership (`sell_back_pct: 70%`). Crates never hold exclusive horsepower or mandatory upgrades.
-2. **Direct Craft Guarantee (Zero Hard RNG Wall):** Every non-limited item and cosmetic finish across all 6 tiers is directly craftable at any time using **Craft Credits (`CC`)** at the fixed 4:1 ratio in §1.3 (`60 / 140 / 360 / 900 / 2,400 / 6,000 CC`).
+2. **Direct Craft Guarantee (Zero Hard RNG Wall):** Every non-limited item and cosmetic finish across all 6 tiers is directly craftable at any time using **Craft Credits (`CC`)** at the published `core/rarity.js` costs in §1.3 (`80 / 180 / 420 / 950 / 2,100 / 4,800 CC`). `"Serialized Mythic"` is `editionOnly: true` and rejected by `craftItem()`.
 3. **Clean Duplicate Handling:**
-   - **Cosmetic Finishes:** Because a finish unlock per item is binary (owned once), any duplicate finish drop **auto-salvages** on reveal for `100%` of its tier Salvage `CC` (`15 / 35 / 90 / 225 / 600 / 1,500 CC`) with a clear `+90 CC (DUPLICATE SALVAGED)` badge.
-   - **Functional Parts & Swap Engines:** Players may legitimately want two copies (e.g., twin turbos or installing across two garage cars). Crate drops land in Inventory (`qty += 1`); players can **keep** or **one-tap Salvage** any excess copy for its tier `CC` (or `70%` cash sell-back in the shop).
+   - **Auto-Salvage Option:** When `autoSalvageDuplicates` is enabled, duplicate non-serialized pulls convert immediately into their tier Salvage `CC` (`20 / 45 / 110 / 260 / 600 / 1,400 CC`); numbered editions are never auto-salvaged.
+   - **Manual Duplicate Salvage:** `salvageDuplicates()` keeps one copy of every `(itemId, finishId)` pair and preserves all serialized editions, paying tier `CC` for excess copies.
    - **Craft Credit Progression Pace (Verified from §2.1 `E[CC]`):**
-     - `street_crate` (`45.46 CC/dupe` base, higher with pity & 3-reel jackpots): ~`8` dupes crafts any targeted `Rare` (`360 CC`), ~`20` crafts any targeted `Epic` (`900 CC`).
-     - `pro_crate` (`128.10 CC/dupe`): ~`7` dupes crafts any targeted `Epic`, ~`19` crafts any targeted `Legendary` (`2,400 CC`).
-     - `vault_crate` (`272.85 CC/dupe`): ~`9` dupes crafts any targeted `Legendary`, ~`22` crafts any targeted non-limited `Mythic` finish (`6,000 CC`).
-   - **Junkyard Engine Crate Mitigation (Addresses Catalog Finding B):** Because `eng_sbc` drops on `70%` of `junkyard_engine` spins, every duplicate `eng_sbc` awards `15 CC` (and if rolled with an Uncommon/Rare finish variant in cosmetic mode, awards finish discovery prestige once + higher salvage `CC`).
+     - `street_crate` (`51.20 CC/dupe` base, higher with pity & 3-reel jackpots): ~`8` dupes crafts any targeted `Rare` (`420 CC`), ~`19` crafts any targeted `Epic` (`950 CC`).
+     - `pro_crate` (`147.40 CC/dupe`): ~`6–7` dupes crafts any targeted `Epic`, ~`14` crafts any targeted `Legendary` (`2,100 CC`).
+     - `vault_crate` (`290.00 CC/dupe`): ~`7–8` dupes crafts any targeted `Legendary`, ~`17` crafts any targeted non-limited `Mythic` finish (`4,800 CC`).
+   - **Junkyard Engine Crate Mitigation (Addresses Catalog Finding B):** Because `eng_sbc` drops on `70%` of `junkyard_engine` spins, every duplicate `eng_sbc` awards `20 CC` (and if rolled with an Uncommon/Rare finish variant in cosmetic mode, awards finish discovery prestige once + higher salvage `CC`).
 
 ---
 
 ## 5. Visual & Mobile UX Blueprint for `research/09-rarity/CINDER-09-rarity.html`
 
-### 5.1 Module Architecture (Isolated in `research/09-rarity/`)
+### 5.1 Implemented Module Architecture (`core/rarity.js` + `research/09-rarity/`)
 
 Following `AGENTS.md` (*"Do not silently promote candidates into game code"*) and the proven pattern of `research/07-tuning/` and `research/08-unified-strip/`:
 
-- **`core/rarity.js` (or `research/09-rarity/rarity.js`):** Pure-JS UMD module (zero DOM, zero file I/O, deterministic `mulberry32`). Exports:
-  - `TIERS`, `MACHINES`, `FINISHES`, `LIMITED_EDITIONS`, `COLLECTION_SETS`
-  - `computeEffectiveOdds(machineId, pityState, editionLedger)` → `{ baseOdds, effectiveOdds, sumBp, renormalized, activePity, canSpin }`
-  - `spin(machineId, state, rng)` → deterministic `{ outcome, tape56, reel3, jackpotBonus, pityBefore, pityAfter, prestigeDelta, ccDelta }`
-  - `spinBatch(machineId, count, state, rng)` → sequential `5×` resolution updating pity & serial ledger between each spin
-  - `craftItem(itemId, finishId, state)` / `salvageItem(instanceId, state)` / `verifyOddsMonteCarlo(machineId, n, seed)`
-- **`research/09-rarity/app.js` + `build.cjs` → `research/09-rarity/CINDER-09-rarity.html`:** Self-contained single-file offline HTML bench embedding the verified catalog slices (`295` parts, `31` engines, `105` cars), procedural pixel-art silhouette renderer, Web Audio synth, and local `localStorage` save + JSON export/import.
-- **`research/09-rarity/check.cjs`:** Automated Node verification suite checking:
-  1. All 6 machines sum to exact `10000 bp` (`100.00%`).
-  2. `statMult === 1.0` across 100% of drops/finishes/editions.
-  3. Exact soft & hard pity triggers at spins `4/5`, `8/12`, `25/40` and higher-tier reset precedence.
-  4. Exhausted-tier proportional re-normalization & zero-pool spin lock.
-  5. `10,000-spin` seeded Monte Carlo convergence within `±3σ` of published odds.
-  6. Atomic `1..cap` serial uniqueness, zero overruns, permanent burn on salvage.
-  7. Anti-farm prestige invariance under duplicate pulls, sell→rebuy loops, and multi-serial ownership.
+- **`core/rarity.js` + `core/test-rarity.cjs`:** Pure-JS UMD/CJS module (zero DOM, zero file I/O, deterministic `mulberry32`, 27/27 tests passing). Exports:
+  - Tables: `RARITY_ORDER`, `RARITIES`, `FINISHES`, `MACHINES`, `PITY_RULES`, `EDITION_CHANCE`, `JACKPOTS`, `TAPE_LENGTH`, `WINNER_INDEX`
+  - State & Odds: `defaultEditions()`, `initialState(seed, opts)`, `effectiveOdds(machineId, state, editions?, opts?)`
+  - Spins, Inventory & Audit: `spin(catalog, machineId, state, opts)`, `spinBatch(catalog, machineId, state, count, opts)`, `salvageItem(state, instanceId)`, `salvageDuplicates(state)`, `craftItem(catalog, state, req)`, `prestigeSummary(state)`, `runOddsAudit(catalog, machineId, spins, seed, opts)`
+- **`research/09-rarity/` (`shell.in`, `app.js`, `build.py`, `check.cjs`, `README.md`, `CINDER-09-rarity.html`):** Self-contained single-file offline HTML bench built with `PYTHONUTF8=0 python research/09-rarity/build.py` embedding `game/data/parts_database.json`, `game/data/engine_swaps.json`, `core/catalog-order.js`, `core/rarity.js`, `app.js`, and the Barlow font from `research/05-01/`.
+- **`research/09-rarity/check.cjs --browser`:** Automated Node + headless Edge CDP verification suite across `1280×900`, `320×720`, `844×390`, and `390×844` checking offline reproducibility, zero `http(s)` links, zero `innerHTML` catalog interpolation, `tape[44]` alignment, `statMult === 1`, jackpots, respin tokens, soft/hard pity & sell-out redistribution to `100.00%`, duplicate salvage preserving serials, direct crafting rejecting `"Serialized Mythic"`, `10,000`-spin audits, and blocked `localStorage` resilience.
 
 ### 5.2 Dual-Mode Drop Stage & Procedural Pixel Art
 

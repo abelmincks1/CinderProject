@@ -13,7 +13,7 @@ SHORT = {'01': 'Vision', '02': 'Garage', '03': 'Vehicles', '04': 'Parts store', 
          '11': 'Production', '12': 'Graphics'}
 
 # Owner handoff on 2026-12-22. See research/07-tuning/README.md and research/08-racing/README.md.
-ACTIVE = ['07-01 · ECU unlocks and capability matrix', '07-05 · Dyno, diagnostics and data logging', '08-01 · Calibrate the quarter mile', '08-02 · Staging and driver inputs', '08-03 · Tire grip and weight transfer']
+ACTIVE = ['07-01 · ECU unlocks and capability matrix', '07-05 · Dyno, diagnostics and data logging', '08-01 · Calibrate the quarter mile', '08-02 · Staging and driver inputs', '08-03 · Tire grip and weight transfer', '09-05 · Drops, crates and slot-machine RNG']
 
 
 def s(name):
@@ -26,6 +26,7 @@ FILES = [
         ('Prior decisions and requests', 'context/CINDER-Export/PRIOR_CONTEXT.md'),
         ('Original project brief', 'context/PROJECT_BRIEF (1).md')]),
     ('Current work', 'The preserved baseline and the isolated research bench.', [
+        ('Branch 09 rarity & slot drop lab', 'research/09-rarity/CINDER-09-rarity.html'), ('Rarity & slot lab notes', 'research/09-rarity/README.md'), ('Branch 09 rarity & RNG spec', 'docs/RARITY-09-SPEC.md'),
         ('Branch 07 tuning & dyno lab', 'research/07-tuning/CINDER-07-tuning.html'), ('Tuning lab notes', 'research/07-tuning/README.md'), ('Branch 07 architecture & parity spec', 'docs/TUNING-07-SPEC.md'),
         ('Unified mobile strip & part picker', 'research/08-unified-strip/CINDER-08-unified-strip.html'), ('Unified strip notes', 'research/08-unified-strip/README.md'), ('MVP vertical slice & starter spec', 'docs/MVP-VERTICAL-SLICE-SPEC.md'),
         ('Branch 08 quarter mile', 'research/08-racing/CINDER-08-racing.html'), ('Racing model and tests', 'research/08-racing/README.md'),

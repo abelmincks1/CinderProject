@@ -438,7 +438,7 @@
      "detail": "Common, Uncommon, Rare, Epic, Legendary, Mythic based on availability and edition; cosmetic variants share mechanical specs.",
      "options": "Choose tier names, colors, rarity assignment and whether base models have rarity.",
      "test": "Rare cosmetic variant is not mechanically stronger.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "09-03",
@@ -447,7 +447,7 @@
      "detail": "Unique edition IDs, global production cap, serial number, release and retirement dates.",
      "options": "Choose limited quantity versus limited time, reruns and serial allocation.",
      "test": "Server prevents duplicate serials and cap overruns.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "09-04",
@@ -456,7 +456,7 @@
      "detail": "Account score from unique discoveries or owned editions and collection completion; duplicates do not grant full points.",
      "options": "Choose lifetime discovery score versus current ownership score or both.",
      "test": "Trading and duplicate purchases cannot farm points.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "09-05",
@@ -465,7 +465,7 @@
      "detail": "Earned rewards with published odds, availability and duplicate handling; cosmetic and collector focus.",
      "options": "Choose direct rewards, random drops, pity or crafting; avoid paid randomized progression.",
      "test": "Odds sum to 100%; exhausted editions handled transparently.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "09-06",
@@ -1172,6 +1172,26 @@
    "research/08-suspension/app.js",
    "research/08-suspension/check.cjs"
   ],
+  "09-02": [
+   "core/rarity.js",
+   "core/test-rarity.cjs"
+  ],
+  "09-03": [
+   "core/rarity.js",
+   "core/test-rarity.cjs",
+   "research/09-rarity/app.js"
+  ],
+  "09-04": [
+   "core/rarity.js",
+   "core/test-rarity.cjs",
+   "research/09-rarity/app.js"
+  ],
+  "09-05": [
+   "core/rarity.js",
+   "core/test-rarity.cjs",
+   "research/09-rarity/app.js",
+   "research/09-rarity/check.cjs"
+  ],
   "11-05": [
    "engine/calibrate.js",
    "engine/calibrate-induction.js",
@@ -1227,6 +1247,13 @@
    "docs/SUSPENSION-08-03-SPEC.md",
    "research/08-suspension/README.md",
    "research/08-suspension/CINDER-08-suspension.html"
+  ],
+  "09-02": [
+   "docs/RARITY-09-SPEC.md"
+  ],
+  "09-05": [
+   "research/09-rarity/README.md",
+   "research/09-rarity/CINDER-09-rarity.html"
   ]
  }
 }
