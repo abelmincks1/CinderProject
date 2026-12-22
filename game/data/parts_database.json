@@ -2,24 +2,24 @@
  "_note": "Cinder 04. 295 parts. See tools/premium_catalog.py and research/premium_names.json for the premium line.",
  "rarity_rolls": {
   "common": [
-   0.92,
-   1.04
+   1.0,
+   1.0
   ],
   "uncommon": [
-   0.94,
-   1.06
+   1.0,
+   1.0
   ],
   "rare": [
-   0.96,
-   1.08
+   1.0,
+   1.0
   ],
   "epic": [
-   0.97,
-   1.1
+   1.0,
+   1.0
   ],
   "legendary": [
-   0.98,
-   1.12
+   1.0,
+   1.0
   ]
  },
  "rarity_drop_weight": {
@@ -242,9 +242,10 @@
    "type_label": "Blow-off valves",
    "needs": {
     "any_of": [
-     "turbo"
+     "turbo",
+     "centrifugal"
     ],
-    "why": "Needs a turbo. Fit a turbo kit first, or use a car that came with one",
+    "why": "Needs a turbo or centrifugal supercharger. Fit one first, or use a car that came with a turbo",
     "hard": true
    },
    "perks": [
@@ -354,7 +355,6 @@
      "Single turbo",
      "Twin turbo",
      "Sequential twin turbo",
-     "Supercharged",
      "Turbo"
     ],
     "excludes_layouts": [
@@ -425,7 +425,6 @@
      "Single turbo",
      "Twin turbo",
      "Sequential twin turbo",
-     "Supercharged",
      "Turbo"
     ],
     "excludes_layouts": [
@@ -859,9 +858,10 @@
    "art": "Individual throttle bodies: a row of four short polished velocity stacks on throttle barrels joined by one linkage bar.",
    "fit": {
     "not_groups": [
-     "ev"
+     "ev",
+     "diesel"
     ],
-    "why_not": "Electric cars have no engine to fit this to"
+    "why_not": "Not made for electric or diesel engines"
    },
    "brand": "Highrise Speed"
   },
@@ -1513,9 +1513,10 @@
    "art": "Exhaust cutouts: a Y-pipe with a round cutout valve and a small cap hanging open.",
    "fit": {
     "not_groups": [
-     "ev"
+     "ev",
+     "diesel"
     ],
-    "why_not": "Electric cars have no engine to fit this to"
+    "why_not": "Not made for electric or diesel engines"
    },
    "brand": "Rumbleworks"
   },

@@ -489,7 +489,7 @@
    "swap_base_cost": 3761,
    "swap_difficulty": 4,
    "ecu_tier_required": 2,
-   "valvetrain": "n/a",
+   "valvetrain": "rotary",
    "item_name": "13B",
    "family": "13B",
    "real_designation": true,
@@ -706,7 +706,7 @@
    "swap_base_cost": 4674,
    "swap_difficulty": 4,
    "ecu_tier_required": 2,
-   "valvetrain": "n/a",
+   "valvetrain": "electric",
    "item_name": "TESRA EV",
    "family": "TESRA EV",
    "real_designation": true,
@@ -1019,7 +1019,7 @@
    "swap_base_cost": 7890,
    "swap_difficulty": 3,
    "ecu_tier_required": 5,
-   "valvetrain": "n/a",
+   "valvetrain": "rotary",
    "item_name": "26B",
    "family": "26B",
    "real_designation": true,
@@ -1329,7 +1329,7 @@
   {
    "car_id": "porsche_911_turbo_993_1996",
    "stock_bay": "mid",
-   "stock_mount": "front_long",
+   "stock_mount": "rear_long",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 343
   },
@@ -1483,28 +1483,28 @@
   {
    "car_id": "mitsubishi_3000gt_vr_4_z16a_1991",
    "stock_bay": "mid",
-   "stock_mount": "front_long",
+   "stock_mount": "front_trans",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 309
   },
   {
    "car_id": "mitsubishi_eclipse_gsx_2g_1995",
    "stock_bay": "compact",
-   "stock_mount": "front_long",
+   "stock_mount": "front_trans",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 251
   },
   {
    "car_id": "mitsubishi_lancer_evolution_ix_mr_ct9a_2006",
    "stock_bay": "compact",
-   "stock_mount": "front_long",
+   "stock_mount": "front_trans",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 251
   },
   {
    "car_id": "mitsubishi_lancer_evolution_x_gsr_cz4a_2008",
    "stock_bay": "compact",
-   "stock_mount": "front_long",
+   "stock_mount": "front_trans",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 251
   },
@@ -1630,7 +1630,7 @@
   {
    "car_id": "toyota_celica_gt_four_st205_1994",
    "stock_bay": "compact",
-   "stock_mount": "front_long",
+   "stock_mount": "front_trans",
    "stock_drivetrain": "AWD",
    "est_stock_engine_weight_lb": 251
   },
