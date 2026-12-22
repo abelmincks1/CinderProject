@@ -1,0 +1,329 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinder.local/schema/engines.schema.json",
+  "title": "CINDER Engines, Swaps, Specs & Factory Boost Schema",
+  "description": "Draft 2020-12 schema covering game/data/engine_swaps.json (engines, swap_rules, engine_crates, car_bay_map, naming, transmission_swaps), game/data/engine_specs.json, and game/data/factory_boost.json.",
+  "oneOf": [
+    { "$ref": "#/$defs/engineSwapsFile" },
+    { "$ref": "#/$defs/engineSpecsFile" },
+    { "$ref": "#/$defs/factoryBoostFile" }
+  ],
+  "$defs": {
+    "mountType": {
+      "type": "string",
+      "enum": ["front_long", "front_trans", "mid_long", "mid_trans", "rear_long"]
+    },
+    "baySize": {
+      "type": "string",
+      "enum": ["compact", "mid", "large", "xl"]
+    },
+    "aspiration": {
+      "type": "string",
+      "enum": ["Electric", "NA", "Sequential twin turbo", "Single turbo", "Supercharged", "Twin turbo"]
+    },
+    "rarity": {
+      "type": "string",
+      "enum": ["common", "uncommon", "rare", "epic", "legendary"]
+    },
+    "confidence": {
+      "type": "string",
+      "enum": ["high", "med", "low"]
+    },
+    "engineSwapsFile": {
+      "type": "object",
+      "required": ["swap_rules", "engine_crates", "engines", "car_bay_map", "naming", "transmission_swaps"],
+      "additionalProperties": false,
+      "properties": {
+        "_note": { "type": "string" },
+        "swap_rules": { "$ref": "#/$defs/swapRules" },
+        "engine_crates": {
+          "type": "object",
+          "required": ["engine_crate_tiers"],
+          "additionalProperties": false,
+          "properties": {
+            "note": { "type": "string" },
+            "engine_crate_tiers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["crate", "odds"],
+                "additionalProperties": false,
+                "properties": {
+                  "crate": { "type": "string", "minLength": 1 },
+                  "odds": {
+                    "type": "object",
+                    "additionalProperties": { "type": "number", "minimum": 0, "maximum": 1 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "naming": {
+          "type": "object",
+          "required": ["item_name", "real_designation", "family"],
+          "additionalProperties": true
+        },
+        "engines": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/swapEngine" }
+        },
+        "car_bay_map": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/carBayEntry" }
+        },
+        "transmission_swaps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/transmissionSwap" }
+        }
+      }
+    },
+    "swapRules": {
+      "type": "object",
+      "required": [
+        "bay_order",
+        "mount_types",
+        "all_swaps_allowed",
+        "cost_formula",
+        "oversize_cost_per_step",
+        "oversize_difficulty_per_step",
+        "oversize_front_weight_bias_pct_per_step",
+        "harness_cost",
+        "mount_cost",
+        "mount_difficulty_add",
+        "drivetrain_conversion",
+        "auto_bundled_parts",
+        "required_support_if_hp_over_stock",
+        "stat_transfer",
+        "swap_resets_parts",
+        "swap_keeps_parts"
+      ],
+      "additionalProperties": true,
+      "properties": {
+        "bay_order": { "type": "array", "items": { "$ref": "#/$defs/baySize" } },
+        "mount_types": { "type": "array", "items": { "$ref": "#/$defs/mountType" } },
+        "all_swaps_allowed": { "type": "boolean" },
+        "cost_formula": { "type": "string" },
+        "oversize_cost_per_step": { "type": "number", "minimum": 0 },
+        "oversize_difficulty_per_step": { "type": "number", "minimum": 0 },
+        "oversize_front_weight_bias_pct_per_step": { "type": "number" },
+        "harness_cost": { "type": "number", "minimum": 0 },
+        "mount_cost": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "mount_difficulty_add": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "drivetrain_conversion": {
+          "type": "object",
+          "required": ["description", "cost", "difficulty_add"],
+          "additionalProperties": true,
+          "properties": {
+            "description": { "type": "string" },
+            "cost": { "type": "number", "minimum": 0 },
+            "difficulty_add": { "type": "number", "minimum": 0 }
+          }
+        },
+        "auto_bundled_parts": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Audit flag (core/fitment.js #7): includes 'ecu_minimum_tier = engine.ecu_tier_required'; owner must decide whether bundled ECU counts toward tuning unlocks."
+        },
+        "required_support_if_hp_over_stock": { "type": "object" },
+        "stat_transfer": { "type": "object" },
+        "swap_resets_parts": { "type": "array", "items": { "type": "string" } },
+        "swap_keeps_parts": { "type": "array", "items": { "type": "string" } },
+        "weight_distribution": { "type": "string" },
+        "aspiration_note": { "type": "string" },
+        "swap_failure_rng": { "type": "object" }
+      }
+    },
+    "swapEngine": {
+      "type": "object",
+      "required": [
+        "id", "game_name", "origin", "layout", "cylinders", "displacement_l",
+        "aspiration", "factory_hp", "factory_torque_lbft", "weight_lb",
+        "redline_rpm", "block_limit_hp", "bay_size", "native_mount",
+        "price", "swap_base_cost", "swap_difficulty", "ecu_tier_required",
+        "valvetrain", "fuel", "rarity"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^eng_[a-z0-9_]+$" },
+        "game_name": { "type": "string", "minLength": 1 },
+        "item_name": { "type": "string" },
+        "family": { "type": "string" },
+        "dev_reference": {
+          "type": "string",
+          "description": "INTERNAL ONLY — must be stripped before shipping."
+        },
+        "real_designation": {
+          "type": "boolean",
+          "description": "True marks item_name/game_name as a real-world code pending fictional rename."
+        },
+        "origin": { "type": "string", "enum": ["AU", "EU", "JDM", "US"] },
+        "layout": {
+          "type": "string",
+          "enum": ["Electric", "Flat-4", "Flat-6", "I3", "I4", "I5", "I6", "Rotary (2-rotor)", "Rotary (4-rotor)", "V10", "V12", "V6", "V8", "W16"]
+        },
+        "cylinders": { "type": "integer", "minimum": 0 },
+        "displacement_l": { "type": "number", "minimum": 0 },
+        "aspiration": { "$ref": "#/$defs/aspiration" },
+        "factory_hp": { "type": "number", "exclusiveMinimum": 0 },
+        "factory_torque_lbft": { "type": "number", "exclusiveMinimum": 0 },
+        "hp_per_liter": { "type": ["number", "null"], "minimum": 0 },
+        "weight_lb": { "type": "number", "exclusiveMinimum": 0 },
+        "redline_rpm": { "type": "integer", "minimum": 0 },
+        "block_limit_hp": { "type": "number", "exclusiveMinimum": 0 },
+        "bay_size": { "$ref": "#/$defs/baySize" },
+        "native_mount": { "$ref": "#/$defs/mountType" },
+        "tier": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "rarity": { "$ref": "#/$defs/rarity" },
+        "price": { "type": "number", "minimum": 0 },
+        "swap_base_cost": { "type": "number", "minimum": 0 },
+        "swap_difficulty": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "ecu_tier_required": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "valvetrain": {
+          "type": "string",
+          "enum": ["dohc", "sohc", "ohv", "rotary", "electric", "n/a"],
+          "description": "Legacy value 'n/a' used on rotaries and EV swap; normalize to 'rotary' / 'electric' after owner approval."
+        },
+        "fuel": { "type": "string", "enum": ["gasoline", "diesel", "electric"] },
+        "engine_type": { "type": "string" },
+        "description": { "type": "string" },
+        "note": { "type": "string" },
+        "holy_grail": { "type": "boolean" },
+        "itb_factory": {
+          "type": "boolean",
+          "description": "MISSING in current catalog (core/fitment.js #3): recommended for engines like eng_f1_v10."
+        },
+        "factory_tier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "MISSING in current catalog (core/fitment.js #3): recommended engine-side factory baseline tier."
+        },
+        "converts_drivetrain": {
+          "type": ["string", "null"],
+          "enum": ["AWD", "RWD", "FWD", null],
+          "description": "MISSING in current catalog (core/fitment.js #8): clarify whether dual-motor EV swap converts RWD to AWD."
+        }
+      }
+    },
+    "carBayEntry": {
+      "type": "object",
+      "required": ["car_id", "stock_bay", "stock_mount", "stock_drivetrain", "est_stock_engine_weight_lb"],
+      "additionalProperties": false,
+      "properties": {
+        "car_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "stock_bay": { "$ref": "#/$defs/baySize" },
+        "stock_mount": { "$ref": "#/$defs/mountType" },
+        "stock_drivetrain": {
+          "type": "string",
+          "enum": ["AWD", "AWD-Mid", "AWD-Rear", "FWD", "RWD", "RWD-Mid", "RWD-Rear"]
+        },
+        "est_stock_engine_weight_lb": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "transmissionSwap": {
+      "type": "object",
+      "required": [
+        "id", "item_name", "type", "gears", "gear_ratios",
+        "shift_time_ms", "torque_capacity_lbft", "weight_lb", "price"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^trans_[a-z0-9_]+$" },
+        "item_name": { "type": "string", "minLength": 1 },
+        "dev_reference": { "type": "string", "description": "INTERNAL ONLY — remove before shipping." },
+        "real_designation": { "type": "boolean" },
+        "type": { "type": "string", "enum": ["manual", "auto", "sequential", "planetary", "dog_manual"] },
+        "gears": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "gear_ratios": { "type": "array", "minItems": 1, "items": { "type": "number", "exclusiveMinimum": 0 } },
+        "shift_time_ms": { "type": "number", "minimum": 0 },
+        "torque_capacity_lbft": { "type": "number", "exclusiveMinimum": 0 },
+        "weight_lb": { "type": "number", "minimum": 0 },
+        "price": { "type": "number", "minimum": 0 },
+        "drag_only": { "type": "boolean" },
+        "clutchless_upshift": { "type": "boolean" },
+        "note": { "type": "string" }
+      }
+    },
+    "engineSpecsFile": {
+      "type": "object",
+      "required": ["cars", "swaps"],
+      "additionalProperties": false,
+      "properties": {
+        "_note": { "type": "string" },
+        "cars": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/engineSpecCar" }
+        },
+        "swaps": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/engineSpecSwap" }
+        }
+      }
+    },
+    "engineSpecCar": {
+      "type": "object",
+      "required": ["redline_rpm", "compression", "hp_rpm", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "redline_rpm": { "type": "integer", "minimum": 1000 },
+        "compression": { "type": "number", "exclusiveMinimum": 0 },
+        "hp_rpm": { "type": "integer", "minimum": 1000 },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "real_hp": { "type": "number", "exclusiveMinimum": 0 },
+        "real_tq": { "type": "number", "exclusiveMinimum": 0 },
+        "real_note": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "engineSpecSwap": {
+      "type": "object",
+      "required": ["compression", "hp_rpm", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "redline_rpm": { "type": "integer", "minimum": 1000 },
+        "compression": { "type": "number", "exclusiveMinimum": 0 },
+        "hp_rpm": { "type": "integer", "minimum": 1000 },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "note": { "type": "string" }
+      }
+    },
+    "factoryBoostFile": {
+      "type": "object",
+      "required": ["cars", "swaps"],
+      "additionalProperties": false,
+      "properties": {
+        "_note": { "type": "string" },
+        "cars": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/factoryBoostEntry" }
+        },
+        "swaps": {
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/factoryBoostEntry" }
+        }
+      }
+    },
+    "factoryBoostEntry": {
+      "type": "object",
+      "required": ["stock_psi", "max_psi", "taper_psi", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "engine": { "type": "string" },
+        "stock_psi": { "type": "number", "minimum": 0 },
+        "max_psi": { "type": "number", "minimum": 0 },
+        "taper_psi": { "type": "number", "minimum": 0 },
+        "confidence": {
+          "type": "string",
+          "enum": [
+            "estimate",
+            "published",
+            "published (stock) / estimate (max)",
+            "published (max) / estimate (stock)"
+          ]
+        },
+        "source": { "type": "string" }
+      }
+    }
+  }
+}

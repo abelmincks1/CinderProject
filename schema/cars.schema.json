@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinder.local/schema/cars.schema.json",
+  "title": "CINDER Cars Database Schema",
+  "description": "Draft 2020-12 schema for game/data/car_database.json. PR coupling fields (D-P3 / D-P4) are explicitly flagged in descriptions: base_rating, base_class, dealer_tier, shop_price (formula coupled to PR), and factory_tier (mapped from PR thresholds).",
+  "type": "object",
+  "required": ["rating_config", "classes", "cars", "car_economy", "factory_baseline"],
+  "additionalProperties": false,
+  "properties": {
+    "_note": { "type": "string" },
+    "rating_config": {
+      "type": "object",
+      "description": "[PR COUPLING D-P3/D-P4] Defines the PR 100-999 calculation parameters. Under cosmetic-rank policy, PR must not gate dealer pricing or factory_baseline.",
+      "required": [
+        "w_hp", "w_tq", "trac_RWD", "trac_FWD", "trac_AWD",
+        "mid_bonus", "pw_floor", "pw_ceiling", "curve_exp",
+        "rating_min", "rating_max"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "w_hp": { "type": "number", "minimum": 0, "maximum": 1 },
+        "w_tq": { "type": "number", "minimum": 0, "maximum": 1 },
+        "trac_RWD": { "type": "number", "exclusiveMinimum": 0 },
+        "trac_FWD": { "type": "number", "exclusiveMinimum": 0 },
+        "trac_AWD": { "type": "number", "exclusiveMinimum": 0 },
+        "mid_bonus": { "type": "number", "minimum": 0 },
+        "pw_floor": { "type": "number", "minimum": 0 },
+        "pw_ceiling": { "type": "number", "exclusiveMinimum": 0 },
+        "curve_exp": { "type": "number", "exclusiveMinimum": 0 },
+        "rating_min": { "type": "integer", "minimum": 0 },
+        "rating_max": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["class", "min", "max"],
+        "additionalProperties": false,
+        "properties": {
+          "class": { "type": "string", "enum": ["D", "C", "B", "A", "S", "R", "P", "X"] },
+          "min": { "type": "integer", "minimum": 0 },
+          "max": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "car_economy": {
+      "type": "object",
+      "description": "[PR COUPLING D-P3] shop_price formula and dealer tier brackets currently depend directly on PR.",
+      "required": ["formula", "sell_back_pct", "tiers"],
+      "additionalProperties": false,
+      "properties": {
+        "formula": { "type": "string" },
+        "sell_back_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "tiers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "factory_baseline": {
+      "type": "object",
+      "description": "[PR COUPLING D-P4] Stock part baseline tiers (0-4) and factory_grip currently derive directly from PR thresholds (<300, <420, <560, <700, else 4).",
+      "required": ["tiers", "full", "exhaust", "factory_grip"],
+      "additionalProperties": false,
+      "properties": {
+        "tiers": { "type": "string" },
+        "full": { "type": "string" },
+        "exhaust": { "type": "string" },
+        "factory_grip": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "cars": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/car" }
+    }
+  },
+  "$defs": {
+    "car": {
+      "type": "object",
+      "required": [
+        "id", "make", "model", "generation", "year_start", "year_end",
+        "origin", "drivetrain", "engine_code", "engine_layout",
+        "displacement_l", "aspiration", "factory_hp", "factory_torque_lbft",
+        "curb_weight_lb", "transmission", "body", "valvetrain", "trans_type",
+        "shop_price", "dealer_tier", "rarity", "sell_back_pct", "factory_tier",
+        "game_name", "base_rating", "base_class"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "game_name": {
+          "type": "string",
+          "description": "Fictional shipping display name. Currently blank ('') on all 105 cars pending owner naming/licensing pass."
+        },
+        "make": { "type": "string", "minLength": 1, "description": "Real-world development placeholder; do not ship unrenamed/unlicensed." },
+        "model": { "type": "string", "minLength": 1, "description": "Real-world development placeholder; do not ship unrenamed/unlicensed." },
+        "generation": { "type": "string" },
+        "chassis_code": { "type": "string" },
+        "year_start": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "year_end": { "type": "integer", "minimum": 1900, "maximum": 2100 },
+        "origin": { "type": "string", "enum": ["EU", "JDM", "US"] },
+        "drivetrain": {
+          "type": "string",
+          "enum": ["AWD", "AWD-Mid", "AWD-Rear", "FWD", "RWD", "RWD-Mid", "RWD-Rear"]
+        },
+        "engine_code": { "type": "string" },
+        "engine_layout": {
+          "type": "string",
+          "enum": ["Electric", "Flat-4", "Flat-6", "I3", "I4", "I5", "I6", "Rotary (2-rotor)", "V10", "V6", "V8"]
+        },
+        "displacement_l": { "type": "number", "minimum": 0 },
+        "aspiration": {
+          "type": "string",
+          "enum": ["Electric", "NA", "Sequential twin turbo", "Single turbo", "Supercharged", "Twin turbo"]
+        },
+        "fuel": {
+          "type": "string",
+          "enum": ["gasoline", "diesel", "electric", "flex_e85"],
+          "description": "MISSING in current catalog (flagged by core/fitment.js): recommended explicit field on every car."
+        },
+        "itb_factory": {
+          "type": "boolean",
+          "description": "MISSING in current catalog (flagged by core/fitment.js): recommended explicit flag for factory ITB engines (e.g. M3/E46/E92, F1 V10)."
+        },
+        "factory_hp": { "type": "number", "exclusiveMinimum": 0 },
+        "factory_torque_lbft": { "type": "number", "exclusiveMinimum": 0 },
+        "curb_weight_lb": { "type": "number", "exclusiveMinimum": 0 },
+        "hp_per_1000lb": { "type": "number", "minimum": 0 },
+        "hp_per_liter": { "type": ["number", "null"], "minimum": 0 },
+        "transmission": { "type": "string" },
+        "trans_type": { "type": "string", "enum": ["manual", "auto", "dct", "ev"] },
+        "body": { "type": "string", "enum": ["Coupe", "Hatchback", "Roadster", "Sedan", "Wagon"] },
+        "valvetrain": {
+          "type": "string",
+          "enum": ["dohc", "sohc", "ohv", "rotary", "electric"],
+          "description": "Audit note: sohc added as target enum; 7+ cars currently tagged dohc are likely sohc."
+        },
+        "spec_market": { "type": "string" },
+        "tuner_popularity": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "base_rating": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 999,
+          "description": "[PR COUPLING D-P3/D-P4] Stock PR 100-999. Keep cosmetic; decouple from shop_price and factory_tier."
+        },
+        "base_class": {
+          "type": "string",
+          "enum": ["D", "C", "B", "A", "S", "R", "P", "X"],
+          "description": "[PR COUPLING] Cosmetic class derived from base_rating."
+        },
+        "dealer_tier": {
+          "type": "string",
+          "enum": ["Starter", "Street", "Sport", "Pro", "Exotic", "Hypercar"],
+          "description": "[PR COUPLING D-P3] Currently assigned from PR brackets."
+        },
+        "shop_price": {
+          "type": "number",
+          "minimum": 0,
+          "description": "[PR COUPLING D-P3] Currently computed via exp((PR-100)/165) formula."
+        },
+        "rarity": { "type": "string", "enum": ["common", "uncommon", "rare", "epic", "legendary"] },
+        "sell_back_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "factory_tier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "[PR COUPLING D-P4] Currently assigned from PR thresholds (<300, <420, <560, <700, else 4). Also missing on swap engines."
+        }
+      }
+    }
+  }
+}

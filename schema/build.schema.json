@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinder.local/schema/build.schema.json",
+  "title": "CINDER Canonical Build / Save-Config Schema",
+  "description": "Versioned, ID-only build contract shared across sim, dyno, racing, save storage, and research benches.",
+  "type": "object",
+  "required": ["schema_version", "car", "engine", "parts", "mode", "boost", "nos", "tune"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0.0",
+      "description": "Semantic version of the build payload contract."
+    },
+    "car": {
+      "type": "string",
+      "pattern": "^[a-z0-9_]+$",
+      "description": "Car ID referencing car_database.json cars[].id."
+    },
+    "engine": {
+      "oneOf": [
+        { "type": "null" },
+        { "const": "stock" },
+        { "type": "string", "pattern": "^eng_[a-z0-9_]+$" }
+      ],
+      "description": "Null or 'stock' for the car's factory engine, or an engine swap ID referencing engine_swaps.json engines[].id."
+    },
+    "parts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_]+$"
+      },
+      "description": "Installed part IDs ONLY (referencing parts_database.json parts[].id). Never embed part objects, names, or cached stats."
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["dyno", "road", "race"],
+      "description": "Simulation operating mode (dyno clears heat between pulls and has 1% diagnostic wear; road/race accumulate heat and wear)."
+    },
+    "boost": {
+      "type": "object",
+      "required": ["target_psi"],
+      "additionalProperties": false,
+      "properties": {
+        "target_psi": { "type": "number", "minimum": 0, "maximum": 120 },
+        "wastegate_spring_psi": { "type": "number", "minimum": 0, "maximum": 80 },
+        "bov_spring": { "type": "string", "enum": ["soft", "medium", "stiff", "electronic"] },
+        "flat_shift": { "type": "boolean" },
+        "ramp_by_gear": {
+          "type": "array",
+          "items": { "type": "number", "minimum": 0, "maximum": 120 }
+        }
+      }
+    },
+    "nos": {
+      "type": "object",
+      "required": ["armed", "shot_hp"],
+      "additionalProperties": false,
+      "properties": {
+        "armed": { "type": "boolean" },
+        "shot_hp": { "type": "number", "minimum": 0, "maximum": 2000 },
+        "bottle_psi": { "type": "number", "minimum": 0, "maximum": 1600 },
+        "bottle_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "ramp_seconds": { "type": "number", "minimum": 0, "maximum": 10 },
+        "start_pct": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    },
+    "tune": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "afr_wot": { "type": "number", "minimum": 4.0, "maximum": 18.0 },
+        "timing_offset_deg": { "type": "number", "minimum": -20, "maximum": 20 },
+        "shift_rpm": { "type": "integer", "minimum": 1000, "maximum": 25000 },
+        "launch_rpm": { "type": "integer", "minimum": 800, "maximum": 20000 },
+        "protect": { "type": "boolean" },
+        "fuel_trim": { "type": "number", "minimum": -30, "maximum": 30 },
+        "timing_map": { "type": "string", "enum": ["safe", "street", "competition", "race", "custom"] },
+        "fuel_type": { "type": "string", "enum": ["pump_91", "pump_93", "e30", "e50", "e85", "e98", "race_100", "race_116", "methanol", "diesel"] },
+        "two_step_rpm": { "type": "integer", "minimum": 800, "maximum": 20000 },
+        "anti_lag": { "type": "boolean" },
+        "transbrake": { "type": "boolean" },
+        "traction_control": { "type": "boolean" }
+      }
+    },
+    "sets": {
+      "type": "object",
+      "description": "Optional named part/tune presets or set bonuses referenced by ID.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["parts"],
+        "additionalProperties": false,
+        "properties": {
+          "label": { "type": "string" },
+          "parts": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+          },
+          "tune": { "$ref": "#/properties/tune" }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "author": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" },
+        "source_branch": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}
