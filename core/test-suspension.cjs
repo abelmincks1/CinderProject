@@ -266,6 +266,187 @@ test('50 random cars, surfaces and setups stay finite, bounded and finish', () =
   assert.equal(drives.size, 3); note(`Stress: 50 of 50 finished, slowest ${f3(slowest.et)} s (${slowest.car}), ${hops} hop cycles in total`);
 });
 
+// ---------- 9. interactive driving ----------
+const gas = { throttle: 1 }, hold = { ...gas, clutch: true };
+function frames(session, count, input = gas, dt = 1 / 60) {
+  let x = session.snapshot();
+  for (let i = 0; i < count; i++) x = session.step(dt, input);
+  return x;
+}
+function driveLive({ config = stock(CAMARO), controlMode = 'tap', treeMode = 'sportsman', warm = true,
+  grind = false, nitrous = false, options = {}, preset = 'club_strip' } = {}) {
+  const { d, rig } = couple(config), t = track(preset), manual = controlMode === 'clutch';
+  const session = S.createInteractiveSession(d, rig, t, { controlMode, treeMode, ...options });
+  const original = JSON.stringify([rig, t, d.setup.x.g.tune]);
+  if (warm) { session.startBurnout(); frames(session, 180); }
+  session.stage();
+  const staged = session.snapshot();
+  assert.equal(staged.phase, 'staged'); assert.equal(staged.gear, manual ? 1 : 0);
+  session.startTree();
+  let x = frames(session, staged.greenTime * 60, manual ? hold : gas);
+  assert.ok(x.bulbs.green);
+  if (!manual) assert.ok(session.shiftUp());
+  for (let i = 0; !x.finished && i < 2401; i++) {
+    x = session.step(1 / 60, { throttle: 1, nitrous });
+    if (x.rpm >= x.shiftAt && x.gear < x.maxGear) session.shiftUp(manual && !grind);
+  }
+  assert.ok(x.finished && x.phase === 'finished' && x.result.interactive);
+  const p = checkPass(x.result, rig, options.launchCaptureSec ?? 1.6);
+  assert.equal(x.feet, 1320); assert.equal(x.stripTime, p.et); assert.equal(x.time, p.rawEt);
+  assert.equal(p.controlMode, controlMode); assert.equal(p.treeMode, treeMode);
+  assert.equal(p.reactionTime, 0); assert.equal(p.foul, false);
+  assert.ok(p.launchRpmActual >= d.setup.x.g.e.start && p.launchRpmActual <= p.launchRpm);
+  assert.deepEqual(p.shiftGrades, p.shifts.map(s => s.grade)); assert.ok(p.shiftGrades.length);
+  assert.ok(p.shiftGrades.every(g => ['perfect', 'good', 'early', 'late', 'grind', 'down'].includes(g)));
+  assert.deepEqual(x.patchEvents, p.runInfo.patchEvents);
+  assert.deepEqual(Object.keys(x.frame), Object.keys(p.launchFrames[0]));
+  assert.deepEqual(Object.keys(staged.frame.links), Object.keys(p.launchFrames[0].links));
+  assert.deepEqual(session.step(.05, hold), x); assert.equal(session.shiftUp(), false);
+  assert.equal(JSON.stringify([rig, t, d.setup.x.g.tune]), original);
+  return p;
+}
+
+test('interactive burnout spins driven rims under line lock and warm tires beat cold to 60 ft', () => {
+  for (const car of [CAMARO, TYPE_R, GTR]) {
+    const { d, rig } = couple(stock(car)), s = S.createInteractiveSession(d, rig, track('club_strip'));
+    assert.equal(s.snapshot().tireTempC, 30); s.startBurnout();
+    const a = frames(s, 60), b = frames(s, 120);
+    assert.equal(b.phase, 'burnout'); assert.equal(b.feet, 0); assert.equal(b.mph, 0);
+    assert.equal(a.frame.chassis.x, b.frame.chassis.x);
+    assert.equal(b.frame.front.wheelAngle > a.frame.front.wheelAngle, rig.drive !== 'RWD');
+    assert.equal(b.frame.rear.wheelAngle > a.frame.rear.wheelAngle, rig.drive !== 'FWD');
+    assert.ok(b.smoke > 0 && b.smoke <= 1 && b.tireTempC > a.tireTempC);
+    if (car === CAMARO) assert.ok(b.tireTempC >= 75 && b.tireTempC <= 105);
+    s.stage(); assert.equal(s.snapshot().smoke, 0);
+  }
+  const warm = driveLive(), cold = driveLive({ warm: false });
+  assert.ok(warm.tireTempLaunch > cold.tireTempLaunch + 40 && warm.sixtyFt < cold.sixtyFt);
+  note(`Interactive Camaro, club strip: cold ${f3(cold.sixtyFt)} s to 60 ft, burnout ${f3(warm.sixtyFt)} s at ${warm.tireTempLaunch.toFixed(1)} C`);
+});
+
+test('interactive sportsman and pro bulbs change on the exact tick with red and green launches', () => {
+  const { d, rig } = couple(stock(CAMARO)), t = track('club_strip');
+  for (const treeMode of ['sportsman', 'pro']) for (const controlMode of ['tap', 'clutch']) {
+    const manual = controlMode === 'clutch', pro = treeMode === 'pro', input = manual ? hold : gas;
+    for (const offset of [-1, 0, 12]) {
+      const s = S.createInteractiveSession(d, rig, t, { treeMode, controlMode });
+      assert.ok(s.snapshot().bulbs.preStage && s.snapshot().bulbs.stage); s.startTree();
+      const green = pro ? 96 : 360;
+      for (let i = 0; i < green + offset; i++) {
+        const b = s.snapshot().bulbs;
+        assert.deepEqual([b.amber1, b.amber2, b.amber3, b.green, b.red],
+          [i < green && (pro || i < 120), i < green && (pro || i >= 120 && i < 240), i < green && (pro || i >= 240), i >= green, false]);
+        s.step(1 / 240, input);
+      }
+      if (manual) s.step(1 / 240, gas); else assert.ok(s.shiftUp());
+      const x = s.snapshot();
+      assert.equal(x.phase, 'running'); assert.equal(x.reactionTime, x.treeTime - x.greenTime);
+      near(x.reactionTime, offset / 240, 1e-12); assert.equal(x.foul, offset < 0);
+      assert.equal(x.bulbs.red, x.foul); assert.equal(x.bulbs.green, !x.foul); assert.ok(x.callout.text);
+      assert.equal(s.startTree(), false); assert.equal(s.stage(), false);
+    }
+  }
+});
+
+test('interactive tap and manual passes share live geometry and timing, grinding costs ET', () => {
+  const config = fit(BIG, SLICK, PRO_KIT, PRO_4, BARS), options = { launchCaptureSec: 2, captureHz: 60 };
+  const tap = driveLive({ config, options }), manual = driveLive({ config, options, controlMode: 'clutch' });
+  const grind = driveLive({ config, options, controlMode: 'clutch', grind: true });
+  assert.deepEqual(tap.trace, manual.trace); assert.deepEqual(tap.launchFrames, manual.launchFrames);
+  assert.equal(tap.launchFrames.length, 121); assert.ok(tap.launchFrames[0].links.wheelieBar);
+  assert.ok(tap.trace.some(r => r.wrinkleDeg > 1) && tap.runInfo.patchEvents.some(e => e.kind === 'seam_bump'));
+  assert.ok(manual.shiftGrades.includes('perfect') && !manual.shiftGrades.includes('grind'));
+  assert.ok(grind.shiftGrades.every(g => g === 'grind') && grind.et > manual.et);
+  note(`Interactive turbo Camaro: tap ${f3(tap.et)} s, manual ${f3(manual.et)} s, missed clutch ${f3(grind.et)} s`);
+});
+
+test('interactive fixed steps accumulate fractions, clamp long frames and respond to clutch, throttle and downshifts', () => {
+  const { d, rig } = couple(stock(CAMARO)), t = track('prepped_strip');
+  const make = () => S.createInteractiveSession(d, rig, t, { controlMode: 'clutch', treeMode: 'pro', dt: 1 / 480 });
+  const a = make(), b = make(); a.startTree(); b.startTree();
+  for (const dt of [-1, 0, NaN, 1 / 480]) assert.equal(a.step(dt, hold).treeTime, 0);
+  assert.equal(a.step(1 / 480, hold).treeTime, 1 / 240); b.step(1 / 240, hold);
+  assert.deepEqual(a.step(123, hold), frames(b, 12, hold, 1 / 240));
+  frames(a, 21, hold); frames(b, 84, hold, 1 / 240);
+  assert.deepEqual(frames(a, 60), frames(b, 240, gas, 1 / 240));
+  const on = frames(a, 60), off = frames(b, 60, { throttle: 0 });
+  assert.ok(on.mph > off.mph && on.feet > off.feet);
+  assert.ok(a.shiftUp(true)); assert.equal(a.shiftDown(true), false);
+  const rolling = frames(a, 45, hold); assert.equal(rolling.frame.status, 'Clutch');
+  assert.ok(a.shiftDown()); assert.match(a.snapshot().callout.text, /DOWN/);
+  assert.equal(a.snapshot().gear, 1);
+});
+
+test('interactive staging builds turbo energy and the nitrous button reaches the real engine', () => {
+  const { d, rig } = couple(BIG), t = track('prepped_strip');
+  const staged = stageBoostEnergy => {
+    const s = S.createInteractiveSession(d, rig, t, { stageBoostEnergy });
+    const x = frames(s, 120);
+    assert.ok(x.rpm <= x.launchRpm && x.rpm >= x.launchRpm - 120);
+    return x.stageBoostEnergy;
+  };
+  assert.ok(staged(.85) > staged(0));
+  // Use the supported build so engine protection doesn't cut the shot between trace samples.
+  const config = M.path(M.start(CAMARO, null, 'nitrous')).config, run = nitrous => driveLive({ config, nitrous, treeMode: 'pro' });
+  const dry = run(false), spray = run(true);
+  assert.ok(Math.max(...spray.trace.map(r => r.crankHp)) > Math.max(...dry.trace.map(r => r.crankHp)));
+});
+
+test('interactive plain torque callbacks get nitrous only under power and keep the legacy batch signature', () => {
+  const requests = [], d = { massKg: 1500, gears: [3, 2, 1], final: 3.73,
+    torqueAt(rpm, gear, load, nitrous) { requests.push([arguments.length, nitrous]); return load * 3; } };
+  const rig = S.buildRig(d), t = track('club_strip');
+  S.simulatePass(d, rig, t);
+  assert.ok(requests.length && requests.every(([count]) => count === 3));
+  requests.length = 0;
+  const s = S.createInteractiveSession(d, rig, t, { controlMode: 'clutch' });
+  s.startTree(); frames(s, 90, hold);
+  for (const controls of [gas, { throttle: .5 }, hold]) s.step(1 / 240, { ...controls, nitrous: true });
+  assert.deepEqual(requests, [[4, true], [4, false], [4, false]]);
+});
+
+test('interactive and opponent APIs execute in an empty VM and the solver agrees with an unassisted pass', () => {
+  const box = vm.createContext({});
+  vm.runInContext('delete globalThis.Date; delete Math.random;', box);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, 'suspension.js'), 'utf8'), box);
+  const api = box.CinderSuspension;
+  const d = { massKg: 1400, drive: 'RWD', gears: [1.7], final: 3.2, launchRpm: 1000, torqueAt: (rpm, gear, load) => 4 * load };
+  const rig = api.buildRig(d, [SLICK, PRO_4]), t = api.generateTrack('club_strip', 8, { trackTempC: 30 });
+  const s = api.createInteractiveSession(d, rig, t); s.startTree(); frames(s, 90, {}); s.shiftUp();
+  const live = frames(s, 800, gas, .05).result, batch = S.simulatePass(d, rig, t, { driver: false, tireTempC: 30 });
+  assert.ok(live.et); for (const key of Object.keys(batch)) assert.deepEqual(live[key], batch[key], key);
+  assert.ok(api.runAiOpponent(d, rig, t).pass.et);
+});
+
+// ---------- 10. seeded opponent ----------
+test('opponent skills are seeded, ordered and interpolate smoothly from staged to finish', () => {
+  const { d, rig } = couple(stock(CAMARO)), t = track('club_strip', 5);
+  const run = opts => S.runAiOpponent(d, rig, t, opts);
+  let previous = 1;
+  for (const [skill, min, max] of [['rookie', .22, .42], ['club', .09, .22], ['pro', .02, .09]]) {
+    const a = run({ skill, seed: 123 }), b = run({ skill, seed: 123 }), at = a.sampleAtTime;
+    assert.equal(a.skill, skill); assert.equal(a.seed, 123); assert.equal(a.foul, false);
+    assert.equal(a.reactionTime, b.reactionTime); assert.deepEqual(a.pass, b.pass);
+    assert.ok(a.reactionTime >= min && a.reactionTime <= max && a.reactionTime < previous);
+    previous = a.reactionTime; assert.equal(a.totalTime, a.reactionTime + a.pass.et);
+    assert.equal(at(0).feet, 0); assert.equal(at(a.reactionTime).feet, 0);
+    assert.equal(at(a.totalTime).feet, 1320); assert.equal(at(a.totalTime + 1).finished, true);
+    let last = 0;
+    for (let i = 0; i <= 2000; i++) {
+      const x = at(a.totalTime * i / 2000);
+      assert.ok(x.feet >= last && x.feet - last < 2 && Number.isInteger(x.gear)); last = x.feet;
+    }
+    for (const ft of S.BEAMS) near(at(a.reactionTime + a.pass.times[ft]).feet, ft, .05);
+    const j = a.pass.trace.findIndex(row => row.feet > 660), [left, right] = a.pass.trace.slice(j, j + 2);
+    const mid = at(a.reactionTime + (left.t + right.t) / 2 - a.pass.rollout);
+    near(mid.feet, (left.feet + right.feet) / 2, 1e-8); near(mid.mph, (left.mph + right.mph) / 2, 1e-8);
+    if (skill === 'pro') assert.deepEqual(a.pass, S.simulatePass(d, rig, t));
+  }
+  const defaultAi = run(), offset = run({ seed: 7, launchOffset: 50, shiftOffset: -200 });
+  assert.equal(defaultAi.skill, 'club'); assert.equal(defaultAi.seed, t.seed); assert.notEqual(defaultAi.reactionTime, offset.reactionTime);
+  assert.equal(offset.pass.launchRpm, d.setup.autoLaunch + 50); assert.equal(offset.pass.shiftAt, d.setup.autoShift - 200);
+});
+
 let failed = 0, ran = 0; const only = process.argv[2] || '', shard = /^(\d+)\/(\d+)$/.exec(only);
 for (const [i, [name, fn]] of tests.entries()) { if (shard ? i % shard[2] !== shard[1] - 1 : !name.includes(only)) continue; ran++; try { fn(); console.log('PASS', name); } catch (e) { failed++; console.log('FAIL', name + '\n     ' + String(e.stack || e).slice(0, 700)); } }
 console.log('\nModel numbers (uncalibrated):'); for (const n of notes) console.log('  ' + n);

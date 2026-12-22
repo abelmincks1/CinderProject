@@ -364,8 +364,8 @@ function fromRaceLab(RaceLab, ImpactLab, buildConfig, raceOpts = {}) {
       for (let i = 0; i < Math.round(stageSec / .02); i++) s = E.step(g, s, { rpm: launchRpm, dt: .02, gear: 1, load: x.load * .72, nitrous: false }).state;
       return s;
     },
-    stepEngine(rpm, gear, load, dt, state) {
-      const next = E.step(g, state, { rpm, dt, gear, load, nitrous: load > 0 && !!g.tune.nitrous_on }), row = next.row, d = ImpactLab.delivery(row, x.hold, x.efficiency);
+    stepEngine(rpm, gear, load, dt, state, nitrous = !!g.tune.nitrous_on) {
+      const next = E.step(g, state, { rpm, dt, gear, load, nitrous: load > 0 && nitrous }), row = next.row, d = ImpactLab.delivery(row, x.hold, x.efficiency);
       if (load === 0 && t.flatShift && g.m === 'turbo') next.state.energy += .75 * (state.energy - next.state.energy);
       return { tq: d.tq, crankHp: row.hp, crankTq: row.tq, psi: row.psi, state: next.state };
     }
@@ -374,7 +374,7 @@ function fromRaceLab(RaceLab, ImpactLab, buildConfig, raceOpts = {}) {
 const copyState = s => s && typeof s === 'object' ? JSON.parse(JSON.stringify(s)) : s;
 /** Accepts { setup, stepEngine, initialState } or a plain torque function:
     { gears, final, shiftTime, redline, shiftAt, launchRpm, efficiency, drive, massKg, wheelRadiusM, crankI, torqueAt(rpm, gear, load) }. load is 0..100 and torque is crank lb-ft. */
-function readDrivetrain(d, opts) {
+function readDrivetrain(d, opts, initialize = true) {
   if (!d || typeof d !== 'object') throw new TypeError('simulatePass needs a drivetrain');
   const s = d.setup || d, x = s.x || {}, torqueAt = d.torqueAt;
   if (typeof d.stepEngine !== 'function' && typeof torqueAt !== 'function') throw new TypeError('A drivetrain needs stepEngine or torqueAt');
@@ -386,8 +386,10 @@ function readDrivetrain(d, opts) {
   return {
     gears, final, redline, idle, launch: finite(s.minLaunch) ? Math.max(s.minLaunch, launch) : launch, shiftTime: number('shiftTime', d.shiftTime ?? s.shift, .25, .02, 2), shiftAt: number('shiftAt', opts.shiftAt ?? d.shiftAt ?? s.autoShift, redline - 150, redline * .5, redline - 25),
     efficiency: number('efficiency', d.efficiency ?? x.efficiency, .87, .1, 1), crankI: number('crankI', s.crankI, .15, .01, 2), maxLoad: number('maxLoad', d.maxLoad ?? x.load, 100, 0, 100), tractionControl: number('tractionControl', d.tractionControl, 0, 0, 100),
-    ramp: number('launchRampSec', opts.launchRampSec ?? d.launchRampSec, d.transbrake ? .05 : auto ? .14 : .10, .004, 2), step: d.stepEngine ? d.stepEngine.bind(d) : (rpm, gear, load) => torqueAt(rpm, gear, load),
-    state: typeof d.initialState === 'function' ? d.initialState(launch) : copyState(d.initialState)
+    ramp: number('launchRampSec', opts.launchRampSec ?? d.launchRampSec, d.transbrake ? .05 : auto ? .14 : .10, .004, 2),
+    step: d.stepEngine ? d.stepEngine.bind(d) : (rpm, gear, load, dt, state, nitrous) =>
+      nitrous === undefined ? torqueAt(rpm, gear, load) : torqueAt(rpm, gear, load, nitrous),
+    state: !initialize ? null : typeof d.initialState === 'function' ? d.initialState(launch) : copyState(d.initialState)
   };
 }
 
@@ -444,6 +446,18 @@ function solveAxle(rig, c, hubX, hubZ) {
 /** One quarter mile. opts: { launchRpm, shiftAt, launchRampSec, driver, tireTempC, launchCaptureSec, captureHz (120, 80 or 60), traceHz (48) }.
     dt: 1/480 is accepted for convergence checks only. Same inputs always give the same result. */
 function simulatePass(drivetrain, rig, track, opts = {}) {
+  return drivePass(drivetrain, rig, track, opts, false);
+}
+
+/** Starts staged unless startPhase is 'burnout'. Call step(seconds, { throttle: 0..1, clutch, brake, nitrous }).
+    Tap mode launches with shiftUp(), clutch mode on release. Shift buttons take an optional clutch-down boolean.
+    Live nitrous requests reach stepEngine as argument six or torqueAt as argument four. The engine owns delivery.
+    stageBoostEnergy (0..1) targets engine state.energy on the two-step. Raw time starts at release, strip time after one foot. */
+function createInteractiveSession(drivetrain, rig, track, opts = {}) {
+  return drivePass(drivetrain, rig, track, { ...opts, tireTempC: opts.tireTempC ?? 30, dt: DT }, true);
+}
+
+function drivePass(drivetrain, rig, track, opts, interactive) {
   if (!rig || !finite(rig.mSprung)) throw new TypeError('simulatePass needs a rig from buildRig');
   if (!track || !Array.isArray(track.patches)) throw new TypeError('simulatePass needs a track from generateTrack');
   const road = typeof track.sampleAt === 'function' ? track : attachSampler({ ...track }), D = readDrivetrain(drivetrain, opts);
@@ -461,7 +475,7 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
   // The driver aims for the thrust a good example of this tire should hold, from the weight they feel on it and the surface they see, both a
   // moment late. Wrong pressure, a cold tire, hop or a dusty patch is a surprise: the tire spins, they ease off, remember where it let go and creep up on that point again.
   // opts.driver false holds full throttle.
-  const driver = opts.driver !== false, target = 1.3 * (rearMain ? r.rearTire : r.frontTire).slipPeak;
+  const driver = !interactive && opts.driver !== false, target = 1.3 * (rearMain ? r.rearTire : r.frontTire).slipPeak;
   let pedal = 1, trust = .95, limit = .95, loose = false, felt = 0, seen = road.sampleAt(rearMain ? -L / FT : 0).gripMult, weight = rearDriven ? N0r + (frontDriven ? N0f : 0) : N0f;
   let state = D.state, gear = 0, shiftEnd = 0, shiftFrom = 0, engageFrom = 0, engageSec = D.ramp, limiterSec = 0, lift = 1, rollout = null, rawZero60 = null, distance = 0, time = 0;
   let peakG = 0, gSmooth = 0, peakPitch = 0, frontRise = 0, frontAir = 0, squat = 0, peakWrinkle = 0, maxSlip = 0, spinTime = 0, hopCount = 0, barHits = 0, barPeak = 0, barOff = 1, askImpulse = 0, lostImpulse = 0;
@@ -512,7 +526,17 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
   // Settle on the real surface before the clock starts.
   { const sf = road.sampleAt(0), sr = road.sampleAt(-L / FT); F.z += sf.elevationM; B.z += sr.elevationM; body.z += (sf.elevationM * r.cgToRear + sr.elevationM * r.cgToFront) / L; for (let i = 0; i < perStep; i++) chassisStep(dt, 0, 0, 0, sf, sr); }
 
-  for (let i = 0; i <= MAX_TIME * perStep; i++) {
+  let tick = 0, shiftDuration = D.shiftTime, liveRpm = D.idle, liveStatus = 'Launching', launchFloor = D.launch;
+  function changeGear(direction, from, to, duration, patch, grade) {
+    shiftFrom = from; gear += direction; shiftDuration = duration; shiftEnd = time + duration;
+    engageFrom = shiftEnd; engageSec = .04; limiterSec = 0;
+    const change = { time: round(time, 4), feet: round(distance / FT, 1), gear: gear + 1, from: round(from), to: round(to) };
+    if (grade) change.grade = grade;
+    shifts.push(change);
+    log('shift', `Shift to ${gear + 1} at ${round(from)} rpm and ${round(vel.x / MPH)} mph`, patch);
+  }
+  function advance(input) {
+    const i = tick++;
     time = i * dt;
     const v = vel.x, feet = distance / FT, sf = road.sampleAt((body.x + r.cgToFront) / FT), sr = road.sampleAt((body.x - r.cgToRear) / FT), main = rearMain ? B : F, mainRoad = rearMain ? sr : sf, patch = mainRoad.patch;
     // --- gearbox and engine: reads driven wheel speed, returns axle torque ---
@@ -520,19 +544,25 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
     const wheelRpm = rpmOf(driven, gear), roadNext = gear + 1 < D.gears.length ? rpmOf(v / R, gear + 1) : 0;
     limiterSec = wheelRpm >= D.shiftAt ? limiterSec + dt : 0;
     // Shift when the car can pull the next gear, or short-shift out of a long spin.
-    if (gear + 1 < D.gears.length && time >= shiftEnd + engageSec && limiterSec > 0 && (roadNext > .42 * D.redline || limiterSec > .35 && roadNext > .2 * D.redline)) {
-      shiftFrom = Math.min(D.redline, wheelRpm); gear++; shiftEnd = time + D.shiftTime; engageFrom = shiftEnd; engageSec = .04; limiterSec = 0;
-      shifts.push({ time: round(time, 4), feet: round(feet, 1), gear: gear + 1, from: round(shiftFrom), to: round(Math.min(shiftFrom, rpmOf(driven, gear))) });
-      log('shift', `Shift to ${gear + 1} at ${round(shiftFrom)} rpm and ${round(v / MPH)} mph`, patch, feet);
+    if (!interactive && gear + 1 < D.gears.length && time >= shiftEnd + engageSec && limiterSec > 0 && (roadNext > .42 * D.redline || limiterSec > .35 && roadNext > .2 * D.redline)) {
+      const from = Math.min(D.redline, wheelRpm);
+      changeGear(1, from, Math.min(from, rpmOf(driven, gear + 1)), D.shiftTime, patch);
     }
-    const ratio = D.gears[gear] * D.final, shifting = time < shiftEnd, locked = rpmOf(driven, gear), floor = gear === 0 ? D.launch : D.idle;
-    const rpm = clamp(shifting ? locked + (shiftFrom - locked) * (shiftEnd - time) / D.shiftTime : Math.max(locked, floor), D.idle, D.redline), coupled = !shifting && locked >= floor;
+    if (interactive && (gear > 0 || input.throttle < .05)) launchFloor = Math.max(D.idle, launchFloor - 3800 * dt);
+    const ratio = D.gears[gear] * D.final, shifting = time < shiftEnd, locked = rpmOf(driven, gear), floor = gear === 0 ? launchFloor : D.idle;
+    const disconnected = interactive && input.clutch;
+    const freeRpm = disconnected ? liveRpm + dt * (input.throttle > 0 ? 8800 * input.throttle : -3800) : Math.max(locked, floor);
+    const rpm = clamp(shifting ? locked + (shiftFrom - locked) * (shiftEnd - time) / shiftDuration : freeRpm, D.idle, D.redline);
+    const coupled = !shifting && !disconnected && locked >= floor;
     // A driver lifts when the nose climbs too far. Wheelie bars make that unnecessary.
     lift += (clamp(1 - (body.pitch / RAD - 8) / 5, .1, 1) - lift) * (1 - Math.exp(-dt / .05));
-    const limiter = clamp((D.redline - rpm) / 60, 0, 1), load = shifting ? 0 : D.maxLoad * limiter * lift * (coupled ? pedal : 1), out = D.step(rpm, gear + 1, load, dt, state), engine = typeof out === 'number' ? { tq: out } : out;
+    const limiter = clamp((D.redline - rpm) / 60, 0, 1);
+    const load = shifting || disconnected ? 0 : D.maxLoad * limiter * lift * (interactive ? input.throttle : coupled ? pedal : 1);
+    const out = interactive ? D.step(rpm, gear + 1, load, dt, state, input.nitrous && load > 0) : D.step(rpm, gear + 1, load, dt, state);
+    const engine = typeof out === 'number' ? { tq: out } : out;
     if (!engine || !finite(engine.tq)) throw new TypeError('The engine step must return finite torque in lb-ft');
     if (engine.state !== undefined) state = engine.state;
-    const clutch = shifting ? 0 : smooth((time - engageFrom) / engageSec);
+    const clutch = shifting || disconnected ? 0 : smooth((time - engageFrom) / engageSec);
     const fullTorque = load > 0 ? Math.max(0, engine.tq) * NM * ratio * D.efficiency / (coupled ? Math.max(.2, pedal) : 1) : 0;
     if (driver) {
       const lag = tau => 1 - Math.exp(-dt / tau);
@@ -576,6 +606,7 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
     const air = v + windAt(track, feet) * MPH, drag = .5 * rho * r.cdA * air * Math.abs(air), rolling = v > .05 ? r.rollCoef * (F.N + B.N) : 0, slope = M * G * (sf.elevationM - sr.elevationM) / L;
     const freeMass = ((frontDriven ? 0 : F.N > 0 ? 1 : 0) + (rearDriven ? 0 : 1)) * r.axleWheelInertia / (R * R);
     let ax = (fxF + fxR - drag - rolling - slope) / (M + freeMass);
+    if (interactive && input.brake) ax -= .95 * G;
     if (v <= 0 && ax < 0) ax = 0;
 
     // --- telemetry ---
@@ -612,15 +643,19 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
       if (time - seamWatch.from > .16) { const w = seamWatch; seamWatch = null; log('seam_bump', `Rear tires crossed the ${w.f.heightMm.toFixed(1)} mm ${w.f.label}: load swung ${round(w.lo / LBF)} to ${round(w.hi / LBF)} lb`, w.patch, feet); }
     }
     if (barForce > 0) { if (barOff > .08) { barHits++; log('wheelie_bar', `Wheelie bars touched down at ${(body.pitch / RAD).toFixed(1)} deg of pitch`, sr.patch, feet); } barOff = 0; barPeak = Math.max(barPeak, barForce); } else barOff += dt;
-    const done = rawTimes[FINISH] != null;
-    if (i % traceEvery === 0 || (time <= captureSec + 1e-9 && i % frameEvery === 0)) {
+    if (interactive || i % traceEvery === 0 || (time <= captureSec + 1e-9 && i % frameEvery === 0)) {
       const status = shifting ? 'Shifting' : barForce > 0 ? 'On the bars' : time < hop.active ? 'Wheel hop' : spinNow ? 'Wheelspin' : limiter < 1 ? 'Rev limit' : airF > .01 ? 'Wheels up' : !coupled ? 'Launching' : 'Hooked';
-      const row = { mph: round(v / MPH, 3), rpm: round(rpm, 1), gear: gear + 1, status };
+      if (interactive) {
+        liveRpm = rpm; liveStatus = disconnected && !shifting ? 'Clutch' : status;
+        smoke = clamp(smoke + dt * (spinNow ? 3.2 : -3), 0, 1);
+        if (limiter < 1) flame = .05;
+      }
+      const row = { mph: round(v / MPH, 3), rpm: round(rpm, 1), gear: gear + 1, status: interactive ? liveStatus : status };
       if (time <= captureSec + 1e-9 && i % frameEvery === 0) launchFrames.push(frame(feet, mainRoad, row));
       if (i % traceEvery === 0) trace.push(sample(time, feet, row));
     }
     function sample(t, ft, row) {
-      return { t: round(t, 4), feet: round(ft, 2), ...row, psi: round(engine.psi || 0, 2), crankHp: round(engine.crankHp ?? engine.tq * rpm / 5252, 1), axleTorqueNm: round(axleTorque, 0), forceN: round(roadF + roadR, 0), accelG: round(ax / G, 3), pedalPct: round(pedal * 100), pitchDeg: round(body.pitch / RAD, 3),
+      return { t: round(t, 4), feet: round(ft, 2), ...row, psi: round(engine.psi || 0, 2), crankHp: round(engine.crankHp ?? engine.tq * rpm / 5252, 1), axleTorqueNm: round(axleTorque, 0), forceN: round(roadF + roadR, 0), accelG: round(ax / G, 3), pedalPct: round((interactive ? input.throttle : pedal) * 100), pitchDeg: round(body.pitch / RAD, 3),
         frontCompMm: round(F.comp * 1000, 1), rearCompMm: round(B.comp * 1000, 1), frontNormalLb: round(F.N / LBF, 0), rearNormalLb: round(B.N / LBF, 0), slip: round(main.show, 3), wheelMph: round(main.w * R / MPH, 2), wrinkleDeg: round(main.phi / RAD, 2),
         tireTempC: round(tireTemp, 1), barForceLb: round(barForce / LBF, 0), windMph: round(windAt(track, ft), 1), elevationMm: round(sr.elevationM * 1000, 2), gripMult: round(mainRoad.gripMult, 4), patch: patch.label, patchIndex: mainRoad.patchIndex };
     }
@@ -633,26 +668,172 @@ function simulatePass(drivetrain, rig, track, opts = {}) {
     if (rawZero60 === null && nextV >= 60 * MPH) rawZero60 = time + dt * (60 * MPH - v) / (nextV - v);
     body.x += nextD - distance; distance = nextD; vel.x = nextV;
     if (!finite(body.z + body.pitch + vel.z + vel.q + F.z + B.z + F.w + B.w + distance)) throw new RangeError('The chassis solver diverged');
-    if (!done && rawTimes[FINISH] != null) {
+    if (rawTimes[FINISH] != null) {
       const end = rawTimes[FINISH], part = (end - time) / dt;
       if (rawZero60 > end) rawZero60 = null;
       if (end - time < 5e-4 && trace[trace.length - 1].t === round(time, 4)) trace.pop();                    // the last sample would share its time stamp
       trace.push(sample(end, FINISH, { mph: round((v + (nextV - v) * part) / MPH, 3), rpm: round(rpm, 1), gear: gear + 1, status: 'Finish' }));
-      break;
+      if (interactive) {
+        body.x += FINISH * FT - distance; distance = FINISH * FT; time = end;
+        vel.x = v + (nextV - v) * part; liveStatus = 'Finish';
+      }
+      return true;
     }
+    time = tick * dt;
+    return interactive ? tick >= MAX_TIME * perStep : tick > MAX_TIME * perStep;
   }
 
-  // Strip clock starts after 1 ft of rollout, like RaceLab.
-  const times = {}; if (rollout != null) for (const ft of BEAMS) if (rawTimes[ft] != null) times[ft] = rawTimes[ft] - rollout;
-  const trapAt = ft => times[ft] != null ? 66 * FT / (times[ft] - times[ft - 66]) / MPH : null, zero60 = rawZero60 != null && rollout != null && rawZero60 >= rollout ? rawZero60 - rollout : null;
-  const worstIndex = perPatch.reduce((w, p, i) => p.lost + p.spin * 1e-3 > perPatch[w].lost + perPatch[w].spin * 1e-3 || !perPatch[w].spin && !p.spin && track.patches[i].gripMult < track.patches[w].gripMult ? i : w, 0), wp = track.patches[worstIndex];
-  const hookScore = round(clamp(100 * (1 - 1.35 * (askImpulse ? lostImpulse / askImpulse : 0)) - Math.min(20, 1.5 * hopCount), 0, 100), 1);
-  const runInfo = { hookScore, peakG: round(peakG, 3), peakPitchDeg: round(peakPitch / RAD, 2), maxFrontLiftIn: round(frontRise / IN, 2), maxFrontTireAirIn: round(frontAir / IN, 2), maxRearSquatIn: round(squat / IN, 2), peakWrinkleDeg: round(peakWrinkle / RAD, 2), maxSlipRatio: round(maxSlip, 3),
-    spinTimeSec: round(spinTime, 3), wheelHopCount: hopCount, wheelieBarHits: barHits, wheelieBarPeakLb: round(barPeak / LBF, 0), antiSquatPct: r.antiSquatPct, tireTempEndC: round(tireTemp, 1),
-    worstPatch: { id: wp.id, label: wp.label, kind: wp.kind, startFt: wp.startFt, endFt: wp.endFt, gripMult: wp.gripMult, spinTimeSec: round(perPatch[worstIndex].spin, 3) }, patchEvents: events, summary: '' };
-  const result = { preset: track.preset, seed: track.seed, launchRpm: D.launch, shiftAt: D.shiftAt, rollout, times, rawTimes, et: times[FINISH] ?? null, rawEt: rawTimes[FINISH] ?? null, trap: trapAt(1320), eighthTrap: trapAt(660), sixtyFt: times[60] ?? null, zero60, rawZero60, shifts, launchFrames, trace, runInfo };
-  runInfo.summary = summarize(result, r, track);
-  return result;
+  if (!interactive) {
+    while (!advance()) { /* run to the last beam or timeout */ }
+    return finishPass();
+  }
+
+  // The car is settled at the beam. Only the driven rims turn in the burnout box.
+  const controlMode = opts.controlMode ?? 'tap', treeMode = opts.treeMode ?? 'sportsman';
+  if (!['tap', 'clutch'].includes(controlMode)) throw new RangeError('Unknown control mode');
+  if (!['sportsman', 'pro'].includes(treeMode)) throw new RangeError('Unknown tree mode');
+  const manual = controlMode === 'clutch', pro = treeMode === 'pro', greenTime = pro ? .4 : 1.5;
+  const antiLag = opts.antiLag ?? drivetrain.setup?.appliedTune?.antiLag;
+  const boostTarget = number('stageBoostEnergy', opts.stageBoostEnergy, antiLag ? state?.energy || .55 : 0, 0, 1);
+  const shiftGrades = [];
+  let phase = 'staged', treeTicks = 0, pending = 0, reactionTime = null, foul = false, result = null;
+  let launchRpmActual = null, tireTempLaunch = null, clutchDown = false, callout = null;
+  let smoke = 0, flame = 0, bounce = 0, spin = 0;
+  const mainSurface = () => road.sampleAt((body.x + (rearMain ? -r.cgToRear : r.cgToFront)) / FT);
+  const announce = (text, tone = 'mint', duration = 1) => { callout = { text, tone, until: time + duration }; };
+
+  function startBurnout() {
+    if (phase !== 'staged') return false;
+    phase = 'burnout';
+    announce('Hold gas to heat tires', 'amber');
+    return true;
+  }
+  function stage() {
+    if (phase !== 'burnout' && phase !== 'staged') return false;
+    phase = 'staged'; liveRpm = D.idle; smoke = flame = spin = bounce = 0;
+    F.show = B.show = 0;
+    announce(manual ? 'Hold clutch and gas' : 'Shift into first on green');
+    return true;
+  }
+  function startTree() {
+    if (phase === 'burnout') stage();
+    if (phase !== 'staged') return false;
+    phase = 'tree';
+    announce(pro ? 'Pro tree' : 'Sportsman tree', 'amber');
+    return true;
+  }
+  function launch() {
+    reactionTime = treeTicks / HZ - greenTime; foul = reactionTime < 0;
+    launchFloor = launchRpmActual = liveRpm; tireTempLaunch = tireTemp;
+    phase = 'running'; flame = .12;
+    announce(foul ? 'Red light foul' : 'Launch ' + reactionTime.toFixed(3) + ' s', foul ? 'hot' : 'mint', 1.4);
+  }
+  function shift(direction, clutch = clutchDown) {
+    if (direction > 0 && phase === 'burnout') return stage();
+    if (direction > 0 && phase === 'tree' && !manual) { launch(); return true; }
+    const next = gear + direction;
+    if (phase !== 'running' || time < shiftEnd || next < 0 || next >= D.gears.length) return false;
+    const grind = manual && !clutch && (drivetrain.setup?.transType ?? drivetrain.transType ?? 'manual') === 'manual';
+    const grade = grind ? 'grind' : direction < 0 ? 'down' : liveRpm >= D.redline - 80 ? 'late'
+      : Math.abs(liveRpm - D.shiftAt) <= 320 ? 'perfect' : liveRpm < D.shiftAt ? 'early' : 'good';
+    const duration = D.shiftTime * (direction < 0 ? .85 : 1) + (grind ? .09 : 0);
+    const to = clamp(liveRpm * D.gears[next] / D.gears[gear], D.idle, D.redline);
+    changeGear(direction, liveRpm, to, duration, mainSurface().patch, grade);
+    shiftGrades.push(grade); flame = .14; liveStatus = 'Shifting';
+    announce(grade === 'grind' ? 'No clutch · grind' : grade.toUpperCase() + ' shift',
+      grind || grade === 'late' ? 'hot' : grade === 'early' ? 'amber' : 'mint');
+    return true;
+  }
+
+  function prepare(throttle) {
+    let load;
+    if (phase === 'burnout') {
+      const target = lerp(D.idle, D.redline - 250, throttle);
+      liveRpm += (target - liveRpm) * (1 - Math.exp(-dt * 7));
+      const speed = throttle > .15 ? liveRpm * TAU / (60 * D.gears[0] * D.final) : 0;
+      spin += (speed - spin) * (1 - Math.exp(-dt * 9));
+      for (const wheel of [F, B]) {
+        if (wheel === F ? frontDriven : rearDriven) {
+          wheel.angle += spin * dt;
+          wheel.show = spin * R / 3;
+        }
+      }
+      const heating = spin * R > 2;
+      tireTemp = clamp(tireTemp + dt * (heating ? 4.2 + .85 * spin * R : -1.2), 20, 160);
+      smoke = clamp(smoke + dt * (heating ? 2.4 : -2.2), 0, 1);
+      load = throttle * D.maxLoad;
+    } else {
+      if (phase === 'tree') treeTicks++;
+      const rev = (2600 + throttle * 5800) / (1 + D.crankI * 2.5);
+      liveRpm = clamp(liveRpm + dt * (throttle > .05 ? rev : -3800), D.idle, D.launch);
+      const staging = throttle > .1 && liveRpm >= D.launch - 150;
+      bounce = staging ? bounce + dt : 0;
+      if (staging) {
+        liveRpm = Math.max(D.idle, Math.min(liveRpm, D.launch - 110 * Math.max(0, Math.sin(bounce * 48))));
+        if (antiLag || liveRpm <= D.launch - 80) flame = .06;
+        if (finite(state?.energy) && state.energy < boostTarget)
+          state = { ...state, energy: lerp(state.energy, boostTarget, 1 - Math.exp(-dt / .12)) };
+      }
+      load = throttle * D.maxLoad * (staging ? .72 : .45);
+      tireTemp += dt * .006 * (track.trackTempC - tireTemp);
+    }
+    // Carry the same engine state through the two-step and the pass. Never spray on the line.
+    if (drivetrain.stepEngine) {
+      const out = D.step(liveRpm, 1, load, dt, state, false);
+      if (out.state !== undefined) state = out.state;
+    }
+  }
+  function step(seconds, input = {}) {
+    const throttle = clamp(Number(input.throttle) || 0, 0, 1);
+    const controls = { throttle, clutch: manual && !!input.clutch, brake: !!input.brake, nitrous: !!input.nitrous && throttle > .85 };
+    // Accumulate fractional ticks. Even a long pause can advance at most twelve steps.
+    pending += clamp(Number(seconds) || 0, 0, .05) * HZ;
+    while (pending >= 1 - 1e-10 && phase !== 'finished') {
+      pending = Math.max(0, pending - 1);
+      flame = Math.max(0, flame - dt);
+      clutchDown = controls.clutch;
+      if (phase === 'tree' && manual && !clutchDown && (throttle > .1 || treeTicks / HZ >= greenTime)) launch();
+      if (phase !== 'running') prepare(throttle);
+      else if (advance(controls)) {
+        phase = 'finished';
+        result = { ...finishPass(), interactive: true, controlMode, treeMode, reactionTime, foul, launchRpmActual, tireTempLaunch, shiftGrades };
+      }
+    }
+    return snapshot();
+  }
+  function snapshot() {
+    const treeTime = treeTicks / HZ, staged = phase !== 'burnout', onLine = phase === 'tree' || phase === 'staged';
+    const amber = phase === 'tree' && treeTime < greenTime;
+    const bulbs = { preStage: staged, stage: staged, amber1: amber && (pro || treeTime < .5),
+      amber2: amber && (pro || treeTime >= .5 && treeTime < 1), amber3: amber && (pro || treeTime >= 1),
+      green: !foul && treeTime >= greenTime, red: foul };
+    const shiftLight = liveRpm >= D.redline - 80 ? 'limiter' : liveRpm >= D.shiftAt - 120 ? 'shift' : liveRpm >= D.shiftAt - 700 ? 'warn' : 'off';
+    const feet = distance / FT, mph = vel.x / MPH, displayGear = onLine && !manual ? 0 : gear + 1;
+    const status = phase === 'burnout' ? 'Burnout' : onLine ? (phase === 'tree' ? 'Tree' : 'Staged') : liveStatus;
+    return { phase, bulbs, treeTime, greenTime, reactionTime, foul, controlMode, treeMode,
+      gear: displayGear, maxGear: D.gears.length, rpm: liveRpm, redline: D.redline, shiftAt: D.shiftAt, launchRpm: D.launch,
+      mph, feet, time, stripTime: rollout == null ? 0 : time - rollout, tireTempC: tireTemp,
+      tireGripFactor: tireTempFactor(r.tireKind, tireTemp), smoke, flaming: flame > 0, shiftLight,
+      stageBoostEnergy: state?.energy ?? 0, callout: callout && time <= callout.until ? { ...callout } : null,
+      frame: frame(feet, mainSurface(), { mph: round(mph, 3), rpm: round(liveRpm, 1), gear: displayGear, status }),
+      patchEvents: events.map(e => ({ ...e })), finished: phase === 'finished', result };
+  }
+  if (opts.startPhase === 'burnout') startBurnout();
+  return { startBurnout, stage, startTree, shiftUp: clutch => shift(1, clutch), shiftDown: clutch => shift(-1, clutch), step, snapshot };
+
+  function finishPass() {
+    // Strip clock starts after 1 ft of rollout, like RaceLab.
+    const times = {}; if (rollout != null) for (const ft of BEAMS) if (rawTimes[ft] != null) times[ft] = rawTimes[ft] - rollout;
+    const trapAt = ft => times[ft] != null ? 66 * FT / (times[ft] - times[ft - 66]) / MPH : null, zero60 = rawZero60 != null && rollout != null && rawZero60 >= rollout ? rawZero60 - rollout : null;
+    const worstIndex = perPatch.reduce((w, p, i) => p.lost + p.spin * 1e-3 > perPatch[w].lost + perPatch[w].spin * 1e-3 || !perPatch[w].spin && !p.spin && track.patches[i].gripMult < track.patches[w].gripMult ? i : w, 0), wp = track.patches[worstIndex];
+    const hookScore = round(clamp(100 * (1 - 1.35 * (askImpulse ? lostImpulse / askImpulse : 0)) - Math.min(20, 1.5 * hopCount), 0, 100), 1);
+    const runInfo = { hookScore, peakG: round(peakG, 3), peakPitchDeg: round(peakPitch / RAD, 2), maxFrontLiftIn: round(frontRise / IN, 2), maxFrontTireAirIn: round(frontAir / IN, 2), maxRearSquatIn: round(squat / IN, 2), peakWrinkleDeg: round(peakWrinkle / RAD, 2), maxSlipRatio: round(maxSlip, 3),
+      spinTimeSec: round(spinTime, 3), wheelHopCount: hopCount, wheelieBarHits: barHits, wheelieBarPeakLb: round(barPeak / LBF, 0), antiSquatPct: r.antiSquatPct, tireTempEndC: round(tireTemp, 1),
+      worstPatch: { id: wp.id, label: wp.label, kind: wp.kind, startFt: wp.startFt, endFt: wp.endFt, gripMult: wp.gripMult, spinTimeSec: round(perPatch[worstIndex].spin, 3) }, patchEvents: events, summary: '' };
+    const result = { preset: track.preset, seed: track.seed, launchRpm: D.launch, shiftAt: D.shiftAt, rollout, times, rawTimes, et: times[FINISH] ?? null, rawEt: rawTimes[FINISH] ?? null, trap: trapAt(1320), eighthTrap: trapAt(660), sixtyFt: times[60] ?? null, zero60, rawZero60, shifts, launchFrames, trace, runInfo };
+    runInfo.summary = summarize(result, r, track);
+    return result;
+  }
 }
 function summarize(p, r, track) {
   const i = p.runInfo, out = [`${r.tireLabel} at ${r.tirePsi} psi on ${track.name}: 60 ft in ${p.sixtyFt == null ? 'no time' : p.sixtyFt.toFixed(3) + ' s'}, peak ${i.peakG.toFixed(2)} g.`];
@@ -661,6 +842,48 @@ function summarize(p, r, track) {
   if (i.maxFrontTireAirIn > .5) out.push(`Front tires came up ${i.maxFrontTireAirIn.toFixed(1)} in.`);
   if (i.wheelieBarHits) out.push(`The wheelie bars carried up to ${i.wheelieBarPeakLb} lb.`);
   return out.join(' ');
+}
+
+// ---------- opponent ----------
+const SKILLS = deepFreeze({
+  rookie: { reaction: [.22, .42], launch: -350, shift: -400 },
+  club: { reaction: [.09, .22], launch: -100, shift: -120 },
+  pro: { reaction: [.02, .09], launch: 0, shift: 0 }
+});
+/** Reaction and total time are measured from green. Offsets in rpm replace the skill's defaults. */
+function runAiOpponent(drivetrain, rig, track, opts = {}) {
+  const skill = opts.skill ?? 'club', seed = opts.seed ?? track.seed;
+  if (!has(SKILLS, skill)) throw new RangeError('Unknown opponent skill');
+  if (!Number.isSafeInteger(seed)) throw new TypeError('seed must be an integer');
+  const profile = SKILLS[skill], [min, max] = profile.reaction;
+  const reactionTime = lerp(min, max, mulberry32(seed)());
+  const D = readDrivetrain(drivetrain, opts, false);
+  const pass = simulatePass(drivetrain, rig, track, { ...opts,
+    launchRpm: D.launch + number('launchOffset', opts.launchOffset, profile.launch),
+    shiftAt: D.shiftAt + number('shiftOffset', opts.shiftOffset, profile.shift) });
+  const totalTime = pass.et == null ? null : reactionTime + pass.et;
+  const rows = pass.trace, last = rows.length - 1;
+  function sampleAtTime(t) {
+    if (t <= reactionTime) return { ...rows[0], feet: 0, mph: 0, status: 'Staged', finished: false };
+    if (totalTime != null && t >= totalTime) return { ...rows[last], finished: true };
+    // Trace time includes the rollout. Blend it in over the launch so the first foot
+    // doesn't jump at green and all timed beams from 60 ft onwards line up with ET.
+    const elapsed = t - reactionTime;
+    const raw = elapsed + (pass.rollout || 0) * smooth(elapsed / (pass.sixtyFt || MAX_TIME));
+    if (raw >= rows[last].t) return { ...rows[last], finished: false };
+    let lo = 0, hi = last;
+    while (hi - lo > 1) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid].t <= raw) lo = mid; else hi = mid;
+    }
+    const a = rows[lo], b = rows[hi], fraction = (raw - a.t) / (b.t - a.t);
+    const sample = { ...a, finished: false };
+    for (const key of Object.keys(a)) {
+      if (finite(a[key]) && key !== 'gear' && key !== 'patchIndex') sample[key] = lerp(a[key], b[key], fraction);
+    }
+    return sample;
+  }
+  return { skill, seed, reactionTime, foul: false, totalTime, pass, sampleAtTime };
 }
 
 // ---------- variants ----------
@@ -679,5 +902,5 @@ function runVariants(drivetrain, rig, presetId, seeds = [1, 2, 3, 4, 5], opts = 
     bestSixty: sixties[0] ?? null, worstSixty: sixties[sixties.length - 1] ?? null, sixtySpread: sixties.length ? sixties[sixties.length - 1] - sixties[0] : null, consistencyGrade } };
 }
 
-return { HZ, BEAMS, TRACK_PRESETS, SUSPENSIONS, LINKS, TIRES, TIRE_OF, BODY_PARTS, SHAFT_PARTS, TUNE_LIMITS, generateTrack, attachSampler, windAt, buildRig, tireTempFactor, tirePressureFactor, fromRaceLab, simulatePass, runVariants, mulberry32 };
+return { HZ, BEAMS, TRACK_PRESETS, SUSPENSIONS, LINKS, TIRES, TIRE_OF, BODY_PARTS, SHAFT_PARTS, TUNE_LIMITS, generateTrack, attachSampler, windAt, buildRig, tireTempFactor, tirePressureFactor, fromRaceLab, simulatePass, runVariants, mulberry32, createInteractiveSession, runAiOpponent };
 });
