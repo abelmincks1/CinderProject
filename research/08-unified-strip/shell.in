@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CINDER · Unified drag strip</title>
+<style>
+@font-face{font-family:Barlow;font-weight:700;src:url(data:font/ttf;base64,__FONT__) format("truetype")}
+:root{color-scheme:dark;--ink:#f2f5f6;--sub:#a6b3be;--line:#31404c;--hot:#ff8053;--mint:#70e6c3;--amber:#edbd77;--coral:#ff5a5a;--coral-text:#ff8a8a;--cyan:#66d9ff;--bg:#0b1117;--panel:#141e26;--field:#0d151d;--top:101px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:calc(var(--top) + 60px)}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+main{max-width:1180px;margin:auto;padding:10px max(12px,env(safe-area-inset-right)) 32px max(12px,env(safe-area-inset-left))}
+h1,h2,h3,h4,p,dl,dd{margin:0}
+h2{font:700 23px/1.1 Barlow,system-ui,sans-serif}h3{font-size:15px}
+.sub,.note{color:var(--sub);font-size:13px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+.mt{margin-top:12px}.box{background:var(--panel);border:1px solid #26343e;border-radius:14px;padding:16px;margin-bottom:12px}
+/* header and tabs */
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:0 max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.bar{display:flex;align-items:center;gap:10px;height:52px}
+.logo{font:700 22px/1 Barlow,system-ui,sans-serif;letter-spacing:2px;white-space:nowrap}.logo i{display:inline-block;width:6px;height:16px;background:var(--hot);transform:skew(-18deg);margin-right:4px}
+#carPill{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;color:var(--sub);background:var(--panel);border:1px solid #26343e;border-radius:20px;padding:6px 12px}
+#soundBtn{width:auto;flex:none;padding:4px 10px;font-size:13px}
+nav{display:grid;grid-template-columns:.85fr .85fr 1.45fr .85fr;height:48px}
+nav button{min-height:48px;border:0;border-radius:0;background:none;color:var(--sub);font-size:15px;padding:4px 2px;border-bottom:3px solid transparent;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--hot)}
+/* controls */
+label{display:block;color:var(--sub);font-size:13px}
+select,input,button,.btn{width:100%;min-height:44px;font:inherit;font-size:16px;border-radius:9px;border:1px solid #435362;color:var(--ink);background:var(--field);padding:7px 10px}
+select{text-overflow:ellipsis}label>select,label>input{margin-top:4px}
+button,.btn{cursor:pointer;font-weight:650;font-size:14px;background:#22303c;touch-action:manipulation}
+button:hover:not(:disabled),.btn:hover{border-color:var(--mint)}nav button:hover:not(:disabled){border-color:transparent transparent var(--line)}nav button[aria-selected=true]:hover{border-bottom-color:var(--hot)}
+:disabled{cursor:not-allowed}button:disabled,select:disabled{color:var(--sub);background:#111920;border-style:dashed}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+input[type=range]{height:44px;padding:0;border:0;background:none;accent-color:var(--hot);margin:0;touch-action:pan-y}
+input[type=range]:disabled{opacity:.4}input[aria-invalid=true]{border:2px solid var(--coral)}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.primary{background:var(--hot);color:#1d1009;border-color:transparent}
+button[aria-pressed=true]{background:#17352f;border-color:var(--mint);color:var(--mint)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}.seg button{padding:4px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.tag{display:inline-block;font:700 12px/1.35 system-ui,sans-serif;border:1px solid currentColor;border-radius:5px;padding:2px 7px;color:var(--amber)}
+.tag.ok{color:var(--mint)}.tag.bad{color:var(--coral-text);border-style:dotted}.tag.warn{border-style:dashed}.tag.mute{color:var(--sub)}
+.alert{border:1px solid var(--amber);border-left-width:5px;border-radius:8px;background:#2a2419;padding:9px 12px;margin:0 0 12px}
+.alert.bad{border-color:var(--coral);background:#2d191c}.alert ul,.list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}.alert button{width:auto;margin-top:8px}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));z-index:9;background:#17352f;border:1px solid var(--mint);border-radius:10px;padding:10px 14px;font-size:14px;pointer-events:none}
+canvas{display:block;width:100%;border-radius:10px;background:#0a1016}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
+.grid>div{background:#0e171f;border:1px solid #24333f;border-radius:8px;padding:7px 9px}.grid dt{color:var(--sub);font-size:12px}.grid dd{font-weight:650;font-size:15px}
+/* race */
+#race{display:grid;gap:8px;max-width:1040px;margin:auto}
+.options{display:grid;grid-template-columns:1.2fr 1.2fr 1fr;gap:6px}.options label{font-size:12px}.options select{margin-top:2px;padding:6px 4px 6px 8px;font-size:14px}
+.view{position:relative}#view{height:250px;touch-action:pan-y}
+#tree{position:absolute;right:8px;top:62px;display:grid;gap:4px;justify-items:center;background:rgba(8,13,18,.8);border:1px solid #435362;border-radius:8px;padding:6px 8px}
+#tree i{width:13px;height:13px;border-radius:50%;background:#26323c}#tree i.white{width:18px;height:6px;border-radius:3px}
+#tree i.on{background:var(--amber);box-shadow:0 0 9px var(--amber)}#tree i.white.on{background:#fff;box-shadow:0 0 7px #fff}#tree i.green.on{background:#45f08b;box-shadow:0 0 11px #45f08b}#tree i.red.on{background:var(--coral);box-shadow:0 0 11px var(--coral)}
+#callout{position:absolute;right:6px;bottom:6px;background:rgba(8,13,18,.86);border-radius:8px;padding:5px 12px;font:700 19px/1.2 Barlow,system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.mint{color:var(--mint)}.amber{color:var(--amber)}.hot{color:var(--coral-text)}
+#leds{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}#leds i{height:9px;border-radius:5px;background:#1d2932}
+#leds i.on{background:#45f08b}#leds i.on.mid{background:var(--amber)}#leds i.on.high{background:var(--coral)}#leds.limit i{background:var(--coral)}#leds.spin i.on.on{background:var(--amber)}
+.tach{position:relative;height:26px;border-radius:7px;background:#0e171f;border:1px solid #24333f;overflow:hidden;margin-top:5px}
+#tachFill{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:linear-gradient(90deg,#275e54,#70e6c3 65%,#edbd77 82%,#ff5a5a)}
+#tachMark{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+#rpm{position:absolute;left:8px;top:2px;font:700 18px/22px Barlow,system-ui,sans-serif;text-shadow:0 0 4px #000,0 0 2px #000}
+.read{display:grid;grid-template-columns:.7fr 1fr 1fr 1.25fr;gap:6px}.read>div{background:var(--panel);border-radius:8px;padding:3px 8px;white-space:nowrap}.read b{font:700 23px/1.1 Barlow,system-ui,sans-serif}.read span{color:var(--sub);font-size:12px;margin-left:4px}
+.stagebtns{display:grid;grid-template-columns:1fr 1.25fr .7fr;gap:6px}.stagebtns button{min-height:48px;padding:4px}
+#hint{min-height:20px;text-align:center}
+.pads{display:grid;grid-template-columns:1fr 1.1fr;gap:10px}.pad{display:grid;gap:8px;user-select:none;-webkit-user-select:none;touch-action:none}.padR{display:flex;flex-direction:column}
+.pedal{min-height:54px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border-width:2px;font-size:14px;letter-spacing:.3px;padding:6px 4px}
+#gasBtn{flex:1;min-height:116px;background:#132a27;border-color:var(--mint);color:var(--mint);font-size:18px}#clutchBtn{background:#232833;border-color:var(--amber);color:var(--amber)}#nosBtn{background:#122733;border-color:var(--cyan);color:var(--cyan)}
+#shiftUpBtn.ready{background:var(--hot);border-color:var(--hot);color:#1d1009}
+.pedal.held{background:#344858}#gasBtn.held{background:var(--mint);color:#0b1715}#clutchBtn.held{background:var(--amber);color:#1b1407}#nosBtn.held{background:var(--cyan);color:#081720}
+#result{border-width:2px;margin:0;text-align:center}#result.win{border-color:var(--mint)}#result.lose{border-color:var(--coral)}
+#outcome{font:700 32px/1 Barlow,system-ui,sans-serif}.win #outcome{color:var(--mint)}.lose #outcome{color:var(--coral-text)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.tiles b{display:block;font:700 25px/1.1 Barlow,system-ui,sans-serif}
+#replay{margin:0}.transport{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:6px}
+/* parts */
+.starters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.starters button{text-align:left;padding:8px 10px;line-height:1.25;min-height:56px}.starters button:last-child{grid-column:1/-1}.starters small{display:block;font-weight:500;color:var(--sub);font-size:12px}
+.build{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.build button{grid-column:1/-1}.build b{display:block;font:700 26px/1.1 Barlow,system-ui,sans-serif}
+.meter{height:8px;border-radius:5px;background:#0e171f;overflow:hidden;margin:8px 0 6px}#budgetFill{height:100%;width:100%;transform-origin:left;background:var(--mint)}#budgetFill.over{background:var(--amber)}
+.cats{position:sticky;top:var(--top);z-index:3;background:var(--bg);margin:0 -12px 10px;padding:8px 12px;display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain}
+.cats::-webkit-scrollbar{display:none}.cats button{width:auto;flex:none;scroll-snap-align:center;border-radius:24px;padding:6px 14px;white-space:nowrap}.cats span{display:inline-block;margin-left:6px;min-width:20px;border-radius:10px;background:var(--hot);color:#1d1009;font-size:12px;line-height:20px;text-align:center}
+.find{display:grid;grid-template-columns:1fr 1fr;gap:8px}.find input{grid-column:1/-1}
+.cards{display:grid;gap:10px;margin-top:6px}.cards h3{grid-column:1/-1;margin:12px 0 0;color:var(--sub);font-size:14px}
+.card{background:var(--panel);border:1px solid #26343e;border-radius:14px;padding:14px;display:grid;gap:9px;align-content:start}.card.installed{border-color:var(--mint)}.card.amber{border-style:dashed}.card.red{border-style:dotted}
+.card .head{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start}.card h4{font-size:16px;line-height:1.3}.card .price{font-weight:700;color:var(--ink)}
+.card .tags{display:flex;gap:6px;flex-wrap:wrap}.card p{font-size:14px;color:#cfd8de}.card .why{font-size:13px;color:var(--sub)}.card button{min-height:48px;font-size:15px;align-self:end}
+.card button.go{background:#17352f;border-color:var(--mint);color:var(--mint)}
+.c1{color:var(--mint)}.c2{color:#9bd0ef}.c3{color:var(--amber)}.c4{color:var(--hot)}.c5{color:var(--coral-text)}
+/* tune */
+.cols{display:grid;gap:12px}.cols .box{margin:0}
+#ribbon{height:168px}.ctls{display:grid;column-gap:28px}.ctl{padding:12px 0;border-bottom:1px solid #22303a}.ctl .head{display:flex;justify-content:space-between;gap:8px}.ctl.locked .head{color:var(--sub)}.ctl.locked .head b::after{content:" · locked"}
+/* slips */
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);text-align:right;padding:8px 4px;font-weight:500}tr>:first-child{text-align:left}thead th{color:var(--sub);font-size:13px}
+.event{display:grid;grid-template-columns:78px minmax(0,1fr);gap:4px 8px;align-items:start;font-size:14px;padding:7px 0;border-bottom:1px solid #22303a}.event .tag{justify-self:start}
+.past{display:grid;grid-template-columns:auto 1fr auto;gap:10px;text-align:left;align-items:center;width:100%;font-weight:500}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{color:var(--sub);font-size:12px;margin-top:16px;text-align:center}
+@media(max-width:350px){.box{padding:12px}.logo{font-size:19px}.bar{gap:7px}#view{height:170px}#hint{font-size:12px}#tree{top:58px;padding:5px 7px;gap:3px}.read b{font-size:20px}.read>div{padding:3px 6px}.read span{margin-left:2px;font-size:11px}nav button{font-size:14px}.tiles b{font-size:22px}.build b{font-size:22px}.stagebtns button{font-size:13px}}
+@media(min-width:620px){.starters{grid-template-columns:repeat(5,1fr)}.starters button:last-child{grid-column:auto}.build{grid-template-columns:1fr 1fr 1fr 1.2fr;align-items:end}.build button{grid-column:auto}.find{grid-template-columns:2fr 1fr 1fr}.find input{grid-column:auto}.actions{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:800px){:root{--top:57px}.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(350px,.9fr);gap:14px}.bar{height:56px}nav{height:56px}nav button{min-height:56px}}
+@media(min-width:900px){.cards{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr 1fr;align-items:start}#view{height:350px}main{padding-top:14px}.pads{gap:16px}.wide{grid-column:1/-1}.ctls{grid-template-columns:1fr 1fr}}
+@media(max-height:500px) and (orientation:landscape){
+ :root{--top:49px}.bar{height:48px}nav,nav button{height:48px;min-height:48px}main{padding-top:6px}
+ #race{grid-template-columns:128px minmax(0,1fr) 128px;gap:6px 10px}#race>*{grid-column:2}#race>.options{grid-column:1/-1}
+ #race>.pads{display:contents}.padL{grid-column:1;grid-row:2/8;align-content:start}.padR{grid-column:3;grid-row:2/8;align-self:start}#gasBtn{flex:none;min-height:174px}
+ #race>.view{grid-row:2}#race>.cams{grid-row:5}#race>.dash{grid-row:3}#race>.stagebtns{grid-row:4}#race>#hint{grid-row:6}#race.done>.view{grid-column:1/-1}#race.done>.cams,#race.done>#result,#race.done>#replay{grid-column:1/-1;grid-row:auto}
+ #view{height:182px}#tree{top:56px;gap:3px;padding:4px 7px}.dash{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;align-items:center}
+ .cats{position:static}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style></head>
+<body>
+<div class="top">
+<header class="bar"><div class="logo"><i></i><i></i><i></i>CINDER</div><div id="carPill"></div><button id="soundBtn" type="button" aria-pressed="false">Sound off</button></header>
+<nav role="tablist" aria-label="Sections"><button id="tabRace" type="button" role="tab" aria-controls="race">Race</button><button id="tabParts" type="button" role="tab" aria-controls="parts">Parts</button><button id="tabTune" type="button" role="tab" aria-controls="tune">Tune &amp; Track</button><button id="tabSlips" type="button" role="tab" aria-controls="slips">Slips</button></nav>
+</div>
+<main>
+<div id="message" role="alert" class="alert bad" hidden></div>
+<div id="notice" role="status" class="alert" hidden></div>
+
+<section id="race" role="tabpanel" aria-labelledby="tabRace">
+<div class="options" id="raceOptions"><label>Drive<select id="driveMode"><option value="tap">Tap-Shift</option><option value="clutch">Clutch</option></select></label><label>Tree<select id="treeMode"><option value="sportsman">Sportsman</option><option value="pro">Pro</option></select></label><label>AI<select id="aiMode"><option value="solo">Solo</option><option value="rookie">Rookie</option><option value="club">Club</option><option value="pro">Pro</option></select></label></div>
+<div class="view"><canvas id="view" role="img" aria-label="Camera on the drag strip. The readings below give the live values."></canvas>
+<div id="tree" role="img" aria-label="Christmas tree" hidden><i id="bulbPre" class="white"></i><i id="bulbStage" class="white"></i><i id="bulb1"></i><i id="bulb2"></i><i id="bulb3"></i><i id="bulbGreen" class="green"></i><i id="bulbRed" class="red"></i></div>
+<div id="callout" hidden></div></div>
+<div class="seg cams" role="group" aria-label="Camera"><button id="camAuto" type="button">Auto-Cut</button><button id="camClose" type="button">Close-Up</button><button id="camStrip" type="button">Full Strip</button></div>
+<div class="dash" id="dash"><div><div id="leds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="tach"><div id="tachFill"></div><div id="tachMark"></div><div id="rpm"></div></div></div>
+<div class="read mt" id="read"><div><b id="readGear"></b><span>gear</span></div><div><b id="readMph"></b><span>mph</span></div><div><b id="readPsi"></b><span>psi</span></div><div><b id="readTemp"></b><span id="readTempNote"></span></div></div></div>
+<div class="stagebtns" id="stageButtons"><button id="burnoutBtn" type="button">1. Burnout</button><button id="stageBtn" type="button" class="primary">2. Stage &amp; Tree</button><button id="stopBtn" type="button">Stop</button></div>
+<div id="hint" class="note" aria-live="polite"></div>
+<div class="pads" id="pads"><div class="pad padL"><button id="shiftUpBtn" type="button" class="pedal">SHIFT + / LAUNCH</button><button id="clutchBtn" type="button" class="pedal">BRAKE</button><button id="shiftDownBtn" type="button" class="pedal">SHIFT −</button></div>
+<div class="pad padR"><button id="nosBtn" type="button" class="pedal" hidden>NITROUS</button><button id="gasBtn" type="button" class="pedal">GAS</button></div></div>
+<div id="result" class="box" role="status" hidden><div id="outcome"></div><div id="margin" class="mt"></div><div id="resultTiles" class="tiles"></div><div class="seg"><button id="againBtn" type="button" class="primary">Race Again</button><button id="replayBtn" type="button">Replay Launch</button><button id="slipBtn" type="button">View Slip</button></div></div>
+<div id="replay" class="box" hidden><div class="row"><h3>Launch replay</h3><span id="replayClock" class="sub"></span></div><input id="scrub" type="range" min="0" max="1600" step="5" value="0" aria-label="Launch replay timeline"><div class="transport"><button id="playBtn" type="button" class="primary">Play</button><button id="speed20" type="button">0.2×</button><button id="speed50" type="button">0.5×</button><button id="speed100" type="button">1×</button></div></div>
+</section>
+
+<section id="parts" role="tabpanel" aria-labelledby="tabParts" hidden>
+<div class="box"><div class="starters" id="starters" role="group" aria-label="Starter cars"></div>
+<label class="mt">Any combustion car, factory setup<select id="car"></select></label></div>
+<div class="box"><div class="build"><div><span class="sub">Crank</span><b id="crankHp"></b></div><div><span class="sub">Wheels</span><b id="wheelHp"></b></div><div><span class="sub">Parts fitted</span><b id="partCount"></b></div><button id="resetBtn" type="button" class="wideOnPhone">Reset to Stock</button></div>
+<div class="meter mt" aria-hidden="true"><div id="budgetFill"></div></div><div class="row"><b id="budgetCost"></b><span id="budgetLeft" class="tag"></span></div><div id="limitNote" class="note mt"></div></div>
+<div class="cats" id="cats" role="group" aria-label="Part categories"></div>
+<div class="find"><input id="search" type="search" placeholder="Search all parts" aria-label="Search all parts" autocomplete="off"><select id="partType" aria-label="Part type"></select><button id="compatBtn" type="button">Compatible only</button></div>
+<p id="listNote" class="note mt" aria-live="polite"></p>
+<div id="cards" class="cards"></div>
+</section>
+
+<section id="tune" role="tabpanel" aria-labelledby="tabTune" hidden><div class="cols">
+<div class="box"><div class="row"><h2>Track</h2><span id="weather" class="tag mute"></span></div>
+<label class="mt">Surface<select id="preset"></select></label><p id="trackNote" class="note"></p>
+<div class="pair mt"><label>Seed<input id="seed" type="number" inputmode="numeric" min="0" max="2000000000" step="1"></label><button id="newSeed" type="button">New Seed</button></div>
+<button id="unpin" type="button" class="mt" hidden>Use the seed’s own weather</button>
+<div class="mt"><canvas id="ribbon" role="img" aria-label="Track from 0 to 1,320 feet with patches, seams, grip and road height"></canvas></div><p id="ribbonNote" class="note mt"></p></div>
+<div class="box"><div class="row"><h2>Consistency</h2><span id="grade" class="tag" hidden></span></div><p id="batchNote" class="note mt" aria-live="polite"></p><button id="runBatch" type="button" class="primary mt">Run 5 Variants</button><dl id="batchStats" class="grid mt"></dl></div>
+<div class="box wide"><div class="row"><h2>Setup</h2><button id="resetTune" type="button" style="width:auto">Reset</button></div><div id="sliders" class="ctls"></div>
+<button id="driver" type="button" class="mt">Throttle assist</button><p id="driverNote" class="note mt"></p></div>
+</div></section>
+
+<section id="slips" role="tabpanel" aria-labelledby="tabSlips" hidden>
+<div class="box"><h2>Personal best</h2><p id="bestFor" class="note"></p><dl id="best" class="grid mt"></dl></div>
+<div id="slipEmpty" class="box">No passes yet. Finish one on the Race tab and its slip appears here.</div>
+<div id="slipBox" class="box"><div class="row"><h2 id="slipTitle">Time slip</h2><span id="slipOutcome" class="tag"></span></div><p id="slipCar" class="note"></p>
+<table class="mt" aria-labelledby="slipTitle"><thead><tr><th scope="col">Split</th><th scope="col">Strip clock</th><th scope="col">Raw clock</th></tr></thead><tbody id="slipRows"></tbody></table><p class="note mt">The strip clock starts after 1 ft of rollout. The raw clock starts at launch.</p>
+<dl id="slipInfo" class="grid mt"></dl><h3 class="mt">What happened</h3><ul id="slipEvents" class="list" style="gap:0"></ul></div>
+<div class="box"><div class="row"><h2>History</h2><span id="historyCount" class="sub"></span></div><p id="storeNote" class="note" hidden></p><ul id="history" class="list mt"></ul><div class="pair mt"><button id="exportBtn" type="button">Export JSON</button><button id="clearBtn" type="button">Clear History</button></div></div>
+<div class="box"><h2>Open this build in another bench</h2><div class="actions mt"><a id="tuneLink" class="btn">Tuning lab</a><a id="raceLink" class="btn">Race lab</a><a id="suspLink" class="btn">Suspension lab</a><a id="selfLink" class="btn">Link to this build</a></div><p class="note mt">Links carry part IDs and settings only. The tuning and race labs ignore suspension settings.</p></div>
+</section>
+<footer>Research prototype on the Build 02 engine. Spring, damper, tire and surface values are proposals, not measurements.</footer>
+</main>
+<div id="toast" role="status" hidden></div>
+__SCRIPTS__
+</body></html>
