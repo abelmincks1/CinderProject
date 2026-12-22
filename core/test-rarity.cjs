@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict'), vm = require('node:vm'), fs = require('node:fs');
-const R = require('./rarity.js');
+const R = require('./rarity.js'), M = require('./modifiers.js');
+const crypto = require('node:crypto');
 const partsDb = require('../game/data/parts_database.json'), swaps = require('../game/data/engine_swaps.json');
 const catalog = { parts: partsDb.parts, engines: swaps.engines };
 const catalogBefore = JSON.stringify(catalog);
@@ -20,9 +21,13 @@ function test(name, fn) { fn(); console.log('PASS', name); count++; }
 
 test('empty vm context runs the whole API with no host, clock or Math.random access', () => {
   const source = fs.readFileSync(require.resolve('./rarity.js'), 'utf8');
-  assert.doesNotMatch(source, /\brequire\s*\(|\bdocument\b|\bwindow\b|\bDate\b|Math\.random|\bprocess\b|\bfs\b|\bconsole\b|localeCompare/);
+  // The CommonJS header may load the prefix tables. Nothing else may be required.
+  const header = "factory(require('./modifiers.js'))";
+  assert.equal(source.split(header).length, 2);
+  assert.doesNotMatch(source.replace(header, ''), /\brequire\s*\(|\bdocument\b|\bwindow\b|\bDate\b|Math\.random|\bprocess\b|\bfs\b|\bconsole\b|localeCompare/);
   const box = vm.createContext({});
   vm.runInContext('delete globalThis.Date; Math.random = () => { throw new Error("Math.random used"); };', box);
+  vm.runInContext(fs.readFileSync(require.resolve('./modifiers.js'), 'utf8'), box);
   vm.runInContext(source, box);
   const V = box.CinderRarity;
   assert.deepEqual(Object.keys(V), Object.keys(R));
@@ -515,6 +520,222 @@ test('states are plain JSON and no function mutates its inputs', () => {
   R.prestigeSummary(s);
   R.runOddsAudit(frozenCatalog, 'vault_crate', 200, 1, { editions: s.editions });
   assert.equal(JSON.stringify(catalog), catalogBefore);
+});
+
+// ---- 7. Craftsmanship prefixes, reforge and grade-up ----
+
+const digest = value => crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 16);
+const findEntry = item => catalog[item.kind].find(e => e.id === item.itemId);
+const poolIds = (item, rarity = item.rarity) => M.modifiersFor(findEntry(item), item.kind, rarity).map(m => m.id);
+const rich = (seed = 1) => R.initialState(seed, { cash: 1e9, credits: 1e9 });
+const craftOf = (state, rarity, itemId = catalog.parts.find(p => p.rarity === rarity).id) => R.craftItem(catalog, state, { itemId, rarity,
+  finishId: Object.values(FINISHES).find(f => !f.editionOnly && f.rarities.includes(rarity)).id });
+
+test('prefixes shift no outcome: items, finishes, serials, pity and visuals match the release before prefixes', () => {
+  const results = machineIds.map(id => {
+    const { drops, state } = R.spinBatch(catalog, id, R.initialState(4242), 400);
+    return [drops.map(d => [d.roll, d.rarity, d.item.itemId, d.item.finishId, d.item.edition, d.reels.matchCount,
+      d.tape.map(c => c.itemId + c.finishId), d.reels.strips.map(s => s.map(x => x.value + x.tier))]),
+    state.rngState, state.sinceRare, state.sinceEpic, state.sinceLegendary, state.credits, state.editions, state.discoveredIds];
+  });
+  assert.equal(digest(results), '2fe5cea5bae7cb12'); // Recorded from commit a4090ae.
+});
+
+test('every drop, owned instance and craft carries a prefix from its own band', () => {
+  const defaults = R.initialState();
+  assert.deepEqual([defaults.cash, defaults.reforges, defaults.gradeUps, R.initialState(1, { cash: 0 }).cash], [10000, 0, 0, 0]);
+  for (const id of machineIds) {
+    const { drops, state } = R.spinBatch(catalog, id, R.initialState(8), 300, { visuals: false }), seen = new Set();
+    drops.forEach(({ item, rarity }, i) => {
+      assert.ok(poolIds(item).includes(item.modifier.id), item.itemId + ' ' + item.modifier.id);
+      assert.equal(item.modifier.band, rarity === 'mythic' ? 'legendary' : rarity);
+      assert.equal(item.reforgeCount, 0);
+      assert.deepEqual([state.owned[i].modifier, state.owned[i].reforgeCount], [item.modifier, 0]);
+      assert.deepEqual(item.spec, findEntry(item)); // The prefix is never baked into the spec.
+      assert.equal(item.statMult, 1);
+      seen.add(item.modifier.id);
+    });
+    assert.ok(seen.size > 10);
+  }
+  const a = craftOf(rich(), 'epic'), b = craftOf(a.state, 'epic');
+  assert.equal(a.item.modifier.band, 'epic');
+  assert.equal(a.item.reforgeCount, 0);
+  assert.deepEqual(a.state.owned[0].modifier, a.item.modifier);
+  assert.deepEqual(craftOf(rich(), 'epic'), a);
+  assert.equal(b.state.rngState, a.state.rngState);
+});
+
+test('initial prefixes are uniform over the published pool', () => {
+  const item = catalog.parts.find(p => p.subcategory === 'single_turbo' && p.rarity === 'common'), counts = {};
+  let s = rich();
+  for (let i = 0; i < 4000; i++) {
+    const made = craftOf({ ...s, owned: [] }, 'common', item.id);
+    counts[made.item.modifier.id] = (counts[made.item.modifier.id] || 0) + 1;
+    s = made.state;
+  }
+  const pool = M.modifiersFor(item, 'parts', 'common');
+  assert.equal(Object.keys(counts).length, pool.length);
+  for (const n of Object.values(counts)) assert.ok(Math.abs(n / 4000 - 1 / pool.length) < 0.03);
+});
+
+test('Mythic drops roll only top Legendary prefixes and never exceed the Legendary ceiling', () => {
+  const { drops } = R.spinBatch(catalog, 'vault_crate', R.initialState(5), 3000, { visuals: false });
+  const mythic = drops.filter(d => d.rarity === 'mythic');
+  assert.ok(mythic.length > 50);
+  for (const { item } of mythic) {
+    const legendary = M.modifiersFor(findEntry(item), item.kind, 'legendary');
+    assert.ok(legendary.some(m => m.id === item.modifier.id));
+    assert.ok(M.scoreModifier(item.modifier) <= Math.max(...legendary.map(M.scoreModifier)));
+    const beaten = legendary.filter(m => M.scoreModifier(m) > M.scoreModifier(item.modifier)).length;
+    assert.ok(beaten < Math.max(2, Math.ceil(legendary.length / 2)), 'a top prefix');
+  }
+});
+
+test('reforgeItem charges cash or credits, always changes the prefix and leaves odds, rarity and prestige alone', () => {
+  let s = R.spinBatch(catalog, 'vault_crate', { ...rich(3), editions: R.defaultEditions() }, 60, { visuals: false }).state;
+  const before = R.prestigeSummary(s), start = s;
+  for (const { instanceId } of s.owned) for (const currency of [undefined, 'cash', 'credits']) {
+    const was = s.owned.find(i => i.instanceId === instanceId), r = R.reforgeItem(catalog, s, instanceId, currency && { currency });
+    const price = M.reforgeCost(findEntry(was), was.rarity, RARITIES[was.rarity].salvageCredits), paid = currency || 'cash';
+    assert.deepEqual(r.cost, { [paid]: price[paid] });
+    assert.equal(s[paid] - r.state[paid], price[paid]);
+    const other = paid === 'cash' ? 'credits' : 'cash';
+    assert.equal(r.state[other], s[other]);
+    assert.notEqual(r.item.modifier.id, was.modifier.id);
+    assert.ok(poolIds(was).includes(r.item.modifier.id));
+    assert.deepEqual(r.previousModifier, was.modifier);
+    assert.equal(r.prestigeGained, 0);
+    const now = r.state.owned.find(i => i.instanceId === instanceId);
+    assert.deepEqual(now, { ...was, modifier: r.item.modifier, reforgeCount: was.reforgeCount + 1 });
+    assert.equal(r.state.reforges, s.reforges + 1);
+    s = r.state;
+  }
+  assert.deepEqual(R.prestigeSummary(s), before);
+  assert.equal(s.rngState, start.rngState);
+  // The next drops are the same whether or not the player used the shop.
+  const next = state => R.spinBatch(catalog, 'vault_crate', state, 40, { visuals: false }).drops.map(d => d.item);
+  assert.deepEqual(next(s), next(start));
+});
+
+test('reforgeItem rejects unknown items, unknown currencies and short funds without touching the state', () => {
+  const { state, item } = craftOf(rich(), 'rare'), price = M.reforgeCost(findEntry(item), 'rare', RARITIES.rare.salvageCredits);
+  const attempt = (changes, opts) => () => R.reforgeItem(catalog, { ...state, ...changes }, item.instanceId, opts);
+  assert.throws(() => R.reforgeItem(catalog, state, 'item-999'), code('UNKNOWN_INSTANCE'));
+  assert.throws(attempt({}, { currency: 'gems' }), code('UNKNOWN_CURRENCY'));
+  assert.throws(attempt({ cash: price.cash - 1 }), code('INSUFFICIENT_CASH'));
+  assert.throws(attempt({ cash: undefined }), code('INSUFFICIENT_CASH'));
+  assert.throws(attempt({ credits: price.credits - 1 }, { currency: 'credits' }), code('INSUFFICIENT_CREDITS'));
+  assert.throws(attempt({ cash: 0 }), error => error instanceof RangeError);
+  assert.equal(attempt({ cash: price.cash, credits: 0 })().state.cash, 0);
+  assert.equal(attempt({ cash: 0, credits: price.credits }, { currency: 'credits' })().state.credits, 0);
+});
+
+test('gradeUpItem climbs common to legendary at the published cost, then refuses', () => {
+  let { state: s, item } = craftOf(rich(), 'common');
+  const { instanceId } = item, before = R.prestigeSummary(s), rng = s.rngState;
+  for (const [from, to, cash, credits] of [['common', 'uncommon', 500, 60], ['uncommon', 'rare', 1200, 160], ['rare', 'epic', 2800, 400], ['epic', 'legendary', 6000, 900]]) {
+    assert.throws(() => R.gradeUpItem(catalog, { ...s, cash: cash - 1 }, instanceId), code('INSUFFICIENT_CASH'));
+    assert.throws(() => R.gradeUpItem(catalog, { ...s, credits: credits - 1 }, instanceId), code('INSUFFICIENT_CREDITS'));
+    const r = R.gradeUpItem(catalog, s, instanceId);
+    assert.deepEqual([r.from, r.to, r.cost, r.prestigeGained], [from, to, { cash, credits }, 0]);
+    assert.deepEqual([s.cash - r.state.cash, s.credits - r.state.credits, r.state.gradeUps - s.gradeUps], [cash, credits, 1]);
+    assert.equal(r.item.modifier.band, to);
+    assert.ok(poolIds(r.item).includes(r.item.modifier.id));
+    assert.deepEqual([r.item.rarity, r.item.catalogRarity, r.item.finishId, r.item.statMult], [to, 'common', item.finishId, 1]);
+    assert.deepEqual(r.item.spec, findEntry(item));
+    assert.ok(credits > RARITIES[to].salvageCredits - RARITIES[from].salvageCredits, 'grading up then salvaging must lose credits');
+    s = r.state;
+  }
+  assert.throws(() => R.gradeUpItem(catalog, s, instanceId), code('MAX_GRADE'));
+  const mythic = craftOf(s, 'mythic', catalog.parts.find(p => p.rarity === 'legendary').id);
+  assert.throws(() => R.gradeUpItem(catalog, mythic.state, mythic.item.instanceId), code('MAX_GRADE'));
+  assert.throws(() => R.gradeUpItem(catalog, s, 'item-999'), code('UNKNOWN_INSTANCE'));
+  assert.equal(s.rngState, rng);
+  const after = R.prestigeSummary(s);
+  assert.deepEqual([after.lifetimePrestige, after.lifetimeDiscoveries], [before.lifetimePrestige, before.lifetimeDiscoveries]);
+});
+
+test('serialized editions can be reforged but never graded up, at any rarity', () => {
+  const editions = [{ ...R.defaultEditions()[2], id: 'ed_rare', itemId: catalog.parts.find(p => p.rarity === 'rare').id, rarity: 'rare', finishId: 'anodized_ember', cap: 5 }, ...R.defaultEditions()];
+  const { state } = R.spinBatch(catalog, 'vault_crate', { ...rich(2), editions }, 400, { requireEdition: true, visuals: false });
+  const serialized = state.owned.filter(i => i.edition);
+  assert.deepEqual([...new Set(serialized.map(i => i.rarity))].sort(), ['legendary', 'mythic', 'rare']);
+  for (const i of serialized) {
+    assert.throws(() => R.gradeUpItem(catalog, state, i.instanceId), code('EDITION_LOCKED'));
+    assert.deepEqual(R.reforgeItem(catalog, state, i.instanceId).item.edition, i.edition);
+  }
+});
+
+test('09-04 reforge, grade-up, salvage and re-craft loops earn no prestige and no credits', () => {
+  let s = rich(6);
+  const parts = ['common', 'uncommon', 'rare', 'epic'].map(r => catalog.parts.find(p => p.rarity === r));
+  for (const p of parts) s = craftOf(s, p.rarity, p.id).state;
+  const base = R.prestigeSummary(s);
+  assert.equal(base.lifetimePrestige, 10 + 25 + 60 + 140);
+  s = { ...s, owned: [] };
+  for (let loop = 0; loop < 5; loop++) for (const p of parts) {
+    const credits = s.credits;
+    let r = craftOf(s, p.rarity, p.id);
+    while (r.item.rarity !== 'legendary') r = R.gradeUpItem(catalog, R.reforgeItem(catalog, r.state, r.item.instanceId).state, r.item.instanceId);
+    s = R.salvageItem(r.state, r.item.instanceId).state;
+    assert.ok(s.credits < credits);
+    const now = R.prestigeSummary(s);
+    assert.deepEqual([now.lifetimePrestige, now.lifetimeDiscoveries], [base.lifetimePrestige, base.lifetimeDiscoveries]);
+  }
+});
+
+test('salvageDuplicates and auto-salvage keep the best prefix, after serials and rarity', () => {
+  const pool = M.modifiersFor(catalog.parts.find(p => p.subcategory === 'single_turbo'), 'parts', 'legendary').sort((a, b) => M.scoreModifier(a) - M.scoreModifier(b));
+  const low = pool[0], high = pool.at(-1);
+  const make = (n, rarity, modifier, edition = null) => ({ instanceId: 'x' + n, itemId: 'a', finishId: 'prismatic_carbon', rarity, edition, modifier, reforgeCount: 0 });
+  const kept = (...owned) => R.salvageDuplicates(with_({ owned })).state.owned.map(i => i.instanceId);
+  assert.deepEqual(kept(make(1, 'legendary', low), make(2, 'legendary', high), make(3, 'legendary', low)), ['x2']);
+  assert.deepEqual(kept(make(1, 'legendary', high), make(2, 'legendary', high)), ['x1']);
+  assert.deepEqual(kept(make(1, 'legendary', high), make(2, 'mythic', low)), ['x2']);
+  assert.deepEqual(kept(make(1, 'mythic', high), make(2, 'legendary', low, { editionId: 'e', serial: 1, cap: 1 })), ['x2']);
+  // Items saved before prefixes existed count as stock.
+  const old = make(1, 'legendary');
+  delete old.modifier;
+  assert.deepEqual(kept(old, make(2, 'legendary', low)), ['x2']);
+
+  const opts = { visuals: false, category: 'methanol' }, plain = R.spinBatch(catalog, 'pro_crate', R.initialState(4), 1500, opts);
+  const auto = R.spinBatch(catalog, 'pro_crate', R.initialState(4), 1500, { ...opts, autoSalvageDuplicates: true });
+  const best = state => {
+    const map = {};
+    for (const i of state.owned) {
+      const key = i.itemId + '::' + i.finishId + '::' + i.rarity;
+      map[key] = Math.max(map[key] ?? -Infinity, M.scoreModifier(i.modifier));
+    }
+    return map;
+  };
+  assert.deepEqual(best(auto.state), best(plain.state));
+  assert.ok(auto.state.owned.length < plain.state.owned.length / 2);
+});
+
+test('shop calls return plain JSON and never mutate the state or the catalog', () => {
+  const freezeAll = o => { if (o && typeof o === 'object') { Object.values(o).forEach(freezeAll); Object.freeze(o); } return o; };
+  const frozen = freezeAll(JSON.parse(catalogBefore)), s = freezeAll(craftOf(rich(), 'rare').state), id = s.owned[0].instanceId;
+  for (const run of [() => R.reforgeItem(frozen, s, id, freezeAll({ currency: 'credits' })), () => R.gradeUpItem(frozen, s, id)]) {
+    const r = run();
+    assert.deepEqual(JSON.parse(JSON.stringify(r)), r);
+    assert.deepEqual(run(), r);
+    r.item.modifier.deltas.flowPct = 99; // The returned item is a copy, not a handle on the save.
+    assert.notDeepEqual(r.state.owned[0].modifier, r.item.modifier);
+  }
+  assert.equal(JSON.stringify(catalog), catalogBefore);
+});
+
+test('without modifiers.js drops still work, carry no prefix and the shop explains why it is closed', () => {
+  const box = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('./rarity.js'), 'utf8'), box);
+  const V = box.CinderRarity, batch = V.spinBatch(catalog, 'vault_crate', V.initialState(3), 200, { autoSalvageDuplicates: true });
+  assert.ok(batch.drops.every(d => d.item.modifier === null && d.item.reforgeCount === 0));
+  const withPrefixes = R.spinBatch(catalog, 'vault_crate', R.initialState(3), 200);
+  const ids = b => b.drops.map(d => d.item.itemId).join();
+  assert.equal(ids(batch), ids(withPrefixes));
+  V.salvageDuplicates(batch.state);
+  const id = batch.state.owned[0].instanceId;
+  for (const call of [V.reforgeItem, V.gradeUpItem]) assert.throws(() => call(catalog, batch.state, id), error => error.code === 'MODIFIERS_UNAVAILABLE');
 });
 
 console.log(`\n${count}/${count} rarity tests passed`);
