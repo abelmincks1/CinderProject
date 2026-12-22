@@ -287,7 +287,7 @@ test('Diff engine reports zero on identical data and detects every section chang
   d = M.addFeature(d, '13', { id: '13-01', title: 'CSV export', progress: 'not_started' });
   d = M.updateFeature(d, '01-01', { progress: 'in_progress' });
   d = M.addPhase(d, { id: 'P6', name: 'Phase 6', features: ['13-01'] });
-  d = M.updateDecision(d, 'D-P1', { status: 'decided' });
+  d = M.updateDecision(d, 'D-P2', { status: 'decided' });
   d = M.addDepend(d, '13-01', '07-05');
   d = M.addFlow(d, '13', '07');
   d = M.addLink(d, 'code', '13-01', 'tools/export.js');
@@ -315,7 +315,7 @@ test('Markdown export includes branch table, open decisions, phases, and custom 
   const md = M.exportMarkdown(d, { includeFull: true });
   assert.match(md, /\| Branch \| Done \| In progress \| Not started \|/);
   assert.match(md, /## Open decisions/);
-  assert.match(md, /\*\*D-P1\*\*/);
+  assert.match(md, /\*\*D-P2\*\*/);
   assert.match(md, /## Phases/);
   assert.match(md, /owner: physics/);
   assert.match(md, /tags: dyno, r2/);
@@ -357,7 +357,8 @@ test('History supports undo, redo, branch truncation, immutability, and reset', 
 test('filterFeatures supports text, branch, phase, state, progress, blockedOnly & tag', () => {
   const d = M.updateFeature(baseline, '05-01', { tags: ['sim-core'] });
   assert.equal(M.filterFeatures(d, { branchId: '05' }).length, 6);
-  assert.equal(M.filterFeatures(d, { progress: 'done' }).length, 2);
+  const expectedDone = d.branches.flatMap((b) => b.features).filter((f) => f.progress === 'done').length;
+  assert.equal(M.filterFeatures(d, { progress: 'done' }).length, expectedDone);
   assert.equal(M.filterFeatures(d, { blockedOnly: true }).length > 0, true);
   assert.equal(M.filterFeatures(d, { tag: 'sim-core' }).length, 1);
   assert.equal(M.filterFeatures(d, { query: '5252' }).length, 1);

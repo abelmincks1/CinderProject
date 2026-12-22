@@ -134,29 +134,29 @@
     {
      "id": "04-01",
      "title": "Catalog organization",
-     "state": "Documented",
-     "detail": "Nine groups: induction, exhaust, fuel, engine, electronics, cooling, drivetrain, chassis, wheels/tires. Stable IDs and descriptions remain source of truth.",
+     "state": "Established",
+     "detail": "Nine groups: induction, exhaust, fuel, engine, electronics, cooling, drivetrain, chassis, wheels/tires. Stable IDs, fictional brands/SKUs, Draft 2020-12 JSON schemas and zero-error validator.",
      "options": "Choose filters, sorting, search and compare layout.",
      "test": "Every part has category, price, rating, compatibility and art reference.",
-     "progress": "in_progress"
+     "progress": "done"
     },
     {
      "id": "04-02",
      "title": "Compatibility",
      "state": "Established",
-     "detail": "Allow selection of any part; incompatible parts flagged red and ignored, unnecessary parts amber and no effect. Fit by layout, valvetrain, aspiration, gearbox and dimensions.",
+     "detail": "Allow selection of any part; incompatible parts flagged red and ignored, unnecessary parts amber and no effect. Pure standalone fitment engine (core/fitment.js) covers layout, valvetrain, aspiration, gearbox, orphan pruning and dimensions.",
      "options": "Decide whether checkout warns or blocks; support adapters.",
      "test": "No incompatible or unused part grants perks.",
-     "progress": "in_progress"
+     "progress": "done"
     },
     {
      "id": "04-03",
      "title": "Ratings & pricing",
      "state": "Established",
-     "detail": "Ratings distinguish gain, strength, torque, fuel, cooling, boost, traction, weight and feature. Price gates purchase, not level.",
+     "detail": "Ratings distinguish gain, strength, torque, fuel, cooling, boost, traction, weight and feature. Price gates purchase, not level (level_req removed, monotonic tier pricing, 100% ratings populated).",
      "options": "Show supported power versus advertised gain; separate cosmetic premium.",
      "test": "Strength-only upgrades do not directly add power.",
-     "progress": "in_progress"
+     "progress": "done"
     },
     {
      "id": "04-04",
@@ -384,8 +384,8 @@
      "id": "08-03",
      "title": "Tires and suspension",
      "state": "Proposed",
-     "detail": "Dynamic grip from compound, track, temperature, pressure, load transfer and suspension; tire radius affects gearing.",
-     "options": "Choose burnout mechanic, tire wear, shock settings and wheelie control.",
+     "detail": "Dynamic grip from compound, track, temperature, pressure, load transfer and suspension; tire radius affects gearing. Owner design direction: keep engine/drivetrain as analytical equations feeding torque into a soft-body / spring-damper chassis, suspension, tire and environment physics layer for variable run times and close-up suspension hook camera cuts.",
+     "options": "Choose burnout mechanic, tire wear, shock settings, wheelie control, and 2D/3D soft-body node fidelity for suspension close-up cuts.",
      "test": "Grip and gearing tradeoffs are observable in 60-foot times.",
      "progress": "in_progress"
     },
@@ -704,8 +704,8 @@
  "decisions": [
   {
    "id": "D-P1",
-   "name": "Target platform and runtime",
-   "status": "open",
+   "name": "Target platform and runtime (HTML/JS/Node active; no Godot yet)",
+   "status": "decided",
    "blocks": [
     "11-06",
     "11-03",
@@ -724,8 +724,8 @@
   },
   {
    "id": "D-P3",
-   "name": "Performance rank (A/B/C)",
-   "status": "open",
+   "name": "Performance rank (cosmetic only; decoupled from pricing/baseline)",
+   "status": "decided",
    "blocks": [
     "09-01",
     "10-01",
@@ -735,8 +735,8 @@
   },
   {
    "id": "D-P4",
-   "name": "Dealer pricing without PR",
-   "status": "open",
+   "name": "Dealer pricing without PR (Option B curated per-car fields)",
+   "status": "decided",
    "blocks": [
     "10-01",
     "10-02",
@@ -1130,6 +1130,8 @@
    "game/sim/sim_engine.py"
   ],
   "04-02": [
+   "core/fitment.js",
+   "core/test-fitment.cjs",
    "game/sim/sim_engine.py"
   ]
  },
