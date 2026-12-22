@@ -1,8 +1,15 @@
 # CINDER Catalog Audit Register
 
-**Status:** Draft for owner review (NO `game/data/*.json` files were modified).  
+**Status:** Implemented & verified (`0` hard errors, `2` informational EV `engine_specs` omissions via `node tools/validate_catalog.cjs`).  
 **Schemas:** [parts.schema.json](../schema/parts.schema.json) · [cars.schema.json](../schema/cars.schema.json) · [engines.schema.json](../schema/engines.schema.json) · [build.schema.json](../schema/build.schema.json) (Draft 2020-12, zero external dependencies).  
 **Validator:** [validate_catalog.cjs](../tools/validate_catalog.cjs) (`--strict`, `--self-test`, `--json`).
+
+> **Applied Resolution Summary (2026-12-22):**
+> - **Export contract (`H2`):** `build_data.py` exports all physics/fitment keys plus `game_name`, `fuel`, `itb_factory`, `factory_tier`, `converts_drivetrain`; `art` and `old_name` remain build-time only; deprecated `level_req` removed from all 295 parts.
+> - **IP & naming:** Applied fictional brand and SKU renames across all 34 affected parts (preserving old names in `aliases`), populated original fictional `game_name` across all 105 cars, renamed all 31 swap engines (incl. `TESRA EV` → `Voltline E2 Dual-Drive`) and 12 transmission swaps, and stripped `dev_reference` / `real_designation`.
+> - **PR decoupling (`D-P3` / `D-P4`, Option B):** Replaced PR-coupled `car_economy` and `factory_baseline` formulas with explicit curated `shop_price`, `dealer_tier`, and `factory_tier` fields; `base_rating` / `base_class` remain purely cosmetic.
+> - **Fitment & data fixes:** Applied `F1` (IC/meth amber no-effect on NA), `F2` (sequential twin min `1.2L` for 1.3L rotaries), `F3a/b/c` (`fuel`, `itb_factory`, swap `factory_tier`), `F4a` (`valvetrain_req: "ohv"` on pushrod-only cams), `F5a` (`fit.drivetrain: ["RWD"]` on rear solid-axle/wheelie-bar drag chassis hardware), `F6` (8 SOHC retags), `F7` (clarified swap bundled harness vs purchased tuning ECU), `F8` (`converts_drivetrain: "AWD"` on dual-motor EV), `F9` (shared R2 `STD_COOLER` 1 psi @ 0.28 kg/s + Branch 06 relative `pipeDrop`), `R1` (parallel twins exclude rotary; centrifugal & ITB intentionally rotary-capable), `D1` (water-meth intentionally diesel-capable), `SH` (`pd_blower` provider for scoop hat), `SC-D` (`rb_1_0` min `0.8L`, `ts_4_5` min `3.5L`), `BM3` (`ev_chassis` mount).
+> - **Pricing & ratings:** Fixed VNT turbo, twin kit, Truck Cam, tire pricing, and all 20 within-subcategory tier/price inversions; backfilled all 135 empty/missing `rating` entries; locked `rarity_rolls` to `[1.0, 1.0]`.
 
 Cross-references:
 - `core/fitment.js` findings 1–8 (`t3/46ea4793`, commit `abea6bd`)

@@ -11,7 +11,7 @@
   "$defs": {
     "mountType": {
       "type": "string",
-      "enum": ["front_long", "front_trans", "mid_long", "mid_trans", "rear_long"]
+      "enum": ["front_long", "front_trans", "mid_long", "mid_trans", "rear_long", "ev_chassis"]
     },
     "baySize": {
       "type": "string",

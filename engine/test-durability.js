@@ -261,7 +261,7 @@ tests('clutch caps: worn torque loss at most 20%, clutch wear at most 1.25 point
 // ---------- v0.3.2 regressions and the core/wear.js contract ----------
 const W = require('../core/wear.js'), MOD = require('./cinder-durability.js');
 const near = (a, b, msg, tol = 1e-9) => assert(Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)), `${msg}: ${a} vs ${b}`);
-const AUTO = 'toyota_gr_supra_3_0_a90_2020', ids = names => names.map(n => D.parts.find(p => p.name === n).id);
+const AUTO = 'toyota_gr_supra_3_0_a90_2020', ids = names => names.map(n => D.parts.find(p => p.id === n || p.name === n || (p.aliases && p.aliases.includes(n))).id);
 const transHeat = (g, stateO = {}, stepO = {}) => { const s = U.newState(g, { warm: true, mode: 'road', ...stateO }), t0 = s.trans; U.step(g, s, { rpm: 4500, dt: .1, airMph: 40, ...stepO }); return s.trans - t0 };
 
 tests('bug 1: auto and dual-clutch cars use the automatic transmission heat share, without any caller change', () => {

@@ -87,7 +87,7 @@ class Build{
   this.parts=this.parts.filter(p=>!bad.has(p.name));this._cat();this._needs();
  }
  _needs(){this.unused=[];const tk=this.by.single_turbo||this.by.multi_turbo,sc=this.by.supercharger_kit;
-  const has={turbo:!!tk||["Single turbo","Twin turbo","Sequential twin turbo"].includes(this.eng.asp),supercharger:!!sc,centrifugal:!!sc&&sc[sc.length-1].charger_type.startsWith("centrifugal"),boost:this.boostedFinal,nitrous:!!this.by.nitrous_system};
+  const has={turbo:!!tk||["Single turbo","Twin turbo","Sequential twin turbo"].includes(this.eng.asp),supercharger:!!sc,centrifugal:!!sc&&sc[sc.length-1].charger_type.startsWith("centrifugal"),pd_blower:!!sc&&!sc[sc.length-1].charger_type.startsWith("centrifugal"),boost:this.boostedFinal,nitrous:!!this.by.nitrous_system};
   const hard=this.parts.filter(p=>p.needs&&p.needs.hard&&!p.needs.any_of.some(k=>has[k]));
   if(hard.length){for(const p of hard)this.incompatible.push([p.name,p.needs.why]);const gone=new Set(hard.map(p=>p.name));this.parts=this.parts.filter(p=>!gone.has(p.name));this._cat()}
   for(const p of this.parts){const n=p.needs;if(n&&!n.hard&&!n.any_of.some(k=>has[k]))this.unused.push([p.name,n.why])}

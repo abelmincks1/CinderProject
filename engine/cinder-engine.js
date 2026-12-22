@@ -111,7 +111,7 @@ function referenceBoost(e, n) { const h = n / e.red; return e.boost * (e.mode ==
   // ---------- build: fitment, then the physical description of every installed part ----------
   function build(carId, partIds = [], engineId = null, tune = {}) {
     const e = profile(carId, engineId);
-    let parts = partIds.map(id => PARTS[id] || D.parts.find(p => p.name === id)).filter(Boolean), incompatible = [], unused = [], warnings = [];
+    let parts = partIds.map(id => PARTS[id] || D.parts.find(p => p.name === id || (p.aliases && p.aliases.includes(id)))).filter(Boolean), incompatible = [], unused = [], warnings = [];
     if (fit) {
       const f = new fit.Build(carId, parts.map(p => p.id), engineId);
       incompatible = f.incompatible; unused = f.unused || []; warnings = f.warnings;

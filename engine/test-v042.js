@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict');
 const {data,engines:[prev],build,pull,peak,kits,cam,mustang}=require('./compare-drive');
 const E=require('../backup_misc/engine-history/cinder-engine.v042-previous').make(data,require('../game/web/sim_lab/engine'));
+const pid=n=>data.parts.find(p=>p.id===n||p.name===n||(p.aliases&&p.aliases.includes(n)))?.id??n;
 const S='honda_s2000_ap1_2000', B='subaru_brz_zd8_2022', cars=[cam,mustang,S,B];
 const tests=(name,fn)=>{fn(); console.log('PASS',name)};
 function ok(row){
@@ -48,7 +49,7 @@ tests('Better breathing can lower pressure while raising trapped mass',()=>{
  assert(b.psi<a.psi && b.ve>a.ve && b.mass>a.mass && b.hp>a.hp);
 });
 tests('Restricted downpipe raises drive pressure and costs power',()=>{
- const p=pipe=>E.point(E.build(cam,['Dominator ECU','Race Fuel Pump','Big-Bore Injectors','Race Turbo Manifold','Race Ice-Box Intercooler','7675 Billet Turbo','4" Turbo-Back Exhaust',pipe],null,{boost:21,map:'competition'}),5000);
+ const p=pipe=>E.point(E.build(cam,['Dominator ECU','Race Fuel Pump','Big-Bore Injectors','Race Turbo Manifold','Race Ice-Box Intercooler','7675 Billet Turbo','4" Turbo-Back Exhaust',pipe].map(pid),null,{boost:21,map:'competition'}),5000);
  const a=p('2.5" Catless Downpipe'),b=p('4" Catless Downpipe');
  assert(a.exhaustPsi>b.exhaustPsi && a.tailPsi>b.tailPsi && a.hp<b.hp);
 });
@@ -62,9 +63,9 @@ tests('58 kits × 4 cars, 220 valid builds plus 12 expected fitment rejections, 
  let rejects=0;
  assert.equal(parts.length,58);
  for(const car of cars)for(const p of parts){
-   const args=[car,[p.id,'Race Fuel Pump','Big-Bore Injectors','Dominator ECU'],null,{nitrous_on:true,boost:16,map:'competition'}];
+   const args=[car,[p.id,'Race Fuel Pump','Big-Bore Injectors','Dominator ECU'].map(pid),null,{nitrous_on:true,boost:16,map:'competition'}];
    const g=E.build(...args);
-   const excluded=([S,B].includes(car)&&p.charger_type==='drag_blower')||
+   const excluded=([S,B].includes(car)&&(p.charger_type==='drag_blower'||p.id==='supercharger_ts_4_5_screw'))||
      (car===S&&['Twin Turbo Kit','Big Twin Turbo Kit'].includes(p.name));
    if(excluded){
      assert(!g.parts.includes(p)&&g.incompatible.some(r=>r[0]===p.name));
@@ -78,7 +79,7 @@ tests('58 kits × 4 cars, 220 valid builds plus 12 expected fitment rejections, 
      assert.deepEqual(rows.map(r=>[r.hp,r.tq,r.shot]),old.rows.map(r=>[r.hp,r.tq,r.shot]));
    }
  }
- assert.equal(rejects,12);
+ assert.equal(rejects,14);
 });
 tests('Exhaust upgrades still useful after pressure correction',()=>{
  for(const car of [cam,mustang])for(const kit of [kits[1],kits[2]])assert(peak(pull(E,car,kit,16,['Long-Tube Headers','Cat-Back Exhaust']),'hp').hp>peak(pull(E,car,kit,16),'hp').hp);

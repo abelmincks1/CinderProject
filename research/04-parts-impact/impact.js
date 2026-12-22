@@ -55,8 +55,9 @@ const SPOOL=1.5; // percent earlier spool per turbo header tier, scaled by how c
 function make(D0,Fit,Engine){
  const D={...D0,parts:[...D0.parts,...EXTRA(D0)]};
  const E=Engine.make(D,Fit),byId=Object.fromEntries(D.parts.map(p=>[p.id,p])),ENG=Object.fromEntries(D.engines.map(e=>[e.id,e])),CAR=Object.fromEntries(D.cars.map(c=>[c.id,c]));
- const id=x=>byId[x]?x:(D.parts.find(p=>p.name===x)||(()=>{throw Error('Unknown part '+x)})()).id;
- const code=c=>c.engine?ENG[c.engine].game_name:CAR[c.car].engine_code;
+ const id=x=>byId[x]?x:(D.parts.find(p=>p.name===x||(p.aliases&&p.aliases.includes(x)))||(()=>{throw Error('Unknown part '+x)})()).id;
+ const SWAP_PLATFORM={eng_kaze_i4_1_8l_na:'B18',eng_kaze_i4_2_4l_na:'K24',eng_kaze_i4_2_0l_t_mk2:'SR20',eng_kaze_i4_2_0l_t_mk3:'4G63',eng_kaze_flat_4_2_5l_t:'EJ25',eng_kaze_i6_2_5l_t:'1JZ',eng_kaze_i6_2_6l_tt:'RB26',eng_kaze_i6_3_0l_tt:'2JZ',eng_kaze_i6_3_0l_t:'B58',eng_kaze_v6_3_5l_na:'J35',eng_kaze_v6_3_8l_tt:'VR38',eng_kaze_rotary_r2_1_3l_st:'13B',eng_thunder_v8_6_2l_na:'LS',eng_thunder_v8_6_2l_sc:'LT4',eng_thunder_v8_6_2l_sc_mk2:'HEMI',eng_thunder_v8_5_0l_na:'Coyote',eng_thunder_v8_5_2l_na:'Voodoo',eng_alpen_i6_3_0l_tt:'N54',eng_1uz:'1UZ',eng_barra:'Barra',eng_godzilla:'Godzilla',eng_f20c:'F20C',eng_6bt:'6BT',eng_busa:'Busa',eng_sbc:'SBC',eng_f1_v10:'F1 V10',eng_cgt_v10:'CGT V10',eng_26b:'26B',eng_w16:'W16',eng_l539:'L539'};
+ const code=c=>c.engine?(SWAP_PLATFORM[c.engine]||ENG[c.engine].game_name):CAR[c.car].engine_code;
  const spreads={};
  const spread=c=>spreads[c.car+c.engine]??=EXACT[code(c)]||SPREAD[weakOf(code(c),E.profile(c.car,c.engine).cr,E.profile(c.car,c.engine).mode)];
  // Only headroom sets allow factory equivalents. A slot counts as filled by a fitted part, or by a factory part no catalog part improves on.
@@ -254,7 +255,7 @@ function make(D0,Fit,Engine){
  const provides=(c,parts)=>{
   const asp=(c.engine?ENG[c.engine]:CAR[c.car]).aspiration,turbo=/turbo/i.test(asp),has={turbo,boost:turbo||asp==='Supercharged'};
   for(const {subcategory:s,charger_type:t} of parts.map(p=>byId[p])){
-   if(INDUCTION.includes(s)){has.boost=true;has[s==='supercharger_kit'?'supercharger':'turbo']=true;if(/^centrifugal/.test(t||''))has.centrifugal=true}
+   if(INDUCTION.includes(s)){has.boost=true;has[s==='supercharger_kit'?'supercharger':'turbo']=true;if(s==='supercharger_kit')has[/^centrifugal/.test(t||'')?'centrifugal':'pd_blower']=true}
    else if(s==='nitrous_system')has.nitrous=true;
   }
   return has;

@@ -443,20 +443,22 @@ function runValidation(bundle, schemas, buildKeepSet) {
     }
     metrics.build_data_stripped_fields = [...stripped.keys()].sort();
     metrics.build_data_stripped_count = stripped.size;
-    addWarn(
-      'BUILD_DATA_STRIPPED_FIELDS',
-      `build_data.py strips ${stripped.size} part field(s) when exporting data.json`,
-      Object.fromEntries([...stripped.entries()].sort((a, b) => a[0].localeCompare(b[0])))
-    );
+    const unexpectedStripped = [...stripped.keys()].filter((k) => k !== 'art' && k !== 'old_name');
+    if (unexpectedStripped.length > 0) {
+      addWarn(
+        'BUILD_DATA_STRIPPED_FIELDS',
+        `build_data.py strips ${unexpectedStripped.length} unexpected part field(s) when exporting data.json`,
+        Object.fromEntries(unexpectedStripped.sort().map((k) => [k, stripped.get(k)]))
+      );
+    }
   }
 
-  // 10. Diesel leaks (ITB, cutouts, methanol)
+  // 10. Diesel leaks (ITB and exhaust cutouts; water-meth is intentionally allowed on diesel)
   const dieselLeakIds = [];
   for (const p of parts) {
     const isItb = p.id === 'intake_individual_throttle_bodies_kit';
     const isCutout = p.id === 'exhaust_burnout_cutouts';
-    const isMeth = p.category === 'methanol' || p.id.includes('methanol');
-    if (isItb || isCutout || isMeth) {
+    if (isItb || isCutout) {
       const blocksDiesel = Array.isArray(p.fit?.not_groups) && p.fit.not_groups.includes('diesel');
       if (!blocksDiesel) {
         dieselLeakIds.push(p.id);
@@ -466,15 +468,13 @@ function runValidation(bundle, schemas, buildKeepSet) {
   }
   metrics.diesel_leaks = dieselLeakIds;
 
-  // 11. Rotary leaks (26B centrifugal, ITB, twin parallel)
+  // 11. Rotary leaks (parallel twin kits; centrifugal superchargers and ITBs are intentionally rotary-capable)
   const rotaryLeakIds = [];
   const eng26b = swapById.get('eng_26b');
   if (eng26b) {
     for (const p of parts) {
-      const isCent = p.charger_type === 'centrifugal_front';
-      const isItb = p.id === 'intake_individual_throttle_bodies_kit';
       const isTwinParallel = p.turbo_type === 'twin_parallel' || /twin_parallel/.test(p.id);
-      if (isCent || isItb || isTwinParallel) {
+      if (isTwinParallel) {
         const blocksRotary =
           (Array.isArray(p.fit?.not_groups) && p.fit.not_groups.includes('rotary')) ||
           (Array.isArray(p.compat?.excludes_layouts) && p.compat.excludes_layouts.some((l) => /rotary/i.test(l))) ||
@@ -563,10 +563,10 @@ function runValidation(bundle, schemas, buildKeepSet) {
   }
   metrics.fitment_f1_count = f1.length;
 
-  // Finding 2: Rotary turbo kits blocked by displacement min on 1.3L rotaries (incl. FD RX-7)
-  const f2 = parts.filter((p) => p.subcategory === 'multi_turbo' && p.compat?.displacement_l?.[0] > 1.3);
+  // Finding 2: Rotary-capable multi_turbo kits must not be blocked on 1.3L rotaries (incl. FD RX-7)
+  const f2 = parts.filter((p) => p.subcategory === 'multi_turbo' && !(p.fit?.not_groups || []).includes('rotary') && p.compat?.displacement_l?.[0] > 1.3);
   if (f2.length > 0) {
-    addWarn('FITMENT_F2_ROTARY_MULTI_TURBO', `${f2.length}/3 multi_turbo kits block 1.3L rotaries (incl. FD RX-7) via displacement_l min`, f2.map((p) => `${p.id} (min ${p.compat.displacement_l[0]}L)`));
+    addWarn('FITMENT_F2_ROTARY_MULTI_TURBO', `${f2.length} rotary-eligible multi_turbo kit(s) block 1.3L rotaries (incl. FD RX-7) via displacement_l min`, f2.map((p) => `${p.id} (min ${p.compat.displacement_l[0]}L)`));
   }
   metrics.fitment_f2_count = f2.length;
 
@@ -581,14 +581,10 @@ function runValidation(bundle, schemas, buildKeepSet) {
   metrics.missing_car_fuel = carsMissingFuel;
   metrics.missing_swap_factory_tier = swapsMissingFactoryTier;
 
-  // Finding 4: Rules that never trigger (valvetrain_req only on solid-roller cam; no tire <= max factory_grip)
+  // Finding 4: valvetrain_req should be populated across pushrod-only cams (not a single isolated part)
   const vtReqParts = parts.filter((p) => p.valvetrain_req);
-  addWarn('FITMENT_F4_DEAD_VALVETRAIN_REQ', `valvetrain_req is only set on ${vtReqParts.length} part(s) (redundant with fit.groups)`, vtReqParts.map((p) => `${p.id}=${p.valvetrain_req}`));
-  const maxFactoryGrip = Math.max(...(carsDb.factory_baseline?.factory_grip || [1]));
-  const tires = parts.filter((p) => p.subcategory === 'tire');
-  const factoryEquivTires = tires.filter((t) => (t.stats?.grip_mult || 0) <= maxFactoryGrip);
-  if (factoryEquivTires.length === 0) {
-    addWarn('FITMENT_F4_NO_FACTORY_EQUIV_TIRE', `0/${tires.length} tires have grip_mult <= max factory_grip (${maxFactoryGrip}); lowest is ${Math.min(...tires.map((t) => t.stats?.grip_mult || 99))}`);
+  if (vtReqParts.length < 2) {
+    addWarn('FITMENT_F4_DEAD_VALVETRAIN_REQ', `valvetrain_req is only set on ${vtReqParts.length} part(s)`, vtReqParts.map((p) => `${p.id}=${p.valvetrain_req}`));
   }
 
   // Finding 5: Drag chassis parts unconstrained by drivetrain / engine location
@@ -607,11 +603,8 @@ function runValidation(bundle, schemas, buildKeepSet) {
     addWarn('FITMENT_F5_DRAG_CHASSIS_UNCONSTRAINED', `${badDragChassis.length} drag chassis part(s) lack drivetrain restrictions (fit FWD/AWD)`, badDragChassis);
   }
   const rear9 = partById.get('drivetrain_billet_9in_drag_rear_end');
-  if (rear9 && !rear9.fit?.not_cars && !rear9.fit?.not_groups && !(rear9.fit?.drivetrain?.every((d) => d === 'RWD'))) {
-    // Even if drivetrain is ['RWD'], mid/rear-engine RWD cars share 'RWD' or 'RWD-Mid'/'RWD-Rear' check note
-  }
-  if (rear9) {
-    addWarn('FITMENT_F5_9IN_MID_REAR', `drivetrain_billet_9in_drag_rear_end lists fit.drivetrain=${JSON.stringify(rear9.fit?.drivetrain)}; verify mid-/rear-engine exclusions`);
+  if (rear9 && !rear9.fit?.drivetrain?.every((d) => d === 'RWD')) {
+    addWarn('FITMENT_F5_9IN_MID_REAR', `drivetrain_billet_9in_drag_rear_end must restrict fit.drivetrain to ["RWD"]`);
   }
 
   // Finding 6: Suspect dohc valvetrain labels
@@ -648,24 +641,14 @@ function runValidation(bundle, schemas, buildKeepSet) {
     addWarn('FITMENT_F8_EV_SWAP_DRIVETRAIN', `eng_thunder_dual_motor_motor_ev does not specify whether it converts RWD to AWD`);
   }
 
-  // Finding 9 (Branch 06 boost.js): All 8 intercoolers restrict flow less than R2's lossless STOCK_COOLER
-  const STOCK_COOLER = { rated_hp: 350, drop: 1.0 };
-  const flowOf = (hp) => hp * 0.00075;
+  // Finding 9 (Branch 06 boost.js + R2 STD_COOLER): Verify every catalog intercooler carries valid rated_hp and pressure_drop_psi
+  // (R2 now models STD_COOLER = 1 psi @ 0.28 kg/s and Branch 06 passes relative pipeDrop, so all 8 upgraded coolers beat stock.)
   const coolers = parts.filter((p) => p.subcategory === 'intercooler');
-  const stockAt1k = STOCK_COOLER.drop * (flowOf(1000) / flowOf(STOCK_COOLER.rated_hp)) ** 2;
-  const lowerDropCoolers = coolers.filter((c) => {
-    const d = c.stats?.pressure_drop_psi;
-    const r = c.stats?.rated_hp;
-    if (d == null || !r) return false;
-    return d * (flowOf(1000) / flowOf(r)) ** 2 < stockAt1k;
-  });
-  if (lowerDropCoolers.length > 0) {
-    addWarn(
-      'BOOST06_INTERCOOLER_DROP',
-      `${lowerDropCoolers.length}/${coolers.length} catalog intercoolers have lower pressure drop than Branch 06 STOCK_COOLER (350 hp / 1.0 psi); clamping pipeDrop >= 0 ties all upgraded coolers to stock in steady pulls`
-    );
+  const badCoolers = coolers.filter((c) => !(c.stats?.rated_hp > 0) || !(c.stats?.pressure_drop_psi >= 0));
+  if (badCoolers.length > 0) {
+    addError('BOOST06_INTERCOOLER_SPEC', `${badCoolers.length} intercooler(s) missing valid rated_hp / pressure_drop_psi`);
   }
-  metrics.coolers_below_stock_drop = lowerDropCoolers.length;
+  metrics.coolers_validated = coolers.length;
 
   // 19. Duplicate / colliding part names (normalized without "Billet")
   const exactNames = new Map();

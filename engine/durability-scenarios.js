@@ -2,7 +2,7 @@
 // Prints worked scenarios for the heat and durability concept. Usage: node engine/durability-scenarios.js
 const D = require('../game/web/sim_lab/data.json'), Fit = require('../game/web/sim_lab/engine.js');
 const E = require('./cinder-engine.js').make(D, Fit), U = require('./cinder-durability.js').make(E);
-const pid = n => D.parts.find(p => p.name === n).id;
+const pid = n => D.parts.find(p => p.id === n || p.name === n || (p.aliases && p.aliases.includes(n))).id;
 const build = (car, parts, tune) => E.build(car, parts.map(pid), null, { map: 'competition', boost: 16, ...tune });
 const f = (x, d = 0) => x.toFixed(d);
 const CAM = 'chevrolet_camaro_ss_6th_gen_2016', SUP = 'toyota_gr_supra_3_0_a90_2020';

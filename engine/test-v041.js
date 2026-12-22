@@ -2,9 +2,10 @@
 const assert=require('node:assert/strict');
 const {engines:[old,now],C,M,F,T,sample,cases}=require('./calibrate-induction-v041');
 const D=require('../game/web/sim_lab/data.json');
+const pid=n=>D.parts.find(p=>p.id===n||p.name===n||(p.aliases&&p.aliases.includes(n)))?.id??n;
 let tested=0;
 for(const car of [C,M]) for(const p of D.parts.filter(p=>['supercharger_kit','single_turbo','multi_turbo','nitrous_system'].includes(p.subcategory))){
- const parts=[p.id,'Race Fuel Pump','Big-Bore Injectors','Dominator ECU'];
+ const parts=[p.id,'Race Fuel Pump','Big-Bore Injectors','Dominator ECU'].map(pid);
  const params=[car,parts,null,{nitrous_on:true,boost:16,map:'competition'}];
  const g=now.build(...params);
  assert(g.parts.includes(p));

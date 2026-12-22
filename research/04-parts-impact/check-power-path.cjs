@@ -58,19 +58,20 @@ console.log('PASS swap: power adders replace each other, panels are kept, same p
 const F=require('../../core/fitment.js'),R=require('../08-racing/load.cjs').R,KF=F.normalizeCatalog(M.D);
 const pid=(sub,test=()=>true)=>M.D.parts.find(p=>p.subcategory===sub&&test(p)).id,kit=t=>pid('supercharger_kit',p=>p.charger_type.startsWith(t)&&M.fits(camaro(),p.id));
 const TURBO=M.id(single),ROOTS=M.id(SC),SCREW=kit('twin_screw'),CENTRI=kit('centrifugal'),CAT=M.id('Cat-Back Exhaust');
-const SCOOP='supercharger_scoop_hat_drag_kit',ONBLOWER=[pid('blower_pulley'),pid('crank_pulley'),pid('drive_ratio_gears'),SCOOP],BOV=pid('blow_off_valve');
+const SCOOP='supercharger_scoop_hat_drag_kit',ONCENTRI=[pid('blower_pulley'),pid('crank_pulley'),pid('drive_ratio_gears')],ONPD=[pid('blower_pulley'),pid('crank_pulley'),SCOOP],BOV=pid('blow_off_valve');
 const ONTURBO=['wastegate','boost_controller','downpipe','turbo_manifold'].map(s=>pid(s)),NOS=pid('nitrous_system'),ONNOS=[pid('nitrous_controller'),pid('nitrous_support')];
 const built=(host,parts,engine=null)=>Object.freeze({car:host,engine,parts:Object.freeze([...parts]),boost:null,mode:'protected'}),to=(parts,...ids)=>M.swap(built(car,parts),ids).parts;
-assert.deepEqual(to([CENTRI,...ONBLOWER,CAT],TURBO),[CAT,TURBO]);
+assert.deepEqual(to([CENTRI,...ONCENTRI,CAT],TURBO),[CAT,TURBO]);
+assert.deepEqual(to([ROOTS,...ONPD,CAT],TURBO),[CAT,TURBO]);
 for(const pd of [ROOTS,SCREW])assert.deepEqual(to([TURBO,...ONTURBO,BOV,CAT],pd),[CAT,pd]);
 assert.deepEqual(to([TURBO,...ONTURBO,BOV,CAT],CENTRI),[BOV,CAT,CENTRI]);
-assert.deepEqual(to([CENTRI,BOV,...ONBLOWER],ROOTS),[...ONBLOWER.filter(p=>M.byId[p].subcategory!=='drive_ratio_gears'),ROOTS]);
-assert.deepEqual(to([ROOTS,ONBLOWER[0]],TURBO,BOV),[TURBO,BOV]);
-assert.deepEqual(to([ONBLOWER[0]],TURBO),[ONBLOWER[0],TURBO]); // had no host before the swap either
+assert.deepEqual(to([CENTRI,BOV,...ONCENTRI],ROOTS),[ONCENTRI[0],ONCENTRI[1],ROOTS]);
+assert.deepEqual(to([ROOTS,ONPD[0]],TURBO,BOV),[TURBO,BOV]);
+assert.deepEqual(to([ONPD[0]],TURBO),[ONPD[0],TURBO]); // had no host before the swap either
 assert.deepEqual(M.remove(built(car,[NOS,...ONNOS,CAT]),[NOS]).parts,[CAT]);
 const SUPRA='toyota_supra_turbo_a80_1993';
 assert.deepEqual(M.swap(built(SUPRA,[TURBO,...ONTURBO]),[ROOTS]).parts,[...ONTURBO,ROOTS]); // factory turbos still host them
-for(const [parts,next] of [[[ROOTS,...ONBLOWER.filter((_,i)=>i!==2),CAT],TURBO],[[TURBO,...ONTURBO,BOV,CAT],ROOTS],[[TURBO,...ONTURBO,BOV,CAT],SCREW],[[CENTRI,...ONBLOWER,CAT],TURBO]]){
+for(const [parts,next] of [[[ROOTS,...ONPD,CAT],TURBO],[[TURBO,...ONTURBO,BOV,CAT],ROOTS],[[TURBO,...ONTURBO,BOV,CAT],SCREW],[[CENTRI,...ONCENTRI,CAT],TURBO]]){
   const c=M.swap(built(car,parts),[next]);R.validate(c);assert(F.validateBuild(KF,c).ok);
 }
 console.log('PASS swap: accessories leave with their host, factory turbos keep hosting, inputs are untouched');

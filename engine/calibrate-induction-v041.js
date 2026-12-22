@@ -12,12 +12,13 @@ const cases=[
   ['Mustang P1X proxy',M,'D-1X Centrifugal',8.5,400,676],
   ['Mustang P1X low',M,'D-1X Centrifugal',7.6,400,676]
 ];
+const pid=n=>D.parts.find(p=>p.id===n||p.name===n||(p.aliases&&p.aliases.includes(n)))?.id??n;
 const support=['Dominator ECU','Race Fuel Pump','Big-Bore Injectors'];
 function sample(E,car,kit,psi,exhaust=false,rate=1200){
  const parts=[kit,...support];
  if(!kit.includes('Nitrous'))parts.push('Air-to-Water Intercooler');
  if(exhaust)parts.push('Long-Tube Headers','Cat-Back Exhaust');
- const g=E.build(car,parts,null,{map:'competition',nitrous_on:true});
+ const g=E.build(car,parts.map(pid),null,{map:'competition',nitrous_on:true});
  if(g.incompatible.length||g.unused.length)throw Error(JSON.stringify([g.incompatible,g.unused]));
  if(psi){ // Calibration rig only, no player part changes
    const k=g.blower,cent=k.charger_type==='centrifugal_front';

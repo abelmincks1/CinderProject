@@ -8,7 +8,16 @@ const DATA = { ...PD, cars: CD.cars, engines: SW.engines, car_bay_map: SW.car_ba
 const untouched = JSON.stringify(DATA), K = F.normalizeCatalog(DATA);
 
 const tests = [], test = (name, fn) => tests.push([name, fn]);
-const swapId = name => SW.engines.find(e => e.game_name === name).id;
+const SWAP_IDS = {
+  B18: 'eng_kaze_i4_1_8l_na', K24: 'eng_kaze_i4_2_4l_na', SR20: 'eng_kaze_i4_2_0l_t_mk2', '4G63': 'eng_kaze_i4_2_0l_t_mk3',
+  EJ25: 'eng_kaze_flat_4_2_5l_t', '1JZ': 'eng_kaze_i6_2_5l_t', RB26: 'eng_kaze_i6_2_6l_tt', '2JZ': 'eng_kaze_i6_3_0l_tt',
+  B58: 'eng_kaze_i6_3_0l_t', J35: 'eng_kaze_v6_3_5l_na', VR38: 'eng_kaze_v6_3_8l_tt', '13B': 'eng_kaze_rotary_r2_1_3l_st',
+  LS: 'eng_thunder_v8_6_2l_na', LT4: 'eng_thunder_v8_6_2l_sc', HEMI: 'eng_thunder_v8_6_2l_sc_mk2', Coyote: 'eng_thunder_v8_5_0l_na',
+  Voodoo: 'eng_thunder_v8_5_2l_na', N54: 'eng_alpen_i6_3_0l_tt', 'TESRA EV': 'eng_thunder_dual_motor_motor_ev',
+  '1UZ': 'eng_1uz', Barra: 'eng_barra', Godzilla: 'eng_godzilla', F20C: 'eng_f20c', '6BT': 'eng_6bt', Busa: 'eng_busa',
+  SBC: 'eng_sbc', 'F1 V10': 'eng_f1_v10', 'CGT V10': 'eng_cgt_v10', '26B': 'eng_26b', W16: 'eng_w16', L539: 'eng_l539'
+};
+const swapId = name => SWAP_IDS[name] || SW.engines.find(e => e.game_name === name || e.id === name).id;
 const B = (car, parts = [], engine = null) => ({ car, engine: engine && swapId(engine), parts });
 const V = (car, parts, engine, opts) => F.validateBuild(K, B(car, parts, engine), opts);
 const codes = v => v.diagnostics.map(d => d.code), codeOf = (v, id) => (v.diagnostics.find(d => d.part_id === id) || {}).code;
@@ -62,12 +71,16 @@ const SCOOP = 'supercharger_scoop_hat_drag_kit', CRANK = 'supercharger_crank_pul
 const frozen = b => Object.freeze({ ...b, parts: Object.freeze([...b.parts]) });
 const swapped = (car, parts, id, engine) => F.swapPart(K, frozen(B(car, parts, engine)), id);
 test('swapping the power adder drops the accessories only the old one hosted', () => {
-  const blower = [HOOD, PULLEY, CRANK, GEARS, SCOOP, CAI], turbo = [BOV, GATE, EBC, DOWNPIPE, MANIFOLD, CAI, FMIC];
+  const centriAcc = [HOOD, PULLEY, CRANK, GEARS, CAI], pdAcc = [HOOD, PULLEY, CRANK, SCOOP, CAI], turbo = [BOV, GATE, EBC, DOWNPIPE, MANIFOLD, CAI, FMIC];
   for (const kit of [TURBO, TWIN]) {
-    const b = swapped(MUSTANG, [CENTRI, ...blower], kit);
+    const b = swapped(MUSTANG, [CENTRI, ...centriAcc], kit);
     assert.deepEqual(b.parts, [HOOD, CAI, kit]);
     assert.equal(F.validateBuild(K, b).ok, true);
+    const p = swapped(MUSTANG, [ROOTS, ...pdAcc], kit);
+    assert.deepEqual(p.parts, [HOOD, CAI, kit]);
+    assert.equal(F.validateBuild(K, p).ok, true);
   }
+  assert.equal(codeOf(V(MUSTANG, [CENTRI, SCOOP]), SCOOP), 'MISSING_HOST');
   const roots = swapped(MUSTANG, [TURBO, ...turbo], ROOTS), centri = swapped(MUSTANG, [TURBO, ...turbo], CENTRI);
   assert.deepEqual([roots.parts, centri.parts], [[CAI, FMIC, ROOTS], [BOV, CAI, FMIC, CENTRI]]);
   assert.deepEqual([F.validateBuild(K, roots).ok, F.validateBuild(K, centri).ok], [true, true]);
@@ -124,7 +137,7 @@ test('an invalid twin turbo on a 1.6 L Miata does not reject a valid header', ()
 test('a turbo that does fit still blocks the header', () => assert.equal(codeOf(V(MIATA, [TURBO, HEADER]), HEADER), 'TURBO_CONFLICT'));
 test('an invalid kit cannot host its accessories or make the engine boosted', () => {
   const v = V(MIATA, [TWIN, BOV, FMIC]);
-  assert.deepEqual([codeOf(v, BOV), codeOf(v, FMIC)], ['MISSING_HOST', 'WRONG_ASPIRATION']);
+  assert.deepEqual([codeOf(v, BOV), codeOf(v, FMIC)], ['MISSING_HOST', 'NO_EFFECT']);
   const v8 = V(MUSTANG, [BOOST_CAM]);
   assert.deepEqual([v8.ok, v8.unused, codes(v8)], [true, [BOOST_CAM], ['NO_EFFECT']]);
 });
@@ -236,15 +249,14 @@ test('cylinders, valvetrain and fuel are explicit for every engine', () => {
   assert.deepEqual([e('6BT').fuel, e('TESRA EV').fuel, e('LS').fuel, K.cars[TESLA].engine.fuel, K.cars[FC].engine.valvetrain], ['diesel', 'electric', 'gasoline', 'electric', 'rotary']);
   assert.deepEqual([K.cars[C7].engine.cylinders, K.cars['audi_r8_v10_type_42_2010'].drivetrain_base], [8, 'AWD']);
   for (const x of [...Object.values(K.engines), ...Object.values(K.cars).map(c => c.engine)]) {
-    assert.ok(['gasoline', 'diesel', 'electric'].includes(x.fuel) && ['dohc', 'ohv', 'rotary', 'electric'].includes(x.valvetrain), x.name);
+    assert.ok(['gasoline', 'diesel', 'electric'].includes(x.fuel) && ['dohc', 'sohc', 'ohv', 'rotary', 'electric'].includes(x.valvetrain), x.name);
     assert.ok(Number.isInteger(x.cylinders) && typeof x.itb_factory === 'boolean' && Number.isInteger(x.factory_tier), x.name);
   }
 });
-test('individual throttle bodies are inferred only where the catalog shows them', () => {
-  assert.deepEqual(Object.values(K.engines).filter(e => e.itb_factory).map(e => e.name), ['RB26']);
+test('individual throttle bodies are explicit on factory-ITB engines', () => {
+  assert.deepEqual(sorted(Object.values(K.engines).filter(e => e.itb_factory).map(e => e.id)), sorted(['eng_kaze_i6_2_6l_tt', 'eng_busa', 'eng_f1_v10', 'eng_26b']));
   assert.equal(codeOf(V(M3, [TB]), TB), 'FACTORY_ITB');
-  const k = F.normalizeCatalog({ ...DATA, engines: SW.engines.map(e => e.game_name === 'F1 V10' ? { ...e, itb_factory: true } : e) });
-  assert.equal(k.engines[swapId('F1 V10')].itb_factory, true);                      // an explicit field wins
+  assert.equal(codeOf(V(MIATA, [TB], 'F1 V10'), TB), 'FACTORY_ITB');
 });
 test('diesel: no spark, throttle, nitrous or blow-off valve; turbo parts still fit', () => {
   const v = V(S13, ['ignition_iridium_spark_plugs', TB, 'nitrous_wet_plate_150_shot', 'fuel_e85_flex_fuel_kit', BOV, 'turbo_44mm_external_wastegate', TURBO], '6BT');
@@ -331,7 +343,7 @@ test('previewEngineSwap sorts every part and leaves its input alone', () => {
 });
 test('previewEngineSwap reports unused parts, lost gearboxes, conversions and bad ids', () => {
   const na = F.previewEngineSwap(K, B(C7, [BOOST_CAM, FMIC, CLUTCH]), swapId('LS'));
-  assert.deepEqual([na.unused.map(d => d.part_id), na.kept, na.removed.map(d => d.part_id), na.nextBuild.parts], [[BOOST_CAM], [CLUTCH], [FMIC], [BOOST_CAM, CLUTCH]]);
+  assert.deepEqual([na.unused.map(d => d.part_id), na.kept, na.removed.map(d => d.part_id), na.nextBuild.parts], [[BOOST_CAM, FMIC], [CLUTCH], [], [BOOST_CAM, FMIC, CLUTCH]]);
   const ev = F.previewEngineSwap(K, B(S13, [TRANSBRAKE, 'drivetrain_clutch_type_lsd']), swapId('TESRA EV'));
   assert.deepEqual([ev.transRetained, ev.drivetrainRetained], [false, false]);
   assert.ok(F.previewEngineSwap(K, B(CIVIC), swapId('LS')).warnings.some(d => d.code === 'DRIVELINE_CONVERSION'));

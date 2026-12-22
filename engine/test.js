@@ -6,7 +6,7 @@ const E = require('./cinder-engine.js').make(D, Fit);
 let bad = 0, cal = 0; const check = (name, ok, info = '') => { console.log((ok ? 'ok   ' : 'FAIL ') + name + (info ? '  (' + info + ')' : '')); if (!ok) bad++ };
 // calibration targets are real-world ranges (PROPOSED); a miss is reported for step 3, not counted as a rule failure
 const target = (name, ok, info = '') => { console.log((ok ? 'cal ok   ' : 'cal MISS ') + name + (info ? '  (' + info + ')' : '')); if (!ok) cal++ };
-const P = n => (D.parts.find(p => p.name === n) || {}).id;
+const P = n => (D.parts.find(p => p.id === n || p.name === n || (p.aliases && p.aliases.includes(n))) || {}).id;
 const fx = (x, d = 0) => x.toFixed(d);
 // 1. factory power for every car and swap engine
 let worst = 0, wc = '';

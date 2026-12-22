@@ -48,7 +48,7 @@ const L={
   na:['Cast 4-1 Header','Short 4-1 Header','Long 4-2-1 Header','Stepped 4-1 Header','Peripheral-Port 4-1 Race Header'],
   turbo:['High-Flow Cast Manifold','Thick-Wall Tubular 4-1 Manifold','Twin-Scroll 4-2 Manifold','Top-Mount Race Manifold']}
 };
-const LAYOUTS=Object.keys(L),FLAT_PLANE=/Voodoo|F136|F120|M840/;
+const LAYOUTS=Object.keys(L),FLAT_PLANE=/Voodoo|F136|F120|M840|TV8-52FP/;
 // Catalog layout name plus engine code to a header layout. Null for electric.
 const layoutOf=(layout,code='')=>layout==='Electric'?null:layout.startsWith('Rotary')?(/4/.test(layout)?'Rotary 4-rotor':'Rotary 2-rotor'):layout==='V8'&&FLAT_PLANE.test(code)?'V8 flat-plane':L[layout]?layout:(()=>{throw RangeError('No header design for '+layout)})();
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'_');

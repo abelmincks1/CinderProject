@@ -173,7 +173,7 @@ function normalizePart(p, inferred) {
     ecu_tier: p.ecu_tier || 0, sets_trans: p.sets_trans || null, grip_mult: (p.stats && p.stats.grip_mult) ?? 1,
     // what the part lets other parts rely on, while it is active
     provides: INDUCTION.includes(p.subcategory)
-      ? p.subcategory === 'supercharger_kit' ? ['supercharger', 'boost', ...(isCentrifugal(p) ? ['centrifugal'] : [])] : ['turbo', 'boost']
+      ? p.subcategory === 'supercharger_kit' ? ['supercharger', 'boost', ...(isCentrifugal(p) ? ['centrifugal'] : ['pd_blower'])] : ['turbo', 'boost']
       : p.subcategory === 'nitrous_system' ? ['nitrous'] : []
   };
   for (const rule of PART_INFERENCES) if (rule.when(p)) {
@@ -305,7 +305,7 @@ function factoryEquivalent(part, env) {
 
 /** What `needs` can rely on: the engine's own induction plus whatever these parts bring. */
 function providedBy(engine, parts) {
-  const has = { turbo: engine.turbo, supercharger: false, centrifugal: false, boost: engine.boosted, nitrous: false };
+  const has = { turbo: engine.turbo, supercharger: false, centrifugal: false, pd_blower: false, boost: engine.boosted, nitrous: false };
   for (const p of parts) for (const k of p.provides) has[k] = true;
   return has;
 }

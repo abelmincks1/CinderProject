@@ -283,7 +283,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["turbo", "supercharger", "centrifugal", "boost", "nitrous"]
+            "enum": ["turbo", "supercharger", "centrifugal", "pd_blower", "boost", "nitrous"]
           }
         },
         "hard": { "type": "boolean" },

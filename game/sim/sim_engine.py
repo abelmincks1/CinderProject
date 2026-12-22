@@ -160,7 +160,8 @@ class Build:
         turbo_kit = self.by_cat.get("single_turbo") or self.by_cat.get("multi_turbo")
         sc = self.by_cat.get("supercharger_kit")
         has = {"turbo": bool(turbo_kit) or self.eng["asp"] in ("Single turbo", "Twin turbo", "Sequential twin turbo"),
-               "supercharger": bool(sc), "centrifugal": bool(sc) and sc[-1]["charger_type"].startswith("centrifugal"), "boost": self.boosted_final,
+               "supercharger": bool(sc), "centrifugal": bool(sc) and sc[-1]["charger_type"].startswith("centrifugal"),
+               "pd_blower": bool(sc) and not sc[-1]["charger_type"].startswith("centrifugal"), "boost": self.boosted_final,
                "nitrous": bool(self.by_cat.get("nitrous_system"))}
         # hard needs: accessories without their power adder are not compatible and are ignored
         hard = [p for p in self.parts if p.get("needs", {}).get("hard") and not any(has[k] for k in p["needs"]["any_of"])]

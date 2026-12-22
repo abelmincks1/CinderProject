@@ -24,7 +24,7 @@ tests('after a pull, lifting cools the housing to the floor and no lower while t
   assert(checked >= 5);
 });
 tests('cooling after a lift is monotonic and the housing is within 0.5 C of the floor after two minutes', () => {
-  const g = E.build(CAM, [kits.find(p => /W185AX/.test(p.name)).id], null, { map: 'competition', boost: 16 });
+  const g = E.build(CAM, [kits.find(p => p.id === 'supercharger_ts_3_0_screw').id], null, { map: 'competition', boost: 16 });
   let { st } = pull(g), last = st.blowerTemp, t120; assert(last > FLOOR + 10, 'big unit is hot after a pull: ' + last);
   for (let i = 1; i <= 120; i++) { st = E.step(g, st, { rpm: 1800, dt: 1, load: 0 }).state; assert(st.blowerTemp <= last + 1e-9); last = st.blowerTemp; if (i === 120) t120 = st.blowerTemp }
   assert(t120 - FLOOR < .5, String(t120));   // housing time constant is 24 s, so two minutes leaves about 0.2 C
