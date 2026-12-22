@@ -39,3 +39,38 @@ console.log('AE86 V8 [crank, capped, diff capacity]',[before,after].map(x=>[x.o.
 assert.equal(before.o.peakHp,after.o.peakHp);
 assert.equal(before.slip.k,'diff');
 assert(after.hp>before.hp);
+
+// Slot keys: one power adder at a time, one weight part per panel.
+const SC='1.0L Compact Roots Blower';
+const camaro=(...names)=>({car,engine:null,parts:names.map(M.id),boost:null}),fit=(c,...names)=>M.swap(c,names.map(M.id));
+const has=(c,...names)=>assert.deepEqual([...c.parts].sort(),names.map(M.id).sort());
+const single=data.parts.find(p=>p.subcategory==='single_turbo').name,twin=data.parts.find(p=>p.subcategory==='multi_turbo').name;
+const adders=[single,twin,SC];
+for(const a of adders)for(const b of adders)has(fit(camaro(a,'Cat-Back Exhaust'),b),'Cat-Back Exhaust',b);
+has(fit(camaro(),single,SC),SC);
+const HOOD='Carbon-Fiber Hood',COWL='Fiberglass Cowl Hood',TRUNK='Carbon-Fiber Trunk Lid';
+has(fit(camaro(HOOD),TRUNK),HOOD,TRUNK);
+has(fit(camaro(TRUNK),HOOD),HOOD,TRUNK);
+has(fit(camaro(HOOD,TRUNK),COWL),COWL,TRUNK);
+console.log('PASS swap: power adders replace each other, panels are kept, same panel is replaced');
+
+// Every apex seal tier allows more speed than the one below.
+const {ROTARY}=require('./impact.js');
+assert.equal(ROTARY.speed.length,6);
+ROTARY.speed.slice(1).forEach((v,i)=>assert(v>ROTARY.speed[i],`seal tier ${i+1}`));
+console.log('PASS seal speed margin rises at every tier',ROTARY.speed);
+
+// Wastegate overshoot is reported, and only when the gate is too small.
+const FUEL=['ID2600-XDS Injectors','Dual Race Fuel Pumps','Terminator X Max ECU'];
+let crept=0,held=0;
+for(const host of [car,'toyota_supra_turbo_a80_1993'])for(const boost of [8,14,20])for(const gate of [[],['60mm External Wastegate']])for(const mode of ['override','protected']){
+  const x=M.solve(fit({...M.start(host,null,'turbo'),boost},...FUEL,...gate),new Set(),mode);
+  assert.equal(x.creepPsi,x.creep);
+  assert.equal(x.creepPsi,x.o.peakHp>x.gateHp?Math.min(10,(x.o.peakHp/x.gateHp-1)*8):0);
+  assert(Number.isFinite(x.effectiveBoost));
+  if(x.creepPsi>0){assert(x.effectiveBoost>x.o.peakBoost&&x.effectiveBoost<=x.o.peakBoost+x.creepPsi+1e-6,[host,boost,mode,x.o.peakBoost,x.creepPsi,x.effectiveBoost].join());if(mode==='override')crept++}
+  else{assert.equal(x.effectiveBoost,x.o.peakBoost);held++}
+}
+assert(crept&&held);
+assert.equal(M.solve(camaro(),new Set(),'override').creepPsi,0);
+console.log('PASS override reports wastegate overshoot',{crept,held});

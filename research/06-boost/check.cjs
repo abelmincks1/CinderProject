@@ -66,4 +66,52 @@ ok('every turbo and centrifugal choice stays finite',()=>{
   assert(s.trace.every(r=>Number.isFinite(r.psi)&&Number.isFinite(r.krpm)),p.id+sys);
  }
 });
+const COOLERS=[L.STOCK_COOLER,...require('../../game/data/parts_database.json').parts.filter(p=>p.subcategory==='intercooler')
+ .map(p=>({id:p.id,name:p.name,rated_hp:p.stats.rated_hp,drop:p.stats.pressure_drop_psi}))];
+// Not in the catalog: more restrictive than standard, so the drop is above zero.
+const CHOKED={id:'choked',name:'Undersized test cooler',rated_hp:250,drop:1.5};
+const flows=[0,.05,.1,.2,.4,.6,.8,1,1.2,1.6];
+ok('no cooler gives pressure back: drop is never negative and rises with flow',()=>{
+ assert.equal(COOLERS.length,9);
+ for(const c of [...COOLERS.slice(1),CHOKED]){
+  const drop=L.setup({cooler:c.id},[...COOLERS,CHOKED]).b.c.hw.pipeDrop,v=flows.map(drop);
+  v.forEach((p,i)=>assert(p>=0&&(!i||p>=v[i-1]),c.id+v));
+  if(c===CHOKED)assert(v[4]>1000,'restriction must still cost pressure '+v[4]);
+ }
+});
+ok('compressor never cools the air or makes power, with any cooler',()=>{
+ for(const c of [...COOLERS,CHOKED])for(const o of [{engine:'ls7',sys:'race'},{engine:'ls7',sys:'cent'},{engine:'jz',sys:'mini'}])for(const target of [8,30]){
+  const x=L.setup({...o,target,cooler:c.id},[...COOLERS,CHOKED]);
+  for(const stopped of [false,true])for(const n of [1000,3000,5000,6000,7000].filter(n=>n<=x.b.c.red)){
+   const r=E.point(x.b,n,{...E.initialState(x.b),stopped}),at=[c.id,o.engine,o.sys,target,n].join(' ');
+   assert(r.tOut>=x.b.c.ambient-1e-6,at+' tOut '+r.tOut);assert(r.compressorW>=0,at+' W '+r.compressorW);
+  }
+ }
+});
+ok('LS7 with race twins: ice box is no worse than standard, no free power, a choked cooler loses',()=>{
+ const ICE='intercooler_air_to_water_ice_box_race_kit';
+ for(const target of [10,18,30])for(const n of [3000,5000,6000,6500,7000]){
+  const at=cooler=>E.point(L.setup({engine:'ls7',sys:'race',target,cooler},[...COOLERS,CHOKED]).b,n);
+  const s=at('stock'),i=at(ICE),c=at('choked'),tag=[target,n].join(' ');
+  assert(i.hp>=s.hp-1e-6&&i.hp<s.hp*1.05,tag+' '+s.hp+' '+i.hp);
+  assert(i.psi>=s.psi-1e-6&&i.psi<=target+1e-6,tag+' '+s.psi+' '+i.psi);
+  assert(c.hp<=s.hp+1e-6&&c.psi<=s.psi+1e-6,tag+' choked '+c.hp);
+ }
+});
+ok('a bigger valve never surges longer, slows the turbo more or recovers later',()=>{
+ for(const o of [{sys:'six4'},{sys:'eight0'},{engine:'b58',sys:'twins'},{engine:'lt4',sys:'forty'},{engine:'lt1',sys:'cent'}])
+  for(const target of o.sys==='six4'?[8,15,22,30]:[10,22])for(const control of o.sys==='six4'?['medium','stiff','electronic']:['medium']){
+   const r=['none','small','medium','large'].map(valve=>sh({...o,target,control,valve})),tag=JSON.stringify([o,target,control]);
+   r.slice(1).forEach((b,i)=>{const a=r[i];
+    assert(b.surgeMs<=a.surgeMs,tag+' surge '+r.map(v=>v.surgeMs));
+    assert(b.minKrpm>=a.minKrpm-1e-9,tag+' speed '+r.map(v=>v.minKrpm));
+    assert(b.recoverMs!==null&&(a.recoverMs===null||b.recoverMs<=a.recoverMs),tag+' recovery '+r.map(v=>v.recoverMs))});
+  }
+});
+ok('spare valve size adds nothing once surge is controlled',()=>{
+ const [none,small,medium,large]=['none','small','medium','large'].map(valve=>sh({target:22,valve}));
+ assert.deepEqual([small.surgeMs,small.recoverMs],[medium.surgeMs,medium.recoverMs]);
+ assert.deepEqual([large.surgeMs,large.recoverMs],[medium.surgeMs,medium.recoverMs]);
+ assert(medium.recoverMs<none.recoverMs);
+});
 console.log(n,'checks passed');
