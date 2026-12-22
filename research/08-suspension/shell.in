@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER · Suspension, tire &amp; track lab</title>
+<style>
+@font-face{font-family:Barlow;font-weight:700;src:url(data:font/ttf;base64,__FONT__) format("truetype")}
+:root{color-scheme:dark;--ink:#f2f5f6;--sub:#a6b3be;--line:#31404c;--hot:#ff8053;--mint:#70e6c3;--amber:#edbd77;--coral:#ff8a8a;--panel:#141e26;--field:#0d151d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#0b1117;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:1320px;margin:auto;padding:18px 20px 48px}
+header,.row{display:flex;align-items:center;gap:8px 12px;justify-content:space-between;flex-wrap:wrap}
+header{padding:0 0 14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.logo,h1,h2,.tiles b{font:700 26px/1 Barlow,system-ui,sans-serif;margin:0}
+.logo{letter-spacing:2px}.logo i{display:inline-block;width:7px;height:18px;background:var(--hot);transform:skew(-18deg);margin-right:4px}
+h1{font-size:clamp(25px,3.6vw,36px)}h2{font-size:23px}h3{font-size:14px;margin:16px 0 6px}
+.sub{color:var(--sub);font-size:13px}p{margin:6px 0}
+.kicker{font:700 12px/1.5 system-ui;color:var(--mint)}
+/* DOM order is the phone order. On wide screens the four blocks form a rail and a stage. */
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:0 20px;align-items:start}
+#setup{grid-area:1/1}#stage{grid-area:1/2/3/3}#tune{grid-area:2/1/4/2}#rest{grid-area:3/2}
+.box{background:var(--panel);border:1px solid #26343e;border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;color:var(--sub);font-size:13px}
+select,input,button,.btn{width:100%;min-height:44px;font:inherit;font-size:16px;border-radius:8px;border:1px solid #435362;color:var(--ink);background:var(--field);padding:7px 9px}
+select{margin-top:4px;text-overflow:ellipsis}label input[type=number]{margin-top:4px}
+button,.btn{cursor:pointer;font-weight:650;font-size:14px;background:#22303c;touch-action:manipulation}
+button:hover:not(:disabled),.btn:hover{border-color:var(--mint)}
+:disabled{cursor:not-allowed}select:disabled,input:disabled,button:disabled{color:var(--sub);background:#111920;border-style:dashed;opacity:1}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+input[type=range]{height:44px;padding:0;border:0;background:none;accent-color:var(--hot);margin:0;touch-action:pan-y}
+input[type=range]:disabled{background:none;opacity:.45}
+input[aria-invalid=true]{border:2px solid var(--coral)}
+summary{min-height:44px;font-weight:700;color:var(--ink);cursor:pointer;padding:11px 0}
+details{border-top:1px solid var(--line);margin-top:12px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.primary{background:var(--hot);color:#1d1009;border-color:transparent}
+button[aria-pressed=true]{background:#17352f;border-color:var(--mint);color:var(--mint)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
+.mt{margin-top:12px}
+.tag{display:inline-block;font:700 12px/1.3 ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:5px;padding:2px 6px;color:var(--amber);white-space:nowrap}
+.tag.ok{color:var(--mint)}.tag.bad{color:var(--coral)}.tag.mute{color:var(--sub)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+.tiles>div{border-left:2px solid var(--line);padding-left:10px}.tiles b{display:block;font-size:clamp(26px,3.4vw,38px)}
+.tiles .delta{font-size:13px;min-height:19px}
+canvas{display:block;width:100%;border-radius:10px;background:#0a1016;touch-action:pan-y}
+#views{display:grid;gap:10px;margin-top:10px}#views[data-view=split]{grid-template-columns:1fr 1fr}
+figure{margin:0;border:2px solid transparent;border-radius:12px}#views[data-view=split] figure.live{border-color:var(--hot)}
+figure canvas{height:330px}figcaption{color:var(--sub);font-size:13px;padding:6px 4px 0}
+#ribbonBox{position:relative;margin-top:10px}#ribbon{height:236px;cursor:crosshair}
+#ribbonNow{position:absolute;top:0;left:0;width:2px;height:212px;background:var(--hot);pointer-events:none}
+.transport{display:grid;grid-template-columns:minmax(90px,1.6fr) 44px 44px repeat(4,1fr);gap:6px}.transport button{padding:4px}
+.scale{display:grid;grid-template-columns:1fr 1fr 1fr;color:var(--sub);font-size:12px}.scale span:nth-child(2){text-align:center}.scale span:nth-child(3){text-align:right}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px;margin:10px 0 0}
+.grid>div{background:#0e171f;border:1px solid #24333f;border-radius:8px;padding:6px 8px}.grid dt{color:var(--sub);font-size:12px}.grid dd{margin:0;font-weight:650;font-size:15px}
+.alert{border:1px solid var(--amber);border-left-width:5px;border-radius:8px;background:#2a2419;padding:9px 12px;margin:0 0 14px}
+.alert.bad{border-color:var(--coral);background:#2d191c}.alert ul,.list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.alert button{width:auto;margin-top:8px}
+.ctl{padding:10px 0;border-bottom:1px solid #22303a}.ctl:last-child{border-bottom:0}
+.ctl .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ctl .head b{font-size:14px}.ctl.locked .head{color:var(--sub)}
+.note{font-size:13px;color:var(--sub)}
+.item{display:grid;grid-template-columns:76px 104px minmax(0,1fr);gap:4px 8px;align-items:center;width:100%;text-align:left;font-weight:500;background:#192630}
+.item .tag{justify-self:start}
+.run{grid-template-columns:62px 74px 104px 74px minmax(0,1fr)}
+.item b{font-size:15px}
+table{border-collapse:collapse;width:100%;margin-top:8px;font-size:14px}td,th{border-bottom:1px solid var(--line);text-align:right;padding:8px 4px;font-weight:500}tr>:first-child{text-align:left}thead th{color:var(--sub);font-size:13px}
+.actions{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#live{display:none;position:sticky;top:0;z-index:2;margin:0 -12px 12px;padding:9px 12px;background:#0b1117;border-bottom:1px solid var(--line);font-weight:700;text-align:center;font-size:14px}
+footer{color:var(--sub);font-size:13px}
+@media(max-width:1050px){.layout{grid-template-columns:300px minmax(0,1fr);gap:0 14px}figure canvas{height:280px}.run{grid-template-columns:62px 74px 1fr 74px}.run span:last-child{grid-column:1/-1}}
+@media(max-width:860px){main{padding:12px}#live{display:block}.layout{display:block}.box{padding:13px}figure canvas{height:250px}}
+@media(max-width:560px){#views[data-view=split]{grid-template-columns:1fr}#views[data-view=split] canvas{height:210px}.tiles{grid-template-columns:1fr 1fr}.actions{grid-template-columns:1fr}
+.transport{grid-template-columns:repeat(4,1fr)}#play{grid-column:span 2}.viewseg{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+.item{grid-template-columns:76px minmax(0,1fr)}.item span:last-child{grid-column:1/-1}.run{grid-template-columns:62px 74px minmax(0,1fr)}.run span:nth-child(4){grid-column:1/-1}.logo{font-size:21px}}
+@media(max-width:350px){.box{padding:10px}.tiles>div{padding-left:7px}td,th{font-size:13px;padding:8px 2px}}
+@media(max-height:430px) and (orientation:landscape){figure canvas,#views[data-view=split] canvas{height:220px}}
+</style></head>
+<body><main>
+<header><div class="logo"><i></i><i></i><i></i> CINDER</div><span class="kicker">08–03 / Suspension, tire &amp; track lab</span></header>
+<div id="live" aria-hidden="true"></div>
+<div id="message" role="alert" class="alert bad" hidden></div>
+<div id="notice" role="status" class="alert" hidden></div>
+<div class="layout">
+
+<section id="setup" class="box" aria-labelledby="setupTitle">
+<div class="row"><h2 id="setupTitle">Vehicle</h2><span id="power" class="tag ok"></span></div>
+<label class="mt">Showcase<select id="showcase"></select></label>
+<label class="mt">Any combustion car, factory setup<select id="car"></select></label>
+<div id="buildLine" class="sub mt"></div>
+<details id="partsPanel"><summary>Catalog parts</summary><div class="sub">Every part counts as owned on this bench.</div>
+<div id="swaps" class="pair"></div><div id="partsNote" class="note mt"></div></details>
+</section>
+
+<section id="stage" class="box" aria-labelledby="title">
+<span id="subtitle" class="kicker"></span><h1 id="title"></h1>
+<div id="tiles" class="tiles"></div>
+<div class="seg viewseg mt" role="group" aria-label="Camera"><button id="viewClose" type="button">Launch Close-Up</button><button id="viewStrip" type="button">Full Strip</button><button id="viewSplit" type="button">Split View</button><button id="autoCut" type="button">Auto-cut</button></div>
+<div id="views">
+<figure id="closeupBox"><canvas id="closeupCanvas" role="img" aria-label="Close-up of the axle, springs, links and tire. The live readings below give the same values."></canvas><figcaption id="closeupNote"></figcaption></figure>
+<figure id="stripBox"><canvas id="stripCanvas" role="img" aria-label="Side view of the car on the strip. The live readings below give the same values."></canvas><figcaption id="stripNote"></figcaption></figure>
+</div>
+<div class="seg mt" role="group" aria-label="Axle in the close-up"><button id="axleRear" type="button"></button><button id="axleFront" type="button"></button></div>
+<div class="transport mt"><button id="play" type="button" class="primary">Play</button><button id="back" type="button" aria-label="Back one frame">−1</button><button id="next" type="button" aria-label="Forward one frame">+1</button>
+<button id="speed10" type="button">0.1×</button><button id="speed25" type="button">0.25×</button><button id="speed50" type="button">0.5×</button><button id="speed100" type="button">1×</button></div>
+<label class="mt">Timeline · <span id="clock"></span><input id="scrub" type="range" min="0" max="1000" step="1" value="0"></label>
+<div class="scale" aria-hidden="true"><span>Launch</span><span>1.6 s</span><span id="scrubEnd"></span></div>
+<dl id="gauges" class="grid"></dl>
+</section>
+
+<section id="tune" class="box" aria-labelledby="tuneTitle">
+<div class="row"><h2 id="tuneTitle">Suspension setup</h2><button id="resetTune" type="button" style="width:auto">Reset</button></div>
+<div id="sliders"></div>
+<button id="driver" type="button" class="mt">Throttle control</button><div id="driverNote" class="note"></div>
+</section>
+
+<div id="rest">
+<section class="box" aria-labelledby="trackTitle"><div class="row"><h2 id="trackTitle">Track</h2><span id="weather" class="sub"></span></div>
+<div class="pair mt"><label>Surface<select id="preset"></select></label><div class="pair"><label>Seed<input id="seed" type="number" inputmode="numeric" min="0" max="2000000000" step="1"></label><button id="newSeed" type="button">New Seed</button></div></div>
+<div id="trackNote" class="sub mt"></div>
+<div id="ribbonBox"><canvas id="ribbon" role="img" aria-label="Track from 0 to 1,320 feet: patches, run events, grip and height. Use the inspect slider to read any point."></canvas><div id="ribbonNow"></div></div>
+<div class="note">H hook · S spin · P hop · B bars · ~ seam or heave · number: shift into that gear. Tap a pin to jump to it.</div>
+<label class="mt">Inspect · <span id="inspectAt"></span><input id="inspect" type="range" min="0" max="1320" step="1" value="0"></label>
+<div id="inspectText" class="alert" style="margin:0"></div>
+<details><summary id="patchCount"></summary><ul id="patches" class="list"></ul></details>
+<details id="weatherPanel"><summary>Pin the weather</summary><div class="sub">Leave a box empty to use what the seed draws. A positive wind is a headwind.</div><div id="weatherPins" class="pair"></div></details>
+</section>
+
+<section class="box" aria-labelledby="runsTitle"><div class="row"><h2 id="runsTitle">Consistency</h2><span id="grade" class="tag"></span></div>
+<div class="seg mt"><button id="runBatch" type="button" class="primary">Run 5 Variants</button><button id="pin" type="button">Pin Setup</button></div>
+<div id="batchNote" class="sub mt" aria-live="polite"></div>
+<dl id="batchStats" class="grid"></dl>
+<ul id="runs" class="list"></ul>
+<div id="pinBox" hidden><h3 id="pinTitle"></h3><table aria-labelledby="pinTitle"><thead><tr><th scope="col">Same 5 seeds</th><th scope="col">Pinned</th><th scope="col">Now</th><th scope="col">Δ</th></tr></thead><tbody id="pinRows"></tbody></table></div>
+</section>
+
+<section class="box" aria-labelledby="infoTitle"><h2 id="infoTitle">Run info</h2>
+<p id="summary"></p><dl id="info" class="grid"></dl>
+<h3>Events. Tap one to jump to it</h3><ul id="events" class="list"></ul></section>
+
+<section class="box" aria-labelledby="slipTitle"><h2 id="slipTitle">Time slip</h2>
+<table aria-labelledby="slipTitle"><thead><tr><th scope="col"></th><th scope="col">2D rig</th><th scope="col">2D raw</th><th scope="col">1D strip</th><th scope="col">2D − 1D</th></tr></thead><tbody id="slip"></tbody></table>
+<div id="slipNote" class="sub mt"></div></section>
+
+<section class="box" aria-labelledby="sendTitle"><h2 id="sendTitle">Take this build to another bench</h2>
+<div class="actions"><a id="tuneLink" class="btn primary">Tuning lab</a><a id="raceLink" class="btn">Race lab</a><a id="selfLink" class="btn">Link to this setup</a></div>
+<div class="sub mt">Links hold part IDs and settings only. The other benches keep the build and engine tune, and ignore the suspension settings.</div></section>
+</div></div>
+<footer>Research prototype on the Build 02 engine. Spring, damper, tire and surface values are proposals, not measurements.</footer>
+</main>
+__SCRIPTS__
+</body></html>
