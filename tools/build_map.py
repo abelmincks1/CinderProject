@@ -12,8 +12,8 @@ SHORT = {'01': 'Vision', '02': 'Garage', '03': 'Vehicles', '04': 'Parts store', 
          '06': 'Boost', '07': 'Tuning', '08': 'Racing', '09': 'Rarity', '10': 'Economy',
          '11': 'Production', '12': 'Graphics'}
 
-# Owner handoff on 2026-12-22. See research/08-racing/README.md.
-ACTIVE = ['08-01 · Calibrate the quarter mile', '08-03 · Tire grip and weight transfer', '08-02 · Staging and driver inputs', '08-06 · Time slips and records']
+# Owner handoff on 2026-12-22. See research/07-tuning/README.md and research/08-racing/README.md.
+ACTIVE = ['07-01 · ECU unlocks and capability matrix', '07-05 · Dyno, diagnostics and data logging', '08-01 · Calibrate the quarter mile', '08-02 · Staging and driver inputs', '08-03 · Tire grip and weight transfer']
 
 
 def s(name):
@@ -26,6 +26,7 @@ FILES = [
         ('Prior decisions and requests', 'context/CINDER-Export/PRIOR_CONTEXT.md'),
         ('Original project brief', 'context/PROJECT_BRIEF (1).md')]),
     ('Current work', 'The preserved baseline and the isolated research bench.', [
+        ('Branch 07 tuning & dyno lab', 'research/07-tuning/CINDER-07-tuning.html'), ('Tuning lab notes', 'research/07-tuning/README.md'), ('Branch 07 architecture & parity spec', 'docs/TUNING-07-SPEC.md'),
         ('Branch 08 quarter mile', 'research/08-racing/CINDER-08-racing.html'), ('Racing model and tests', 'research/08-racing/README.md'),
         ('Engine Lab R2 bench', 'research/05-01/CINDER-05-01.html'), ('R2 run and test notes', 'research/05-01/README.md'),
         ('R2 model, assumptions and misses', 'research/05-01/CINDER-05-01-R2.md'),
