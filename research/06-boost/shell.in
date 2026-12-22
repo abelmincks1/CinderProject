@@ -2,69 +2,117 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>CINDER 06 boost bench</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f6f5f2,#131416);--ink:light-dark(#18181b,#ececec);--mute:light-dark(#5f5f66,#a2a2aa);--line:light-dark(#d8d6d0,#313237);--panel:light-dark(#fff,#1b1c1f);--accent:#e2401b;--cur:light-dark(#2a78d6,#3987e5);--pin:light-dark(#8a8880,#8f9096)}
+:root{color-scheme:dark;--ink:#f2f5f6;--sub:#a6b3be;--line:#31404c;--edge:#5a6d7c;--hot:#ff8053;--mint:#70e6c3;--bg:#0b1117;--panel:#141e26;--field:#0d151d}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
-main{max-width:1000px;margin:0 auto;padding:12px 14px 40px}
-h1{font-size:19px;margin:4px 0}h2{font-size:16px;margin:20px 0 6px}
-small,.sub{color:var(--mute);font-size:13px}
-.controls,.charts,.stats{display:grid;gap:8px}
-.controls{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.charts{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
-.stats{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
-label{display:block;font-size:13px;color:var(--mute)}
-select,input,button{width:100%;min-height:44px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:0 10px}
-input[type=checkbox]{width:22px;min-height:22px;vertical-align:middle;margin-right:8px}
-.check{display:flex;align-items:center;min-height:44px;align-self:end;color:var(--ink)}
-button{cursor:pointer}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.card b{display:block;font-size:20px}
-svg{display:block;width:100%;height:220px;touch-action:pan-y}
-svg text{fill:var(--mute);font-size:11px}
-.grid{stroke:var(--line)}
-.key span{margin-right:14px;font-size:13px}
-.key i{display:inline-block;width:18px;border-top:2px solid var(--cur);vertical-align:middle;margin-right:5px}
-.key .p i{border-top:2px dashed var(--pin)}
-#notes li{margin:3px 0}
-table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:3px 6px;text-align:right}
-.scroll{overflow:auto;max-height:300px}
+[hidden]{display:none!important}
+html{scroll-padding-bottom:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-wrap:break-word}
+main{max-width:1240px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+h1{font-size:22px;line-height:1.25;margin:0 0 4px}
+h2{font-size:17px;margin:24px 0 8px}
+small,.sub{color:var(--sub);font-size:14px}
+.layout{display:grid;gap:8px 24px;grid-template-columns:minmax(0,1fr)}
+.setup{display:grid;gap:12px;align-content:start;margin-top:16px}
+fieldset{margin:0;padding:12px 14px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+legend{padding:0 6px;margin-left:-6px;color:var(--hot);font-weight:600}
+label{display:block;font-size:14px;color:var(--sub)}
+select,input,button{display:block;width:100%;min-height:48px;margin-top:4px;font:16px system-ui,sans-serif;color:var(--ink);background:var(--field);border:1px solid var(--edge);border-radius:8px;padding:0 12px;text-overflow:ellipsis}
+select:disabled,button:disabled{opacity:.5}
+.check{display:flex;align-items:center;gap:6px;min-height:48px;align-self:end;color:var(--ink);font-size:16px;cursor:pointer}
+input[type=checkbox]{flex:none;width:44px;height:44px;min-height:44px;margin:0 0 0 -10px;padding:10px;appearance:none;border:0;background:none;display:grid;cursor:pointer}
+input[type=checkbox]::before{content:"";border:2px solid var(--edge);border-radius:6px;background:var(--field)}
+input[type=checkbox]:checked::before{border-color:var(--mint);background:var(--mint);box-shadow:inset 0 0 0 4px var(--field)}
+.actions{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+button{cursor:pointer;background:var(--panel);font-weight:600;margin:0}
+#pin{background:var(--hot);border-color:var(--hot);color:#160b06}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.stats,.charts{display:grid;gap:12px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr))}
+.charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card small{display:block}
+.card b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.coach{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0 12px}
+.coach h2{margin:0;font-size:16px;color:var(--mint)}
+#notes{margin:6px 0 0;padding-left:20px}#notes:empty{display:none}#notes li{margin:6px 0}
+svg{display:block;width:100%;height:220px;margin-top:6px;touch-action:pan-y}
+svg text{fill:var(--sub);font-size:12px}
+.grid{stroke:var(--line)}.cursor{stroke:var(--sub)}
+.key{margin-top:12px}.key span{display:inline-block;margin-right:16px;font-size:14px}
+.key i{display:inline-block;width:20px;border-top:2px solid var(--hot);vertical-align:middle;margin-right:6px}
+.key .p i{border-top:2px dashed var(--mint)}
+summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-size:16px}
+summary::before{content:"+";width:24px;color:var(--hot);font-size:20px}details[open] summary::before{content:"\2212"}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--line);padding:6px;text-align:right}
+.scroll{overflow:auto;max-height:320px}
+#bar{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--hot);font-size:14px;font-variant-numeric:tabular-nums}
+@media(min-width:1000px){
+ .layout{grid-template-columns:360px minmax(0,1fr)}
+ .setup fieldset{grid-template-columns:minmax(0,1fr)}
+ #bar{display:none}main{padding-bottom:40px}
+}
 </style>
 </head>
 <body>
 <main>
-<h1>Boost hardware bench <small>Branch 06 prototype</small></h1>
-<div class="sub">Research only. Every part number here is a gameplay estimate, not measured data.</div>
-<h2>Setup</h2>
-<div class="controls">
+<h1>Boost hardware bench</h1>
+<div class="sub">Branch 06 prototype, research only. Every part number here is a gameplay estimate, not measured data.</div>
+<div class="layout">
+<div class="setup">
+<fieldset><legend>Engine and turbo</legend>
 <label>Engine<select id="engine"></select></label>
+<label>Boost target, psi<input id="target" type="number" min="4" max="40" step="any" inputmode="decimal"></label>
 <label>Turbo or blower<select id="sys"></select></label>
-<label>Boost target, psi<input id="target" type="number" min="4" max="40" inputmode="numeric"></label>
+<label>Header slots<select id="headerConfig"></select></label>
+<label id="sys2Box">Second turbo<select id="sys2"></select></label>
+</fieldset>
+<fieldset><legend>Exhaust</legend>
 <label>Turbo header<select id="header"></select></label>
 <label>Downpipe<select id="pipe"></select></label>
-<label>Intercooler and charge pipe<select id="cooler"></select></label>
-<label>Blow-off valve<select id="valve"></select></label>
+</fieldset>
+<fieldset><legend>Charge air</legend>
+<label>Intercooler<select id="cooler"></select></label>
+<label>Charge pipe size<select id="pipeSize"></select></label>
+</fieldset>
+<fieldset><legend>Blow-off valve</legend>
+<label>Valve<select id="valve"></select></label>
 <label>Valve control<select id="control"></select></label>
+<label id="preloadBox">Spring preload, psi<input id="preloadPsi" type="number" min="4" max="60" step="any" inputmode="decimal"></label>
+<label id="thresholdBox">ECU open threshold, psi<input id="ecuThresholdPsi" type="number" min="0" max="40" step="any" inputmode="decimal"></label>
+</fieldset>
+<fieldset><legend>Shift and launch</legend>
 <label class="check"><input id="flat" type="checkbox">Flat-foot shift</label>
-<button id="pin">Pin for comparison</button>
-<button id="unpin">Clear pin</button>
+<label class="check"><input id="twoStep" type="checkbox">2-step launch</label>
+<label id="launchBox">Launch rpm<input id="launchRpm" type="number" min="1500" max="12000" step="100" inputmode="numeric"></label>
+<label class="check" id="antiLagBox"><input id="antiLag" type="checkbox">Anti-lag</label>
+</fieldset>
+<div class="actions"><button id="pin" type="button">Pin to compare</button><button id="unpin" type="button">Clear pin</button></div>
 </div>
-<div class="sub" id="design"></div>
-<h2>Result</h2>
-<div class="stats" id="stats" aria-live="polite"></div>
-<ul id="notes"></ul>
+<div>
+<div class="coach" aria-live="polite"><h2 id="verdict"></h2><ul id="notes"></ul></div>
+<div id="result">
+<div class="stats" id="stats"></div>
 <div class="key"><span><i></i>Current</span><span class="p" id="pinkey" hidden><i></i>Pinned</span></div>
-<h2>Steady pull</h2>
+<h2>Full pull</h2>
 <div class="charts" id="pull"></div>
 <h2>Shift test</h2>
-<div class="sub" id="shiftinfo"></div>
+<p class="sub" id="shiftinfo"></p>
 <div class="charts" id="shift"></div>
-<h2>Numbers</h2>
+<div id="launchPart" hidden>
+<h2>Launch test</h2>
+<p class="sub" id="launchinfo"></p>
+<div class="charts" id="launch"></div>
+</div>
 <details><summary>Show the pull as a table</summary><div class="scroll" id="table"></div></details>
-<p class="sub">Limits: no measured compressor maps, surge lines, header volumes or shift logs. Fuel system and rotating parts are held strong so only branch 06 hardware differs. Cooler effectiveness does not change with size yet. Pipes add pressure loss and fill time only.</p>
+</div>
+<p class="sub" id="design"></p>
+<p class="sub">Limits: no measured compressor maps, surge lines, header volumes, manifold volumes or shift logs. Fuel system and rotating parts are held strong so only branch 06 hardware differs.</p>
+</div>
+</div>
+<div id="bar"></div>
 </main>
 <script>
 const COOLERS=__COOLERS__;
