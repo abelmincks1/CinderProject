@@ -1,8 +1,8 @@
 # Branch 09 (`Rarity & progression`) — Canonical Architecture & Economy Specification
 
-**Status:** Canonical design & architecture spec for Branch `09` (`09-01`..`09-06`), pure-JS rarity/RNG/prestige logic, and the standalone offline Rarity & Drop Machine Lab (`research/09-rarity/CINDER-09-rarity.html`).
+**Status:** Canonical design & architecture spec for Branch `09` (`09-01`..`09-06`), pure-JS rarity/RNG/prestige logic (`core/rarity.js`), the owner-approved **Hybrid 1 + 2 Terraria Craftsmanship Prefix + Rarity Band + Machine Shop** layer (`core/modifiers.js`), and the standalone offline Rarity & Drop Machine Lab (`research/09-rarity/CINDER-09-rarity.html`).
 **Runtime Stack:** Pure HTML / JS / Node (zero external runtime dependencies; no Godot — `roadmap/project.json:D-P1`).
-**Grounding Sources (Verified):** `game/data/parts_database.json` (295 parts; `rarity_rolls:L3-24`, `rarity_drop_weight:L25-31`, `tier_colors:L19565-19591`), `game/data/engine_swaps.json` (31 engines; `engine_crates.engine_crate_tiers:L99-127`), `game/data/car_database.json` (105 cars; `rating_config:L3-15`, `car_economy:L3843-3854`), `roadmap/project.json` (Branch `09:L429-488`, `D-P3:L737-746`, `D-P10:L792-798`), `schema/parts.schema.json`, `schema/engines.schema.json`, `schema/cars.schema.json`, `AGENTS.md:L13`.
+**Grounding Sources (Verified):** `core/rarity.js`, `game/data/parts_database.json` (295 parts; `rarity_rolls:L3-24`, `rarity_drop_weight:L25-31`, `tier_colors:L19565-19591`), `game/data/engine_swaps.json` (31 engines; `engine_crates.engine_crate_tiers:L99-127`), `game/data/car_database.json` (105 cars; `rating_config:L3-15`, `car_economy:L3843-3854`), `roadmap/project.json` (Branch `09:L429-488`, `D-P3:L737-746`, `D-P10:L792-798`), `schema/parts.schema.json`, `schema/engines.schema.json`, `schema/cars.schema.json`, `context/CINDER-Export/PRIOR_CONTEXT.md:L12`, `AGENTS.md:L7,L13`.
 
 ---
 
@@ -13,37 +13,39 @@
 | Feature | Title | Phase | Roadmap `depends` | Canonical Responsibility |
 |---|---|---|---|---|
 | `09-01` | Performance rank decision | `P3` | Feeds `10-01` (`L956-959`); unlocked by `D-P3` (`L737-746`) | Cosmetic-only rank; zero impact on pricing, baseline tier, part eligibility, or engine physics |
-| `09-02` | Vehicle and part rarity | `P3` | Depends on `04-03` (`L976-979`); feeds `09-03`, `09-04`, `09-05`, `10-03` | 6-tier cosmetic/availability taxonomy (`Common`..`Mythic`); strict `statMult = 1.0` |
+| `09-02` | Vehicle and part rarity | `P3` | Depends on `04-03` (`L976-979`); feeds `09-03`, `09-04`, `09-05`, `10-03` | 6-tier cosmetic/availability & prefix-band taxonomy (`Common`..`Mythic`); `rarity.statMult` stays strictly `1.0` (zero hidden multiplier), while rarity gates which bounded Terraria craftsmanship prefix band an item can roll (§5) |
 | `09-03` | Limited editions | `P3` | Depends on `09-02` (`L980-983`) | Immutable `editionId`, global `cap`, atomic serials `1..cap`, permanent burn on salvage, provenance persistence (`03-05`) |
 | `09-04` | Collector prestige | `P3` | Depends on `09-02` (`L984-987`) | Lifetime unique discovery ledger (`${itemId}::${finishId}`) decoupled from owned inventory count |
 | `09-05` | Drops and crates | `P4` | Depends on `09-02` (`L988-991`); gated by `D-P10` (`L792-798`) | Deterministic seeded `mulberry32` virtual-reel RNG, published `100.00%` odds, soft/hard pity, duplicate salvage & direct craft |
 | `09-06` | Achievements and mastery | `P3` | Depends on `08-06` (`L992-995`) | One-time non-repeatable claim ledger (`claimedAchievementIds`) granting cosmetic rewards & Craft Credits only |
 
-### 1.2 Four-Axis Separation Rule (`AGENTS.md:13`, `09-01`, `09-02`)
+### 1.2 Four-Axis Separation Rule (`AGENTS.md:L13`, `PRIOR_CONTEXT.md:L12`, `09-01`, `09-02`)
 
-CINDER strictly separates four concepts that legacy drag racers often conflate:
+**Owner Decision (`09-02` — Hybrid 1 + 2 Architecture):** CINDER adopts the **Hybrid 1 + 2 Terraria Craftsmanship Prefix + Rarity Band + Machine Shop Reforge & Blueprint Grade-Up** model (grounded in `context/CINDER-Export/PRIOR_CONTEXT.md:L12`). It keeps four concepts strictly separate so hardware progression stays cash-purchasable, rarity carries zero hidden raw multipliers, craftsmanship modifiers are explicit and bounded in real units, and Collector Rank remains pure cosmetic flex:
 
 | Axis | Source Field | Scope | Alters Mechanical Output? | Gate Mechanism |
 |---|---|---|---|---|
-| **1. Part Quality / Mechanical Tier** | `part.tier` (`1..5`), `engine.tier` (`1..5`), `car.factory_tier` (`0..4`) | Hardware capability (`hp_ceiling`, `boost_psi_max`, `grip_mult`, `durability_hp_limit`, ECU unlocks) | **YES** — sole driver of physical capability in `engine/cinder-engine.js` & `core/suspension.js` | Cash price (`04-03`); zero level walls |
-| **2. Modifiers / Functional Perks** | `part.stats`, `part.perks`, `part.curve_bias` | Explicit mechanical properties (e.g., `shift_ms`, `spool_pct`, `anti-squat`) | **YES** — only when fitment is `ACTIVE` (`core/fitment.js`) | Hardware fitment + ECU tier |
-| **3. Rarity & Cosmetic Finishes** | `rarity` (`common`..`mythic`), `finishId`, `editionId` | Availability, visual finish (anodized, forged carbon, heat-blued titanium, ember prismatic), drop scarcity, collector prestige | **NO — `statMult === 1.0` strictly** (matches locked `rarity_rolls: [1, 1]` at `parts_database.json:3-24`) | Earned drops, Craft Credits, or limited-edition supply |
-| **4. Collector Rank / Legacy PR** | `collectorRank` (`09-04`), legacy `car.base_rating` (`09-01`) | Prestige badge / visual flex (`D-P3`: cosmetic only; decoupled from `shop_price` and `factory_tier` at `car_database.json:3844,3856`) | **NO** — `0` HP, `0` torque, `0` grip, `0` matchmaking lock | Lifetime unique discoveries (`09-04`) |
+| **1. Part Quality (`Tier 1–5`)** | `part.tier` (`1..5`), `engine.tier` (`1..5`), `car.factory_tier` (`0..4`) | Base physical hardware specs (`hp_ceiling`, `boost_psi_max`, `grip_mult`, ECU unlocks; durability/wear is PAUSED) | **YES** — primary driver of physical capability in `engine/cinder-engine.js` & `core/suspension.js` | **Always cash-purchasable** (`04-03`); zero level walls |
+| **2. Rarity (`Common–Mythic`)** | `rarity` (`common`..`mythic`), `finishId`, `editionId` | Cosmetic finish, collector prestige, serialized runs, and **which craftsmanship prefix tier band the item can roll** (`Mythic` shares `Legendary`'s exact ceiling) | **NO hidden raw multiplier — `rarity.statMult === 1.0` strictly** (matches locked `rarity_rolls: [1, 1]` at `parts_database.json:3-24`); mechanical variance comes only from Axis 3 | Earned drops, Craft Credits, Machine Shop Blueprint Grade-Up (up to `Legendary`), or limited-edition supply |
+| **3. Modifier / Prefix (Terraria Layer)** | `item.modifier` / `prefixId` (`core/modifiers.js`) alongside hardware `part.stats`, `part.perks`, `part.curve_bias` | Bounded, real-unit numeric craftsmanship traits & trade-offs shown explicitly on the part card (7 hardware groups, strict `DELTA_BOUNDS`, `<= +6%` max delta; §5) | **YES (bounded & explicit)** — applied only when fitment is `ACTIVE` (`core/fitment.js`) and `ignoreModifiers !== true` | Rolled within item's rarity band; adjustable via Machine Shop `reforgeItem()` / `gradeUpItem()` |
+| **4. Collector Rank (`09-04` / `D-P3`)** | `collectorRank` (`09-04`), legacy `car.base_rating` (`09-01`) | Strictly cosmetic flex / prestige badge (`D-P3`: decoupled from `shop_price` and `factory_tier` at `car_database.json:3844,3856`) | **NO — strictly `0 HP`**, `0` torque, `0` grip, `0` matchmaking lock | Lifetime unique discoveries (`09-04`) |
 
-> **Hard Invariant (`09-02` test):** For any base part/engine/car `X` and any cosmetic finish or limited edition `F`, `simulate(X, F) === simulate(X, 'factory')` bit-for-bit across RPM, torque, HP, boost, 60-ft, and 1/4-mile ET.
+> **Hard Invariants (`09-02` tests):**
+> 1. **Zero Hidden Rarity/Finish Multiplier:** For any base part/engine/car `X`, any cosmetic finish or limited edition `F`, and identical craftsmanship prefix `P`, `simulate(X, F, P) === simulate(X, 'factory_cast', P)` bit-for-bit (`rarity.statMult === 1.0`, `finish.statMult === 1.0`).
+> 2. **Spec-Class Parity (`ignoreModifiers: true`) & Mythic Anti-P2W Guard:** Stripping prefixes with `ignoreModifiers: true` yields exact `1.00×` factory hardware output (`simulate(X, F, P, { ignoreModifiers: true }) === simulate(X, 'factory_cast', null)`), and `Mythic` never exceeds `Legendary`'s mechanical prefix ceiling (§5.1, §5.5).
 
 ### 1.3 Canonical 6-Tier Rarity & Economy Table
 
 Aligned directly to `game/data/parts_database.json:19565-19591` (`tier_colors`) and `art_style.tiers` (`L19563`) for Tiers 1–5, plus Tier 6 (`Mythic`, proposed by `09-02`) styled to CINDER's dark-asphalt and ember-orange UI palette (`11-01`). Every tier pairs color with a **color-independent text tag** and **distinct border pattern** (`11-03`).
 
-| # | Rarity Tier | Code Tag | Hex (`parts_database.json:19565-19591`) | Color Name | Color-Independent Border / Style | Cosmetic Finish Family (`statMult: 1.0`) | 1st-Discovery Prestige | Duplicate Salvage (`CC`) | Direct Craft Cost (`CC`) |
-|---:|---|---|---|---|---|---|---:|---:|---:|
-| **1** | **Common** | `[COM]` | `#8C96A0` | Gunmetal *(T1)* | `1px solid` | Factory Cast / Satin Matte | `10` | `20` | `80` |
-| **2** | **Uncommon** | `[UNC]` | `#4CB85A` | Green *(T2)* | `1px dashed` | Satin Matte / Brushed Billet | `25` | `45` | `180` |
-| **3** | **Rare** | `[RARE]` | `#3C82DC` | Blue *(T3)* | `2px solid` | Brushed Billet / Anodized Ember | `60` | `110` | `420` |
-| **4** | **Epic** | `[EPIC]` | `#9A5BD8` | Purple *(T4)* | `2px double` | Anodized Ember / Titanium Heat-Blued | `140` | `260` | `950` |
-| **5** | **Legendary** | `[LEG]` | `#E8A93A` | Gold *(T5)* | `2px beveled + corner ticks` | Titanium Heat-Blued / 24K Founders Gold / Prismatic Carbon | `320` | `600` | `2,100` |
-| **6** | **Mythic** | `[MYTH]` | `#FF4D6D` *(implemented)* | Ember-Crimson | `2px notched + ember shimmer` | Prismatic Carbon / Serialized Mythic *(edition-only)* | `750` | `1,400` | `4,800`* |
+| # | Rarity Tier | Code Tag | Hex (`parts_database.json:19565-19591`) | Color Name | Color-Independent Border / Style | Cosmetic Finish Family (`statMult: 1.0`) | Prefix Band Role (§5.1) | 1st-Discovery Prestige | Duplicate Salvage (`CC`) | Direct Craft Cost (`CC`) |
+|---:|---|---|---|---|---|---|---|---:|---:|---:|
+| **1** | **Common** | `[COM]` | `#8C96A0` | Gunmetal *(T1)* | `1px solid` | Factory Cast / Satin Matte | Negative low rolls, neutral & light cleanup | `10` | `20` | `80` |
+| **2** | **Uncommon** | `[UNC]` | `#4CB85A` | Green *(T2)* | `1px dashed` | Satin Matte / Brushed Billet | Clean street tolerances (`+0.5%`..`+2.5%`, no pure negatives) | `25` | `45` | `180` |
+| **3** | **Rare** | `[RARE]` | `#3C82DC` | Blue *(T3)* | `2px solid` | Brushed Billet / Anodized Ember | Specialist trade-offs (zero trash rolls) | `60` | `110` | `420` |
+| **4** | **Epic** | `[EPIC]` | `#9A5BD8` | Purple *(T4)* | `2px double` | Anodized Ember / Titanium Heat-Blued | Race-machined (`+3.0%`..`+4.5%`, minimal/zero downside) | `140` | `260` | `950` |
+| **5** | **Legendary** | `[LEG]` | `#E8A93A` | Gold *(T5)* | `2px beveled + corner ticks` | Titanium Heat-Blued / 24K Founders Gold / Prismatic Carbon | Master blueprinted multi-stat synergy (`<= +6%` cap) | `320` | `600` | `2,100` |
+| **6** | **Mythic** | `[MYTH]` | `#FF4D6D` *(implemented)* | Ember-Crimson | `2px notched + ember shimmer` | Prismatic Carbon / Serialized Mythic *(edition-only)* | Shares `Legendary` prefix ceiling (anti-P2W guard) | `750` | `1,400` | `4,800`* |
 
 *\*Synced to `core/rarity.js` (`RARITIES`): craft cost starts at `4.0×` salvage on Common/Uncommon and tapers slightly to `3.43×` on Mythic. Direct Craft applies to all **non-limited** finishes (`"Serialized Mythic"` is `editionOnly: true` and never craftable).*
 
@@ -57,7 +59,7 @@ Direct inspection of the three canonical JSON catalogs surfaced **three concrete
 | `game/data/engine_swaps.json` | **31** | **`1`** (`3.2%`) | `5` (`16.1%`) | `9` (`29.0%`) | `6` (`19.4%`) | `10` (`32.3%`) | **`0`** | `$4,455 – $50,760` | **Finding B (Junkyard Bottleneck & Mismatch):** Only **1** engine is `common` (`eng_sbc`, *Thunder TV8-57*, T1, `$6,040`), yet `Junkyard Crate` (`L102-108`) gives `common` `70%` odds — meaning `70%` of pulls hit `eng_sbc` unless finishes diversify drops or more common engines are added. Also `eng_godzilla` (*Valiant VV8-73*, T3, `$7,620`) is tagged `uncommon` while all other T3 engines are `rare`. |
 | `game/data/car_database.json` | **105** | `3` (`2.9%`) | `29` (`27.6%`) | `37` (`35.2%`) | `22` (`21.0%`) | `14` (`13.3%`) | **`0`** | `$11,000 – $650,000` | **Finding C (Partial Decoupling + Zero Mythic):** Car rarity already overlaps `dealer_tier` (`Street` spans uncommon/rare/epic; `Pro` spans rare/epic/legendary), and `shop_price`/`factory_tier` are already decoupled from PR (`L3844,3856`). Only 3 `common` cars exist (Mk1 GTI, NA Miata, R53 Mini) and **0 `mythic`** entries across all 431 catalog records (`schema/*.schema.json` currently lists 5 rarities). |
 
-> **Design implication for `research/09-rarity/`:** Because all 3 catalogs currently contain `0` base `mythic` items, the Mythic tier in `street_crate`, `pro_crate`, and `vault_crate` is populated by **Mythic Cosmetic Finishes** (`statMult: 1.0`, applicable to any catalog part/car) and **Serialized Mythic Limited Editions (`09-03`)** — while `engine_crate_tiers` keep `0.00%` Mythic verbatim until owner sign-off (§6).
+> **Design implication for `research/09-rarity/`:** Because all 3 catalogs currently contain `0` base `mythic` items, the Mythic tier in `street_crate`, `pro_crate`, and `vault_crate` is populated by **Mythic Cosmetic Finishes** (`statMult: 1.0`, applicable to any catalog part/car) and **Serialized Mythic Limited Editions (`09-03`)** — pre-rolling from the `Legendary` craftsmanship prefix ceiling (§5.1) — while `engine_crate_tiers` keep `0.00%` Mythic verbatim until owner sign-off (§7).
 
 ---
 
@@ -165,7 +167,7 @@ Outcome resolution consumes **exactly 5 deterministic `mulberry32` draws (`u[0..
 
 ### 3.1 Serialized Limited Edition Schema & Default Prototype Editions (`09-03`)
 
-Every Limited Edition represents a numbered cosmetic/collector run sharing **identical mechanical specs (`statMult: 1.0`)** with its base catalog item. `core/rarity.js` (`defaultEditions()`) ships four catalog-grounded prototype runs (`EDITION_CHANCE`: `0.10` for Common–Legendary, `1.0` for Mythic):
+Every Limited Edition represents a numbered cosmetic/collector run sharing **identical base hardware specs (`statMult: 1.0`)** with its base catalog item. Under Hybrid 1 + 2 (§5), `Mythic` editions pre-roll from the `Legendary` craftsmanship prefix band (zero Mythic-exclusive power) and are locked from `gradeUpItem()` (`EDITION_LOCKED`) so edition supply and provenance remain immutable. `core/rarity.js` (`defaultEditions()`) ships four catalog-grounded prototype runs (`EDITION_CHANCE`: `0.10` for Common–Legendary, `1.0` for Mythic):
 
 | `editionId` | Name | Kind / Base Item | Rarity / Finish | Cap |
 |---|---|---|---|---:|
@@ -260,56 +262,165 @@ CINDER's collectible economy must feel generous and player-respecting — **neve
 
 ---
 
-## 5. Visual & Mobile UX Blueprint for `research/09-rarity/CINDER-09-rarity.html`
+## 5. Terraria Craftsmanship Prefixes & Machine Shop (Hybrid 1 + 2)
 
-### 5.1 Implemented Module Architecture (`core/rarity.js` + `research/09-rarity/`)
+Adopted by owner decision (`09-02`, grounded in `context/CINDER-Export/PRIOR_CONTEXT.md:L12`), the **Hybrid 1 + 2** layer gives parts and engines tangible workshop character without breaking CINDER's four-axis separation:
+
+- **Hybrid 1 (Terraria Craftsmanship Prefixes):** Every rolled or crafted hardware instance receives a named craftsmanship prefix displaying explicit, real-unit numeric deltas and trade-offs directly on the part card (`rarity.statMult` itself stays `1.0` — zero hidden multipliers).
+- **Hybrid 2 (Rarity Prefix Bands + Machine Shop):** Item rarity determines which prefix band the item can roll from (`Common`..`Legendary`, with `Mythic` sharing `Legendary`'s exact ceiling), while the **Machine Shop** lets any player re-roll prefixes (`reforgeItem`) or blueprint-upgrade non-serialized items up to `Legendary` (`gradeUpItem`) using in-game cash and Craft Credits.
+
+### 5.1 Six Rarity Prefix Bands (Anti-P2W Ceiling Guard)
+
+| Rarity Band | Craftsmanship Profile | Roll Range & Downside Policy | Representative Prefixes |
+|---|---|---|---|
+| **`Common`** | Factory foundry variance (Terraria-style low rolls alongside stock & quick cleanup) | Includes **negative low rolls** (`-3%` to `-1.5%` primary / `+3%` to `+6%` weight), **neutral** (`0%`), and **light cleanup** (`+1%`) | *Rough-Cast*, *Heavy-Wall*, *Sloppy-Fit* (negative); *Stock-Spec* (`0%`); *Deburred* (`+1%`) |
+| **`Uncommon`** | Clean street tolerances | **`+0.5%` to `+2.5%`**, **zero pure-negative rolls** | Clean street-honed / balanced tolerance rolls |
+| **`Rare`** | Specialist trade-offs (build-shaping choices) | **No trash rolls** — targeted upside paired with an authentic, readable mechanical trade-off | *Quick-Spool*, *Port-Matched*, *Featherweight*, *Thermal-Wrap*, *Snap-Shift*, *Soft-Bite* |
+| **`Epic`** | Race-machined workshop hardware | **`+3.0%` to `+4.5%`** focused buffs with minimal or zero downside | CNC-ported, race-balanced, cryogenic/heat-treated rolls |
+| **`Legendary`** | Master blueprinted multi-stat synergy | Multi-stat synergy strictly capped at **`<= +6%` max mechanical delta** (always within `DELTA_BOUNDS`) | Master-blueprinted multi-axis rolls (`<= +6%` primary ceiling) |
+| **`Mythic`** | **Anti-P2W Ceiling Parity** — identical mechanical ceiling to `Legendary` | Pre-rolls a top **`Legendary`-band prefix** alongside exclusive cosmetic finishes & serialized runs; **zero Mythic-exclusive mechanical stats** | Top `Legendary`-band prefixes + Prismatic / Serialized Mythic finish |
+
+### 5.2 Seven Hardware Groups
+
+Every catalog part and swap engine maps deterministically to one of **7 hardware groups** so prefixes only roll physically meaningful, real-unit traits (e.g., tires never roll `spoolPct`, ECUs never roll `gripPct`):
+
+| # | Hardware Group | Mapped Catalog Categories | Primary Real-Unit Delta Axes |
+|---:|---|---|---|
+| **1** | `induction` | Turbos, superchargers, intake manifolds, intercoolers, air filters, throttle bodies, blow-off valves, nitrous | `flowPct`, `spoolPct`, `boostCapPct`, `heatPct`, `nitrousPct`, `weightPct` |
+| **2** | `exhaust` | Headers, turbo manifolds, downpipes, exhaust systems | `flowPct`, `spoolPct`, `heatPct`, `weightPct` |
+| **3** | `engine` | Swap engines, blocks, internals, cylinder heads, camshafts | `flowPct`, `boostCapPct`, `heatPct`, `weightPct`, `revDeltaRpm` |
+| **4** | `fuel_cooling` | Fuel injectors, fuel pumps, fuel systems, radiators, oil/intercooler cooling | `fuelFlowPct`, `coolingPct`, `heatPct`, `weightPct` |
+| **5** | `electronics` | ECUs, ignition, sensors & boost control | `boostCapPct`, `spoolPct`, `revDeltaRpm`, `shiftMsPct` |
+| **6** | `drivetrain` | Transmissions, clutches, torque converters, axles, differentials, flywheels | `shiftMsPct`, `weightPct`, `stiffnessPct` |
+| **7** | `chassis_grip` | Tires, wheels, suspension/coilovers, brakes, weight/aero chassis hardware | `gripPct`, `stiffnessPct`, `weightPct`, `heatPct` |
+
+### 5.3 Exact `DELTA_BOUNDS` (Verbatim) & Durability Exclusion
+
+Every prefix definition and modifier aggregator in `core/modifiers.js` is strictly validated against the following canonical bounds. No prefix—at any rarity, including `Legendary` and `Mythic`—may exceed `DELTA_BOUNDS`:
+
+```js
+const DELTA_BOUNDS = {
+  flowPct:      [-3,   +5.5], // % airflow / VE / CFM delta
+  spoolPct:     [-3,   +6  ], // % turbo / induction spool response delta
+  boostCapPct:  [-2.5, +5  ], // % safe boost-pressure ceiling delta
+  fuelFlowPct:  [-3,   +5.5], // % injector / pump fuel-flow headroom delta
+  coolingPct:   [-3,   +6  ], // % heat-rejection / cooling capacity delta
+  heatPct:      [-18,  +4  ], // % heat generation / soak delta (negative = cooler)
+  weightPct:    [-12,  +6  ], // % component mass delta (negative = lighter)
+  shiftMsPct:   [-8,   +4  ], // % shift-duration delta (negative = faster)
+  gripPct:      [-2,   +4  ], // % tire / chassis traction delta
+  stiffnessPct: [-4,   +6  ], // % chassis / spring / drivetrain stiffness delta
+  nitrousPct:   [-2.5, +5  ], // % nitrous shot delivery efficiency delta
+  revDeltaRpm:  [-100, +250]  // flat RPM redline / valvetrain stability delta
+};
+```
+
+> **Explicit Exclusion — Durability / Wear (`PAUSED`):** Durability, wear rate, and part-degradation deltas are **strictly excluded** from `DELTA_BOUNDS` and all prefix tables while wear remains diagnostic-only / PAUSED (`AGENTS.md:L7`).
+
+### 5.4 Machine Shop: Reforge Prefix (`reforgeItem`) & Blueprint Grade-Up (`gradeUpItem`)
+
+The Machine Shop turns low rolls (such as `Common` *Rough-Cast* or *Heavy-Wall*) into an engaging, deterministic tuning sink while preventing prestige exploits and Mythic inflation.
+
+#### A. Reforge Prefix (`reforgeItem`)
+- **Behavior:** Re-rolls an owned item's craftsmanship prefix strictly within its **current rarity band** (`Mythic` re-rolls within the `Legendary` prefix band ceiling).
+- **Non-Repeat Guarantee:** Never repeats the item's existing `prefixId` whenever the eligible pool for `(hardwareGroup, band)` has `pool.length > 1`.
+- **Cash Cost Formula:**
+  $$\text{cashCost} = \max\!\left(\text{floor}[r],\; \operatorname{round}\!\left(\frac{\text{price} \cdot \text{mult}[r]}{10}\right) \cdot 10\right)$$
+- **Optional Craft Credit (`CC`) Cost Formula:**
+  $$\text{ccCost} = \max\!\left(15,\; \operatorname{round}(\text{salvageCredits}[r] \cdot 0.5)\right)$$
+- **Prestige & Provenance:** Grants **`+0` prestige**. Preserves `finishId`, `editionId`, and `serialNumber`.
+
+| Rarity Band (`r`) | `mult[r]` | `floor[r]` (Cash) | `salvageCredits[r]` (`core/rarity.js`) | Optional `CC` Cost (`max(15, round(salvage * 0.5))`) | Prestige Delta |
+|---|---:|---:|---:|---:|---:|
+| `common` | `0.08` | `$120` | `20 CC` | `15 CC` | `+0` |
+| `uncommon` | `0.10` | `$200` | `45 CC` | `23 CC` | `+0` |
+| `rare` | `0.14` | `$350` | `110 CC` | `55 CC` | `+0` |
+| `epic` | `0.18` | `$600` | `260 CC` | `130 CC` | `+0` |
+| `legendary` | `0.22` | `$1,000` | `600 CC` | `300 CC` | `+0` |
+| `mythic` | `0.22` | `$1,000` | `1,400 CC` | `700 CC` | `+0` |
+
+#### B. Blueprint Grade-Up (`gradeUpItem`)
+- **Behavior:** Upgrades a **non-serialized** item exactly one rarity band upward and rolls a fresh prefix from the target band.
+- **Exact Cost Ladder:**
+
+| Upgrade Step | Cash Cost | Craft Credit Cost | Result Prefix Band | Prestige Delta |
+|---|---:|---:|---|---:|
+| `Common → Uncommon` | `$500` | `60 CC` | `Uncommon` (zero pure-negative rolls) | `+0` *(no prestige farm)* |
+| `Uncommon → Rare` | `$1,200` | `160 CC` | `Rare` (specialist trade-offs) | `+0` *(no prestige farm)* |
+| `Rare → Epic` | `$2,800` | `400 CC` | `Epic` (race-machined) | `+0` *(no prestige farm)* |
+| `Epic → Legendary` | `$6,000` | `900 CC` | `Legendary` (master blueprinted `<= +6%` cap) | `+0` *(no prestige farm)* |
+
+- **Hard Guards (Enforced by `gradeUpItem`):**
+  1. **`MAX_GRADE`:** Never mints `Mythic`. Calling `gradeUpItem()` on a `Legendary` or `Mythic` item fails with `code: 'MAX_GRADE'` (`Legendary` already reaches the full mechanical prefix ceiling).
+  2. **`EDITION_LOCKED`:** Never mutates serialized limited editions (`item.edition != null`). Calling `gradeUpItem()` on a serialized item fails with `code: 'EDITION_LOCKED'`, preserving cap integrity and provenance (`09-03`).
+  3. **Anti-Prestige-Farm Guard:** `gradeUpItem()` grants **`+0` Collector Prestige** and never re-credits `discoveredIds` / `discoveredRarity`, blocking buy-common → grade-up prestige farming loops (`09-04`).
+
+### 5.5 Spec-Class Parity Rule (`ignoreModifiers: true`)
+
+Any competitive race format, tournament bracket, spec-class event, or factory dyno baseline check can pass **`ignoreModifiers: true`** into the modifier/physics bridge (`core/modifiers.js`):
+- Cleanly strips all craftsmanship prefix deltas back to exact **`1.00×` factory hardware specs** (`0` RPM offset, `0%` delta on every `DELTA_BOUNDS` axis).
+- Non-destructive: the player's saved part instance retains its prefix, finish, and provenance for open street/drag progression.
+- Guarantees competitive skill/tuning parity while letting RPG builds enjoy Machine Shop craftsmanship.
+
+---
+
+## 6. Visual & Mobile UX Blueprint for `research/09-rarity/CINDER-09-rarity.html`
+
+### 6.1 Implemented Module Architecture (`core/rarity.js`, `core/modifiers.js` & `research/09-rarity/`)
 
 Following `AGENTS.md` (*"Do not silently promote candidates into game code"*) and the proven pattern of `research/07-tuning/` and `research/08-unified-strip/`:
 
-- **`core/rarity.js` + `core/test-rarity.cjs`:** Pure-JS UMD/CJS module (zero DOM, zero file I/O, deterministic `mulberry32`, 27/27 tests passing). Exports:
+- **`core/rarity.js` + `core/test-rarity.cjs`:** Pure-JS UMD/CJS module (zero DOM, zero file I/O, deterministic `mulberry32`). Exports:
   - Tables: `RARITY_ORDER`, `RARITIES`, `FINISHES`, `MACHINES`, `PITY_RULES`, `EDITION_CHANCE`, `JACKPOTS`, `TAPE_LENGTH`, `WINNER_INDEX`
   - State & Odds: `defaultEditions()`, `initialState(seed, opts)`, `effectiveOdds(machineId, state, editions?, opts?)`
   - Spins, Inventory & Audit: `spin(catalog, machineId, state, opts)`, `spinBatch(catalog, machineId, state, count, opts)`, `salvageItem(state, instanceId)`, `salvageDuplicates(state)`, `craftItem(catalog, state, req)`, `prestigeSummary(state)`, `runOddsAudit(catalog, machineId, spins, seed, opts)`
-- **`research/09-rarity/` (`shell.in`, `app.js`, `build.py`, `check.cjs`, `README.md`, `CINDER-09-rarity.html`):** Self-contained single-file offline HTML bench built with `PYTHONUTF8=0 python research/09-rarity/build.py` embedding `game/data/parts_database.json`, `game/data/engine_swaps.json`, `core/catalog-order.js`, `core/rarity.js`, `app.js`, and the Barlow font from `research/05-01/`.
-- **`research/09-rarity/check.cjs --browser`:** Automated Node + headless Edge CDP verification suite across `1280×900`, `320×720`, `844×390`, and `390×844` checking offline reproducibility, zero `http(s)` links, zero `innerHTML` catalog interpolation, `tape[44]` alignment, `statMult === 1`, jackpots, respin tokens, soft/hard pity & sell-out redistribution to `100.00%`, duplicate salvage preserving serials, direct crafting rejecting `"Serialized Mythic"`, `10,000`-spin audits, and blocked `localStorage` resilience.
+- **`core/modifiers.js` + `core/test-modifiers.cjs`:** Pure-JS UMD/CJS Terraria craftsmanship prefix & Machine Shop module (zero DOM, zero file I/O, deterministic seeded draws, strict `DELTA_BOUNDS` enforcement). Exports:
+  - Tables & Mapping: `DELTA_BOUNDS`, `HARDWARE_GROUPS`, `PREFIX_BANDS`, `REFORGE_CONFIG`, `GRADE_UP_COSTS`, hardware-group classifier
+  - Prefix Rolling & Spec-Class Parity: deterministic prefix roller per `(hardwareGroup, rarity)` (with `Mythic` capped to `Legendary` band) and modifier application helper honoring `{ ignoreModifiers: true }` (`1.00×` factory baseline)
+  - Machine Shop Actions: `reforgeItem()` (Cash or optional `CC` payment, non-repeat guarantee when pool `> 1`, `+0` prestige) and `gradeUpItem()` (`Common → Legendary` Cash + `CC` ladder, enforcing `MAX_GRADE`, `EDITION_LOCKED`, and `+0` prestige farming)
+  - Automated Node Suite (`core/test-modifiers.cjs`): Verifies all 6 bands, 7 hardware groups, strict `DELTA_BOUNDS` adherence, exclusion of durability/wear keys, `Mythic === Legendary` ceiling parity, exact Reforge/Grade-Up costs & error codes, and `ignoreModifiers: true` baseline parity.
+- **`research/09-rarity/` (`shell.in`, `app.js`, `build.py`, `check.cjs`, `README.md`, `CINDER-09-rarity.html`):** Self-contained single-file offline HTML bench built with `PYTHONUTF8=0 python research/09-rarity/build.py` embedding `game/data/parts_database.json`, `game/data/engine_swaps.json`, `core/catalog-order.js`, `core/rarity.js`, `core/modifiers.js`, `app.js`, and the Barlow font from `research/05-01/`.
+- **`research/09-rarity/check.cjs --browser`:** Automated Node + headless Edge CDP verification suite across `1280×900`, `320×720`, `844×390`, and `390×844` checking offline reproducibility, zero `http(s)` links, zero `innerHTML` catalog interpolation, `tape[44]` alignment, `rarity.statMult === 1`, craftsmanship prefix badges & numeric delta display, Machine Shop Reforge & Blueprint Grade-Up flows (`MAX_GRADE` / `EDITION_LOCKED`), jackpots, respin tokens, soft/hard pity & sell-out redistribution to `100.00%`, duplicate salvage preserving serials, direct crafting rejecting `"Serialized Mythic"`, `10,000`-spin audits, and blocked `localStorage` resilience.
 
-### 5.2 Dual-Mode Drop Stage & Procedural Pixel Art
+### 6.2 Dual-Mode Drop Stage & Procedural Pixel Art
 
 The drop stage uses CINDER's dark-asphalt (`#121417`) / carbon-panel (`#1B1F24`) / ember-orange (`#FF5A1F`) aesthetic (`11-01`) with a top mode pill switching seamlessly between two views backed by the **exact same `spin()` result**:
 
 1. **Mode A — PCR Horizontal Crate Tape (`56` Slots, `winnerIndex: 44`):**
    - Horizontal scrolling ribbon with crisp `2px` pixel-art borders, top/bottom anodized tier accent bar (`tier_colors`), centered vertical ember needle (`#FF5A1F`) with top/bottom triangular pointers, and subtle dark edge vignette.
    - **Procedural 16-Bit Pixel-Art Silhouettes (Zero External Images):** Compact offscreen `<canvas>` / crisp `image-rendering: pixelated` SVG sprite generator drawing recognizable category silhouettes (`turbo snail`, `V8 block`, `supercharger blower`, `ECU box`, `coilover`, `slick wheel`, `nitrous bottle`, `coupe profile`) tinted with the item's cosmetic finish gradient & `tier_colors` highlight row (`parts_database.json:19561`).
+   - **Prefix & Numeric Delta Reveal:** Winner card (slot `44`) displays the rolled **Craftsmanship Prefix badge** (e.g. `[Rough-Cast]`, `[Quick-Spool]`, `[Blueprinted]`) alongside explicit real-unit numeric deltas (e.g. `+3.5% Spool`, `-6% Heat`, `+150 RPM`), color-independent rarity tag (`[COM]`..`[MYTH]`), and explicit `rarity.statMult: 1.00×` transparency.
    - **Animation Timing:** `3.6 s` cubic-out deceleration from high-speed blur into slot `44` with sub-slot offset landing (`u_offset`) + gentle `120 ms` spring center-snap on reveal.
 2. **Mode B — 3-Reel Vertical Slot Machine:**
    - Three vertical mechanical-drum windows framed in machined gunmetal housing with side payout indicator LEDs:
      - **Reel 1:** Category / Origin Crest (`JDM`, `US`, `EU`, `INDUCTION`, `ENGINE`, `CHASSIS`)
      - **Reel 2:** Procedural Pixel-Art Part / Engine Silhouette
      - **Reel 3:** Rarity Crest (`[COM]`..`[MYTH]`) + Cosmetic Finish Seal
+   - **Prefix & Numeric Delta Reveal:** Upon final reel lock, the synchronized reveal banner displays the exact same **Craftsmanship Prefix badge** and real-unit numeric deltas as Mode A (zero divergence between views).
    - **Sequential Stop & Reel-3 Suspense Slowdown:** Reel 1 locks at `0.70 s`, Reel 2 locks at `1.30 s`. If Reels 1 & 2 align on `Epic+` (`TEASE_2MATCH` or `JACKPOT_3MATCH`), Reel 3 enters **Suspense Mode**: `+650 ms` eased decel, pulsing ember-gold frame glow, and rising tick frequency. On `JACKPOT_3MATCH`, a non-stat bonus banner flashes (`+50% BONUS CRAFT CREDITS` or `+1 FREE RESPIN`).
 3. **Action Bar (`Spin 1×` / `Spin 5×` / `Skip`):**
    - **`Spin 1×`:** Primary ember CTA (`>= 48px` height), plays active stage mode.
-   - **`Spin 5×`:** Secondary CTA (`>= 44px` height), executes 5 sequential pity-aware spins, animates the **highest-rarity pull** on the stage, and expands a crisp 5-tile summary strip with batch `+CC` and `+Prestige` totals.
+   - **`Spin 5×`:** Secondary CTA (`>= 44px` height), executes 5 sequential pity-aware spins, animates the **highest-rarity pull** on the stage, and expands a crisp 5-tile summary strip with prefix tags, real numeric deltas, and batch `+CC` / `+Prestige` totals.
    - **`Skip`:** Immediately visible during any active animation (`>= 44px`), cancels RAF animation on click/tap and displays the already-computed reveal card with zero RNG alteration.
 
-### 5.3 Accessibility, Reduced Motion & Optional Web Audio (`11-03`)
+### 6.3 Accessibility, Reduced Motion & Optional Web Audio (`11-03`)
 
 - **`prefers-reduced-motion: reduce` (plus manual toggle in header):** Disables continuous tape/reel scrolling, strobe glow, and camera shake; substitutes a clean `150 ms` fade-in directly onto the resolved winner card and static aligned reels.
 - **Optional Muted-by-Default Web Audio Synthesizer:**
   - Defaults to **`Audio: OFF`** (respects mobile browsers and quiet sessions; unlocks `AudioContext` strictly on explicit user toggle).
   - Synthesized via Web Audio oscillators/noise bursts (zero audio asset files): `45 ms` crisp click on tape slot boundary ticks, `90 Hz` mechanical thud on reel locks, ascending triangle sweep during Reel-3 suspense slowdown, and tier-scaled reveal chime (`Common` single ping → `Legendary` warm major triad → `Mythic` ember arpeggio).
-- **Color-Independent Visual Grammar:** Every card and badge displays `[COM]`..`[MYTH]` text tags, distinct border geometry (§1.3), and WCAG AA (`>= 4.5:1`) contrast against `#121417`.
+- **Color-Independent Visual Grammar:** Every card and badge displays `[COM]`..`[MYTH]` text tags, distinct border geometry (§1.3), explicit `+/-` signed numeric prefix badges (never relying solely on red/green hue), and WCAG AA (`>= 4.5:1`) contrast against `#121417`.
 
-### 5.4 Four Mobile Tabs & Responsive Zero-Overflow Matrix
+### 6.4 Four Mobile Tabs & Responsive Zero-Overflow Matrix
 
 Bottom-anchored tab bar on portrait phones (sticky top bar on landscape/desktop) with 4 tabs, all `>= 44px` tall:
 
 | Tab | Core Panels & Interactive Features |
 |---|---|
-| **1. `Drop Machine`** | Machine selector pills (`3 Part Crates` / `3 Engine Crates`), Dual-Mode toggle (`PCR Tape` / `3-Reel Slot`), Seeded QA control (collapsible), Drop Stage, `Spin 1×` / `Spin 5×` / `Skip`, Compact Live Pity Pills (`Rare 2/5 · Epic 6/12 · Leg 14/40`), Reveal Card (`statMult: 1.00× Cosmetic Only`, Serial `#014/100` badge if limited, `+Prestige` or `+CC Duplicate` delta). |
-| **2. `Inventory & Craft`** | Craft Credit balance header (`CC`), owned items & finishes list with rarity/category filter pills, duplicate counters with one-tap `Salvage (+CC)` button, and **Direct Craft Catalog** allowing instant zero-RNG crafting of any non-limited item/finish (with `Craft · 360 CC` CTA and `Limited Edition — Uncraftable` lock badges where applicable). |
+| **1. `Drop Machine`** | Machine selector pills (`3 Part Crates` / `3 Engine Crates`), Dual-Mode toggle (`PCR Tape` / `3-Reel Slot`), Seeded QA control (collapsible), Drop Stage, `Spin 1×` / `Spin 5×` / `Skip`, Compact Live Pity Pills (`Rare 2/5 · Epic 6/12 · Leg 14/40`), Reveal Card (Craftsmanship Prefix badge + explicit real-unit numeric deltas, `rarity.statMult: 1.00×`, Serial `#014/100` badge if limited, `+Prestige` or `+CC Duplicate` delta). |
+| **2. `Inventory & Craft`** | Cash & Craft Credit (`CC`) balance header, owned items & finishes list with rarity/category/hardware-group filter pills showing each item's **Prefix badge & numeric deltas**, duplicate counters with one-tap `Salvage (+CC)` button, **Machine Shop drawer/controls** per owned item (**`Reforge Prefix`** with Cash or optional `CC` payment & non-repeat guarantee, and **`Blueprint Grade-Up`** showing exact `Common→Legendary` Cash + `CC` step cost plus disabled `MAX_GRADE` / `EDITION_LOCKED` badges on Legendary, Mythic, and serialized items), and **Direct Craft Catalog** allowing instant zero-RNG crafting of any non-limited item/finish (with `Craft · 420 CC` CTA and `Limited Edition — Uncraftable` lock badges where applicable). |
 | **3. `Odds & Pity`** | Published `100.00%` odds table comparing `Base Odds` vs `Live Pity + Re-Normalized Odds`, exact pity counter breakdown (`soft/hard` progress bars), **Live `10,000-Spin` Monte Carlo Verifier** button (shows Theoretical % vs Empirical % delta in real time), and **Limited Edition Supply Ledger** (`Minted / Cap`, `Remaining`, `Burned`, `SOLD OUT` state). |
-| **4. `Collection`** | Cosmetic Collector Rank progress header (`0 HP — Cosmetic Flex Only`), split readout comparing **`Lifetime Unique Discoveries` (`lifetimePrestige`)** vs **`Currently Owned Vault` (`ownedCollectionCount`)**, Collection Set completion cards (`claimedSetIds` one-time badges), and an interactive **Anti-Farm Audit Log** showing live `discoveryKey` (`itemId::finishId`) deduplication on duplicate pulls & salvage/rebuy tests. |
+| **4. `Collection`** | Cosmetic Collector Rank progress header (`0 HP — Cosmetic Flex Only`), split readout comparing **`Lifetime Unique Discoveries` (`lifetimePrestige`)** vs **`Currently Owned Vault` (`ownedCollectionCount`)**, Collection Set completion cards (`claimedSetIds` one-time badges), and an interactive **Anti-Farm Audit Log** showing live `discoveryKey` (`itemId::finishId`) deduplication on duplicate pulls, Machine Shop reforges/grade-ups (`+0` prestige), and salvage/rebuy tests. |
 
 **Mandatory Breakpoint & Touch Rules (Zero Horizontal Overflow: `scrollWidth <= clientWidth`):**
 
@@ -322,27 +433,29 @@ Bottom-anchored tab bar on portrait phones (sticky top bar on landscape/desktop)
 
 ---
 
-## 6. Decided Rules vs. Open Owner Decisions (`D-P10` & Branch 09 Gates)
+## 7. Decided Rules vs. Open Owner Decisions (`D-P10` & Branch 09 Gates)
 
 Per `AGENTS.md` and `roadmap/project.json`, design proposals are kept strictly distinct from formal approvals.
 
-### 6.1 Already Decided / Locked (Implement Without Re-Asking)
+### 7.1 Already Decided / Owner-Approved (Implement Without Re-Asking)
 
-| ID / Source | Locked Rule |
+| ID / Source | Locked / Owner-Approved Rule |
 |---|---|
-| **`D-P3` (`roadmap/project.json:737`)** | Performance rank is **cosmetic only**; decoupled from dealer pricing (`car_database.json:3844`) and factory baseline (`L3856`). |
-| **`AGENTS.md:13` & `09-02`** | Rarity, modifiers, and part quality stay strictly separate. Rarity and cosmetic finishes **never** increase mechanical performance (`statMult === 1.0`, matching `rarity_rolls: [1, 1]` at `parts_database.json:3-24`). |
+| **`D-P3` (`roadmap/project.json:737`)** | Performance / Collector Rank is **strictly cosmetic (`0 HP`)**; decoupled from dealer pricing (`car_database.json:3844`) and factory baseline (`L3856`). |
+| **`09-02` Hybrid 1 + 2 (`PRIOR_CONTEXT.md:L12`, `AGENTS.md:L13`)** | **Owner-approved Hybrid 1 + 2 Terraria Craftsmanship Prefix + Rarity Band + Machine Shop architecture:** Part Quality (`Tier 1–5`, cash-purchasable), Rarity (`Common–Mythic`, `rarity.statMult === 1.0`, gates prefix band + finishes/serials), Bounded Terraria Prefixes (`core/modifiers.js`, 7 hardware groups, strict `DELTA_BOUNDS`, explicit real-unit numeric deltas on card, `<= +6%` max mechanical delta, durability/wear excluded), and Collector Rank (`0 HP`) stay strictly separate. `Mythic` shares `Legendary`'s exact prefix ceiling (anti-P2W guard). Spec-class formats can strip prefixes cleanly to `1.00×` via `ignoreModifiers: true`. |
+| **`09-02` Common Low Rolls** | **Owner-approved:** `Common` prefix band includes Terraria-style negative low rolls (*Rough-Cast*, *Heavy-Wall*, *Sloppy-Fit*: `-3%` to `-1.5%` primary / `+3%` to `+6%` weight) alongside neutral (*Stock-Spec* `0%`) and light cleanup (*Deburred* `+1%`). `Uncommon` has zero pure-negative rolls; `Rare` has zero trash rolls. |
+| **`09-02` Machine Shop (`reforgeItem` & `gradeUpItem`)** | **Owner-approved:** In-game **Reforge Prefix** re-rolls within current rarity band (`Cash` or optional `CC`, non-repeating when pool `> 1`, `+0` prestige); **Blueprint Grade-Up** upgrades non-serialized items one band at a time (`Common → Uncommon → Rare → Epic → Legendary`) and is **strictly capped at `Legendary`** (`MAX_GRADE` blocks `Mythic`, `EDITION_LOCKED` protects serialized runs, `+0` prestige prevents prestige farming). |
 | **`04-03` & `engine_swaps.json:126`** | Ordinary parts, swap engines, and cars remain directly purchasable with race cash (no level walls, no hard RNG paywalls). |
 | **`09-05` & `11-03`** | Published odds must sum to exact `100.00%`; exhausted pools handled transparently; mobile touch (`>= 44px`), reduced motion, and color-independent tags required. |
-| **`AGENTS.md:7-9`** | Keep Branch 09 research isolated in `research/09-rarity/`; do not silently promote into `game/` or alter `schema/*.schema.json` before owner approval. |
+| **`AGENTS.md:L7-9`** | Keep Branch 09 research isolated in `research/09-rarity/`; do not silently promote into `game/` or alter `schema/*.schema.json` before owner approval. |
 
-### 6.2 Open Owner Decisions (Require Explicit Owner Sign-Off Before `game/` Promotion)
+### 7.2 Open Owner Decisions (Require Explicit Owner Sign-Off Before `game/` Promotion)
 
 | Gate ID | Feature(s) | Open Decision Question | Concrete Options for Owner |
 |---|---|---|---|
 | **`D-P10`** *(Roadmap Open)* | `09-05` | **Crate acquisition & monetization model** (`docs/PROJECT-ROADMAP.md:45,119`) | **A (Recommended):** Earned-only via racing milestones, achievements & cash/tokens (zero real-money crates; cleanest legal/platform path). **B:** Earned crates + optional cosmetic-only store crates (requires regional odds disclosure & age/platform compliance review before release). |
 | **`09-01` Display** | `09-01` | **Legacy PR number visibility** (`roadmap/project.json:434-436`) | **A:** Remove visible `PR 100–999` completely and show Collector Rank + real HP/ET only. **B:** Retain `base_rating` as an informational-only badge. **C:** Replace with ET-bracket rating (`10-sec`, `9-sec`, etc.). |
-| **`09-02` Mythic & Schema** | `09-02` | **6th tier (`Mythic`) catalog & schema adoption** (`docs/CATALOG-AUDIT-REGISTER.md:212,246`) | **A (Recommended):** Keep 5 base catalog tiers in `parts_database.json` / `engine_swaps.json` / `car_database.json`, and reserve `Mythic` (`#FF4D2E`) exclusively for **Cosmetic Finishes & Serialized Limited Editions** (zero disruption to existing 431 catalog records). **B:** Add `"mythic"` to `schema/*.schema.json` and promote halo Hypercars (`ferrari_f40`, `mclaren_720s`) & exotic swap engines (`eng_w16`, `eng_f1_v10`, `eng_l539`) to base Mythic. |
+| **`09-02` Mythic & Schema** | `09-02` | **6th tier (`Mythic`) catalog & schema adoption** (`docs/CATALOG-AUDIT-REGISTER.md:212,246`) | **A (Recommended):** Keep 5 base catalog tiers in `parts_database.json` / `engine_swaps.json` / `car_database.json`, and reserve `Mythic` (`#FF4D6D`) exclusively for **Cosmetic Finishes & Serialized Limited Editions** sharing `Legendary`'s prefix ceiling (zero disruption to existing 431 catalog records). **B:** Add `"mythic"` to `schema/*.schema.json` and promote halo Hypercars (`ferrari_f40`, `mclaren_720s`) & exotic swap engines (`eng_w16`, `eng_f1_v10`, `eng_l539`) to base Mythic. |
 | **`09-02` Catalog Cleanup** | `09-02`, `09-05` | **Part `tier:rarity` decoupling & Engine Crate pool balance** (Catalog Findings A & B) | Decide whether to (1) decouple `part.rarity` from the 1:1 `part.tier` lockstep across 295 parts, (2) fix `eng_godzilla` (`T3` currently tagged `uncommon`), and (3) add 3–5 additional `common` swap engines so `Junkyard Crate`'s `70%` common weight does not land solely on `eng_sbc`. |
 | **`09-03` Caps & Reruns** | `09-03` | **Limited Edition cap sizes, retirement windows & rerun policy** | Choose standard cap bands (e.g., `Mythic: 50–100`, `Legendary: 250–500`), quantity-limited vs seasonal time-limited retirement, and strict **never-rerun** vs **distinct Series-2 finish rerun** (preserving Series-1 serial scarcity). |
 | **`09-04` Trade Attribution** | `09-04`, `10-03` | **Prestige credit for player-traded items** | **A (Recommended):** Traded items grant lifetime discovery once per account (capped by `discoveredKeys`) but display a `Traded` provenance tag instead of `Original Owner`. **B:** Only self-pulled/earned/crafted items grant Collector Prestige; marketplace trades count toward `ownedCollectionCount` only. |
