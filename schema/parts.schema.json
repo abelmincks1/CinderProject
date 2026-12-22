@@ -1,0 +1,486 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cinder.local/schema/parts.schema.json",
+  "title": "CINDER Parts Database Schema",
+  "description": "Draft 2020-12 schema for game/data/parts_database.json. Covers all 65 observed part properties, including all 27 fields currently stripped by game/web/sim_lab/build_data.py. Note: level_req is deprecated per the approved no-level-walls rule (gate by price only).",
+  "type": "object",
+  "required": [
+    "part_count",
+    "parts",
+    "categories",
+    "catalog_tree",
+    "rarity_rolls",
+    "rarity_drop_weight",
+    "stat_keys",
+    "turbo_model",
+    "supercharger_model",
+    "fuel_model",
+    "tuning_features",
+    "tune_setting_feature",
+    "rating_kinds",
+    "fit_rules",
+    "perk_keys",
+    "engine_groups",
+    "slot_rule"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "_note": { "type": "string" },
+    "brands_note": { "type": "string" },
+    "intake_gain_scaling": { "type": "string" },
+    "slot_rule": { "type": "string" },
+    "part_count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Must equal parts.length."
+    },
+    "rarity_rolls": {
+      "type": "object",
+      "description": "CONFLICT [09-02]: Rarity stat multipliers (up to 1.12x legendary) conflict with the approved rule that rarity is separate from mechanical stats and never makes a part stronger than its tier.",
+      "required": ["common", "uncommon", "rare", "epic", "legendary"],
+      "additionalProperties": false,
+      "properties": {
+        "common": { "$ref": "#/$defs/numberPair" },
+        "uncommon": { "$ref": "#/$defs/numberPair" },
+        "rare": { "$ref": "#/$defs/numberPair" },
+        "epic": { "$ref": "#/$defs/numberPair" },
+        "legendary": { "$ref": "#/$defs/numberPair" }
+      }
+    },
+    "rarity_drop_weight": {
+      "type": "object",
+      "required": ["common", "uncommon", "rare", "epic", "legendary"],
+      "additionalProperties": false,
+      "properties": {
+        "common": { "type": "number", "minimum": 0 },
+        "uncommon": { "type": "number", "minimum": 0 },
+        "rare": { "type": "number", "minimum": 0 },
+        "epic": { "type": "number", "minimum": 0 },
+        "legendary": { "type": "number", "minimum": 0 }
+      }
+    },
+    "stat_keys": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "turbo_model": {
+      "type": "object",
+      "required": ["ref_redline_rpm", "layout_mods", "how_to_use"],
+      "additionalProperties": true,
+      "properties": {
+        "ref_redline_rpm": { "type": "number", "minimum": 1000 },
+        "layout_mods": {
+          "type": "object",
+          "additionalProperties": { "type": "object" }
+        },
+        "how_to_use": {
+          "oneOf": [
+            { "type": "string" },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        }
+      }
+    },
+    "supercharger_model": {
+      "type": "object",
+      "required": ["boost_formula", "parasitic_loss", "boost_shapes"],
+      "additionalProperties": true,
+      "properties": {
+        "boost_formula": { "type": "string" },
+        "parasitic_loss": { "type": ["string", "object"] },
+        "boost_shapes": { "type": "object" }
+      }
+    },
+    "categories": {
+      "type": "object",
+      "description": "Map of category id -> map of subcategory id -> expected part count.",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "fuel_model": {
+      "type": "object",
+      "required": ["injector_formula", "pump_formula", "duty_cycle", "bsfc", "fuel_multiplier"],
+      "additionalProperties": true,
+      "properties": {
+        "injector_formula": { "type": "string" },
+        "pump_formula": { "type": "string" },
+        "duty_cycle": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+        "bsfc": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } },
+        "fuel_multiplier": { "type": "object", "additionalProperties": { "type": "number", "exclusiveMinimum": 0 } }
+      }
+    },
+    "tuning_features": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["label", "tab"],
+        "additionalProperties": true,
+        "properties": {
+          "label": { "type": "string" },
+          "tab": { "type": "string" }
+        }
+      }
+    },
+    "tune_setting_feature": {
+      "type": "object",
+      "additionalProperties": { "type": ["string", "array", "null"] }
+    },
+    "rating_kinds": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "catalog_tree": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/catalogGroup" }
+    },
+    "fit_rules": {
+      "type": "object",
+      "required": ["hard", "soft", "trans_types", "sets_trans", "host", "groups"],
+      "additionalProperties": true,
+      "properties": {
+        "hard": { "type": "string" },
+        "soft": { "type": "string" },
+        "trans_types": { "type": "array", "items": { "$ref": "#/$defs/transType" } },
+        "sets_trans": { "type": "string" },
+        "host": { "type": "string" },
+        "groups": { "type": "string" }
+      }
+    },
+    "perk_keys": {
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "art_style": { "type": "object" },
+    "tier_colors": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["name", "hex", "rarity"],
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+          "rarity": { "$ref": "#/$defs/rarity" }
+        }
+      }
+    },
+    "engine_groups": {
+      "type": "object",
+      "required": ["cars", "swaps", "labels"],
+      "additionalProperties": false,
+      "properties": {
+        "cars": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "swaps": { "type": "object", "additionalProperties": { "type": "string", "minLength": 1 } },
+        "labels": { "type": "object", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "parts": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/part" }
+    }
+  },
+  "$defs": {
+    "numberPair": {
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "rarity": {
+      "type": "string",
+      "enum": ["common", "uncommon", "rare", "epic", "legendary"]
+    },
+    "transType": {
+      "type": "string",
+      "enum": ["manual", "auto", "dct", "ev"]
+    },
+    "catalogGroup": {
+      "type": "object",
+      "required": ["id", "label", "sections"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "types"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "label": { "type": "string", "minLength": 1 },
+              "types": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["id", "label", "count"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "label": { "type": "string", "minLength": 1 },
+                    "count": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "compat": {
+      "type": "object",
+      "required": ["layouts", "displacement_l", "aspiration", "excludes_layouts"],
+      "additionalProperties": false,
+      "properties": {
+        "layouts": {
+          "oneOf": [
+            { "const": "any" },
+            { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          ]
+        },
+        "displacement_l": { "$ref": "#/$defs/numberPair" },
+        "aspiration": {
+          "oneOf": [
+            { "type": "string", "minLength": 1 },
+            { "type": "array", "items": { "type": "string", "minLength": 1 } }
+          ]
+        },
+        "excludes_layouts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "fit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cars": { "type": "array", "items": { "type": "string" } },
+        "not_cars": { "type": "array", "items": { "type": "string" } },
+        "groups": { "type": "array", "items": { "type": "string" } },
+        "not_groups": { "type": "array", "items": { "type": "string" } },
+        "layouts": { "type": "array", "items": { "type": "string" } },
+        "drivetrain": { "type": "array", "items": { "type": "string" } },
+        "trans": { "type": "array", "items": { "$ref": "#/$defs/transType" } },
+        "not_turbo": { "type": "boolean" },
+        "turbo_ok_groups": { "type": "array", "items": { "type": "string" } },
+        "why": { "type": "string" },
+        "why_cars": { "type": "string" },
+        "why_not": { "type": "string" },
+        "why_turbo": { "type": "string" }
+      }
+    },
+    "needs": {
+      "type": "object",
+      "required": ["any_of", "why"],
+      "additionalProperties": false,
+      "properties": {
+        "any_of": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["turbo", "supercharger", "centrifugal", "boost", "nitrous"]
+          }
+        },
+        "hard": { "type": "boolean" },
+        "why": { "type": "string" }
+      }
+    },
+    "rating": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Empty object {} exists on 70 legacy parts; populated entries require kind, value, unit, and label.",
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["gain", "strength", "torque", "shot", "cooling", "fuel", "boost", "traction", "weight", "tune", "feature"]
+        },
+        "value": { "type": ["number", "string"] },
+        "unit": { "type": "string" },
+        "label": { "type": "string" }
+      },
+      "dependentRequired": {
+        "kind": ["value", "unit", "label"]
+      }
+    },
+    "engineFitBand": {
+      "type": "object",
+      "required": [
+        "displacement_band_l",
+        "ref_displacement_l",
+        "spool_rpm",
+        "full_boost_rpm",
+        "boost_falloff_rpm",
+        "peak_boost_psi",
+        "peak_hp_mult",
+        "lag_rating",
+        "fit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "displacement_band_l": { "$ref": "#/$defs/numberPair" },
+        "ref_displacement_l": { "type": "number", "exclusiveMinimum": 0 },
+        "spool_rpm": { "type": "number", "minimum": 0 },
+        "full_boost_rpm": { "type": "number", "minimum": 0 },
+        "boost_falloff_rpm": { "type": "number", "minimum": 0 },
+        "peak_boost_psi": { "type": "number", "minimum": 0 },
+        "peak_hp_mult": { "type": "number", "minimum": 0 },
+        "lag_rating": { "type": "number", "minimum": 0 },
+        "fit": { "type": "string", "minLength": 1 }
+      }
+    },
+    "suspensionTune": {
+      "type": "object",
+      "required": ["ride_height_drop_in", "damping", "clicks", "spring_rate"],
+      "additionalProperties": false,
+      "properties": {
+        "ride_height_drop_in": { "type": "number" },
+        "damping": { "type": "string" },
+        "clicks": { "type": "integer", "minimum": 0 },
+        "spring_rate": { "type": "string" }
+      }
+    },
+    "part": {
+      "type": "object",
+      "required": [
+        "id",
+        "category",
+        "subcategory",
+        "name",
+        "tier",
+        "rarity",
+        "price",
+        "weight_lb",
+        "stats",
+        "compat",
+        "brand",
+        "group",
+        "section",
+        "type_label"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "category": {
+          "type": "string",
+          "enum": [
+            "cooling", "drivetrain", "ecu", "exhaust", "fuel", "ignition",
+            "intake", "intercooler", "internals", "methanol", "nitrous",
+            "rotary", "supercharger", "suspension", "tires", "turbo",
+            "weight_reduction", "wheels"
+          ]
+        },
+        "subcategory": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "aliases": { "type": "array", "items": { "type": "string" } },
+        "tier": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "rarity": { "$ref": "#/$defs/rarity" },
+        "price": { "type": "number", "minimum": 0 },
+        "weight_lb": { "type": "number" },
+        "stats": {
+          "type": "object",
+          "additionalProperties": { "type": ["number", "string", "boolean", "array", "object", "null"] }
+        },
+        "curve_bias": {
+          "type": "object",
+          "required": ["low", "mid", "top"],
+          "additionalProperties": false,
+          "properties": {
+            "low": { "type": "number" },
+            "mid": { "type": "number" },
+            "top": { "type": "number" }
+          }
+        },
+        "compat": { "$ref": "#/$defs/compat" },
+        "engine_fit": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/engineFitBand" }
+        },
+        "ref_drive_ratio": { "type": "number", "exclusiveMinimum": 0 },
+        "charger_type": {
+          "type": "string",
+          "enum": ["centrifugal_front", "drag_blower", "roots", "twin_screw"]
+        },
+        "gear_ratios": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "shift_time_ms": { "type": "number", "minimum": 0 },
+        "ecu_tier": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "brand": { "type": "string" },
+        "note": { "type": "string" },
+        "unlocks": { "type": "array", "items": { "type": "string" } },
+        "access_level": { "type": ["integer", "string"] },
+        "rating": { "$ref": "#/$defs/rating" },
+        "group": {
+          "type": "string",
+          "enum": [
+            "chassis", "cooling", "drivetrain", "electronics", "engine",
+            "exhaust", "fuel", "induction", "wheels_tires"
+          ]
+        },
+        "section": { "type": "string", "minLength": 1 },
+        "type_label": { "type": "string", "minLength": 1 },
+        "fit": { "$ref": "#/$defs/fit" },
+        "needs": { "$ref": "#/$defs/needs" },
+        "sets_trans": { "$ref": "#/$defs/transType" },
+        "perks": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" },
+        "stage_hp": { "type": "array", "items": { "type": "number", "minimum": 0 } },
+        "nitrous_type": { "type": "string", "enum": ["dry", "wet", "direct_port"] },
+        "art_sprite": { "type": ["string", "null"] },
+        "art_accent": { "type": "string" },
+        "art_new": { "type": "boolean" },
+        "slot": {
+          "type": "string",
+          "enum": [
+            "back_half", "battery", "bumpers", "cage", "connectors", "doors",
+            "hood", "interior", "rear_link", "scoop", "trunk", "wheelie_bars", "windows"
+          ]
+        },
+        "suspension_tune": { "$ref": "#/$defs/suspensionTune" },
+
+        "art": { "type": "string", "description": "[STRIPPED by build_data.py] Art prompt/description." },
+        "bearing": { "type": "string", "enum": ["ball", "journal"], "description": "[STRIPPED by build_data.py] Turbo bearing type." },
+        "boost_shape": { "type": "string", "enum": ["early_flat", "flat_torque", "massive_low_end", "rising"], "description": "[STRIPPED by build_data.py] Supercharger boost curve shape." },
+        "boost_starts_rpm": { "type": "number", "minimum": 0, "description": "[STRIPPED by build_data.py] Supercharger boost onset RPM." },
+        "cam_kind": { "type": "string", "enum": ["boost", "na", "nitrous", "truck"], "description": "[STRIPPED by build_data.py] Camshaft application tag." },
+        "catted": { "type": "boolean", "description": "[STRIPPED by build_data.py] Whether a downpipe contains a catalytic converter." },
+        "consumable": { "type": "boolean", "description": "[STRIPPED by build_data.py] Whether the part consumes refills (e.g. nitrous)." },
+        "drag_only": { "type": "boolean", "description": "[STRIPPED by build_data.py] Flag for drag-only hardware." },
+        "for_type": { "type": "string", "enum": ["belt_driven", "centrifugal"], "description": "[STRIPPED by build_data.py] Target supercharger architecture." },
+        "inducer_mm": { "type": "number", "exclusiveMinimum": 0, "description": "[STRIPPED by build_data.py] Compressor inducer diameter in mm." },
+        "intercooler_type": { "type": "string", "enum": ["air_to_air_fmic", "air_to_air_tmic", "air_to_water"], "description": "[STRIPPED by build_data.py] Core architecture." },
+        "level_req": {
+          "type": "integer",
+          "minimum": 1,
+          "deprecated": true,
+          "description": "[STRIPPED by build_data.py] DEPRECATED legacy progression gate. Per approved no-level-walls rule (PROJECT_BRIEF §2.1), ignore or remove; gate parts by price only."
+        },
+        "old_name": { "type": ["string", "null"], "description": "[STRIPPED by build_data.py] Pre-rename historical part name." },
+        "pipe_diameter_in": { "type": "number", "exclusiveMinimum": 0, "description": "[STRIPPED by build_data.py] Pipe diameter in inches." },
+        "primary_in": { "type": "number", "exclusiveMinimum": 0, "description": "[STRIPPED by build_data.py] Header primary tube diameter in inches." },
+        "requires_ecu_tier": { "type": "integer", "minimum": 0, "maximum": 5, "description": "[STRIPPED by build_data.py] Minimum ECU tier required." },
+        "role": { "type": "string", "enum": ["blower", "crank"], "description": "[STRIPPED by build_data.py] Pulley mounting location." },
+        "shaft_limit_rpm": { "type": "number", "minimum": 0, "description": "[STRIPPED by build_data.py] Turbo shaft RPM limit." },
+        "size": { "type": "string", "description": "[STRIPPED by build_data.py] Nominal unit size label." },
+        "spool_rpm_ref_2L": { "type": "number", "minimum": 0, "description": "[STRIPPED by build_data.py] Reference spool RPM on a 2.0L engine." },
+        "stages": { "type": "integer", "minimum": 1, "description": "[STRIPPED by build_data.py] Number of nitrous stages." },
+        "turbo_type": { "type": "string", "enum": ["sequential_twin", "single", "twin_parallel", "twin_scroll", "vnt"], "description": "[STRIPPED by build_data.py] Turbo configuration." },
+        "twin_needs_pair": { "type": "boolean", "description": "[STRIPPED by build_data.py] Whether twin hardware requires matched pair." },
+        "uses_intercooler_slot": { "type": "boolean", "description": "[STRIPPED by build_data.py] Whether kit occupies/uses the intercooler slot." },
+        "uses_pulleys": { "type": "boolean", "description": "[STRIPPED by build_data.py] Whether blower accepts crank/blower pulleys." },
+        "valvetrain_req": {
+          "type": ["string", "null"],
+          "enum": ["ohv", "sohc", "dohc", "rotary", null],
+          "description": "[STRIPPED by build_data.py] Required engine valvetrain. Currently only set on solid-roller cam (redundant with fit.groups)."
+        },
+        "width_mm": { "type": "number", "exclusiveMinimum": 0, "description": "[STRIPPED by build_data.py] Tire width in mm." }
+      }
+    }
+  }
+}
