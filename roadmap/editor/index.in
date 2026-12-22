@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1117">
+  <title>CINDER · Roadmap Editor</title>
+  <style>
+/*__FONTS__*/
+/*__STYLES__*/
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg viewBox="0 0 38 32" aria-hidden="true">
+              <path fill="#ff8053" d="M10 1h28l-5 8H15l-7 14h15l-3 8H-1z"/>
+              <path fill="#70e6c3" d="M17 13h15l-4 7H14z"/>
+            </svg>
+            CINDER
+          </div>
+          <span class="brand-sub">Roadmap Editor</span>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="btnUndo" class="icon-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button type="button" id="btnRedo" class="icon-btn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          </button>
+          <button type="button" id="btnHealthPill" class="status-pill" title="Validation & draft status">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="pill-text" id="draftPillText">Saved</span>
+          </button>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist" aria-label="Roadmap editor sections">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="board">Board</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="features">Features <span class="tab-badge" id="badgeFeatures">0</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="decisions">Decisions <span class="tab-badge" id="badgeDecisions">0</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="graph">Graph <span class="tab-badge" id="badgeIssues">0</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="links">Links <span class="tab-badge" id="badgeLinks">0</span></button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="sync">Sync <span class="tab-badge" id="badgeDiff">0</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <section id="view-board" class="view-section" role="tabpanel" aria-label="Overview and Phase Board"></section>
+    <section id="view-features" class="view-section" role="tabpanel" aria-label="Features and Branches" hidden></section>
+    <section id="view-decisions" class="view-section" role="tabpanel" aria-label="Decisions" hidden></section>
+    <section id="view-graph" class="view-section" role="tabpanel" aria-label="Dependencies and Flow" hidden></section>
+    <section id="view-links" class="view-section" role="tabpanel" aria-label="Code and Docs Links" hidden></section>
+    <section id="view-sync" class="view-section" role="tabpanel" aria-label="Import, Export, and Diff" hidden></section>
+  </main>
+
+  <dialog id="editorDialog" class="modal" aria-modal="true"></dialog>
+  <dialog id="confirmDialog" class="modal narrow" aria-modal="true"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+window.__CINDER_ROADMAP_SEED__ = /*__SEED__*/null;
+  </script>
+  <script>
+/*__MODEL__*/
+  </script>
+  <script>
+/*__APP__*/
+  </script>
+</body>
+</html>
