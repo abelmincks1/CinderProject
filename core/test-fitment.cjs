@@ -292,15 +292,15 @@ test('valvetrain_req warns by default and is hard on request', () => {
 test('an enforce option with no catalog data to read says so', () => {
   const strip = (...keys) => F.normalizeCatalog({ ...DATA, parts: PD.parts.map(p => { const q = { ...p }; keys.forEach(k => delete q[k]); return q; }) });
   const both = { enforceEcuTier: true, enforceValvetrain: true }, b = B(SUPRA, [EBC]);
+  const stripped = strip('requires_ecu_tier', 'valvetrain_req');
+  const v = F.validateBuild(stripped, b, both);
+  assert.deepEqual([v.ok, v.active], [true, [EBC]]);
+  assert.deepEqual(v.diagnostics.map(d => [d.code, d.severity, d.part_id, d.field]), [['MISSING_RULE_METADATA', 'soft', null, 'requires_ecu_tier'], ['MISSING_RULE_METADATA', 'soft', null, 'valvetrain_req']]);
+  assert.deepEqual(codes(F.validateBuild(stripped, b)), []);                                                // only when asked for
+  assert.deepEqual(stripped.issues.map(i => [i.kind, i.id]), [['catalog', 'requires_ecu_tier'], ['catalog', 'valvetrain_req']]);
+  assert.ok(F.previewEngineSwap(stripped, b, swapId('LS'), both).warnings.some(d => d.code === 'MISSING_RULE_METADATA'));
   const sim = F.normalizeCatalog(JSON.parse(fs.readFileSync(path.join(root, 'game/web/sim_lab/data.json'), 'utf8')));
-  for (const k of [strip('requires_ecu_tier', 'valvetrain_req'), sim]) {
-    const v = F.validateBuild(k, b, both);
-    assert.deepEqual([v.ok, v.active], [true, [EBC]]);
-    assert.deepEqual(v.diagnostics.map(d => [d.code, d.severity, d.part_id, d.field]), [['MISSING_RULE_METADATA', 'soft', null, 'requires_ecu_tier'], ['MISSING_RULE_METADATA', 'soft', null, 'valvetrain_req']]);
-    assert.deepEqual(codes(F.validateBuild(k, b)), []);                                                // only when asked for
-    assert.deepEqual(k.issues.map(i => [i.kind, i.id]), [['catalog', 'requires_ecu_tier'], ['catalog', 'valvetrain_req']]);
-    assert.ok(F.previewEngineSwap(k, b, swapId('LS'), both).warnings.some(d => d.code === 'MISSING_RULE_METADATA'));
-  }
+  assert.ok(!codes(F.validateBuild(sim, b, both)).includes('MISSING_RULE_METADATA'));                       // H2 fixed: data.json keeps both fields
   const one = F.validateBuild(strip('valvetrain_req'), b, both);
   assert.deepEqual([one.ok, sorted(codes(one))], [false, ['ECU_TIER_TOO_LOW', 'MISSING_RULE_METADATA']]);
   assert.ok(!codes(F.validateBuild(K, b, both)).includes('MISSING_RULE_METADATA'));
