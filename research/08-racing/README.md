@@ -25,6 +25,14 @@
 
 The Camaro SS (LT1 V8), BMW 335i (N54 inline-six) and RX-7 (13B rotary) start with factory equipment. Choose parts slot by slot across the full compatible catalog. Fitting a turbo or supercharger opens its supporting slots. Randomize parts samples a fresh compatible build with up to 12 installed parts. Balance and bottlenecks vary by draw. Imported builds keep the chosen mode. Reset restores the factory setup for the selected car. Pinning is local to the open page.
 
+## Branch 07 ↔ 08 tune handoff
+
+Keep the two offline pages in their repository folders. **Open in Tuning Lab** sends the current car, engine and part IDs, protection mode, boost target and optional tune to [Branch 07](../07-tuning/CINDER-07-tuning.html) in the `#build=` fragment. No account or save data travels with the link. Older links without a tune still use the default race settings.
+
+Under **Track & shifts → Race tune**, a T3 ECU enables traction control, boost by gear with a turbo, and flat-foot shifting with a manual. T4 adds turbo anti-lag and transbrake with the Pro Auto gearbox. Imported four-gear boost ramps stay custom until you choose a preset. Custom gearing comes from Branch 07 and requires an adjustable gearbox for ratios or compatible final-drive or differential hardware for the final drive.
+
+Racing accepts camelCase and spec-style snake_case tune fields. It clamps imported launch and auto-shift RPM to the fitted setup, lists ignored channels in amber, and records the applied tune in the run diagnostics and shift log. Changing cars or pressing **Reset** clears the tune.
+
 ## What the numbers mean
 
 - **Steady dyno** uses the same protected configuration and RPM samples as the parts bench. Crank power is engine output before the driveline cap. The clutch and protected drivetrain have engine-side torque ratings in lb-ft. At each sample, capped HP = min(crank torque, active cap) × crank RPM / 5,252. Estimated wheel HP = capped HP × drive efficiency. RWD, FWD and AWD use the previous simulator's provisional 87%, 90% and 82%. These are estimates, not chassis dyno measurements.

@@ -153,17 +153,105 @@ function stop(){
 function fail(error){
  stop();$('message').textContent=error.message;ready();
 }
+// Only forward channels supported by RaceLab. The engine measures mixture in hundredths of lambda.
+function normalizeTune(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw TypeError('Invalid tune');
+ const aliases={
+  boostMap:'boost_map_pct',fuelMap:'fuel_map',sparkMap:'spark_map',timing:'timing_deg',lambda:'lambda_offset',
+  gearRatios:'gear_ratios',finalDrive:'final_drive',antiLag:'anti_lag',flatShift:'flat_shift',
+  tractionControl:'traction_control',transbrake:'transbrake',protect:'protect',map:'map'
+ };
+ const tune={};
+ for(const [key,alias] of Object.entries(aliases)){
+  if(Object.hasOwn(raw,key))tune[key]=raw[key];
+  else if(Object.hasOwn(raw,alias))tune[key]=key==='lambda'&&Number.isFinite(raw[alias])?raw[alias]*100:raw[alias];
+ }
+ if(typeof tune.tractionControl==='boolean')tune.tractionControl=tune.tractionControl?100:0;
+ const launch=raw.launchRpm??raw.launch??raw.launch_rpm,shift=raw.shiftRpm??raw.shiftAt??raw.shift_rpm;
+ if(Number.isFinite(launch))tune.launchRpm=launch;
+ if(Number.isFinite(shift))tune.shiftRpm=shift;
+ return tune;
+}
+const raceControls=[
+ ['boostRamp','boostMap','canBoostByGear'],['antiLagSel','antiLag','canAntiLag'],
+ ['transbrakeSel','transbrake','canTransbrake'],['tcSel','tractionControl','canTractionControl'],
+ ['flatShiftSel','flatShift','canFlatShift']
+];
+const presets={boostRamp:[...$('boostRamp').options],tcSel:[...$('tcSel').options]};
+function setTune(tune){
+ if(Object.keys(tune).length)c.tune=tune;
+ else delete c.tune;
+}
+function checkParts(next){
+ const build=R.validate(next);
+ if(next.tune?.gearRatios&&next.tune.gearRatios.length!==build.gears()[0].length){
+  next.tune={...next.tune};delete next.tune.gearRatios;
+  $('importWarning').textContent='Custom ratios cleared for the new gear count.';
+ }
+}
+function tuneSummary(t){
+ if(!t)return '';
+ const items=[];
+ if(t.map)items.push(t.map+' map');
+ if(t.fuelMap||t.lambda!=null)items.push('fuel trim');
+ if(t.sparkMap||t.timing!=null)items.push('spark trim');
+ if(t.protect!=null)items.push('protection '+(t.protect?'on':'off'));
+ if(t.boostMap)items.push('boost '+t.boostMap.join('/')+'%');
+ if(t.antiLag)items.push('anti-lag');
+ if(t.transbrake)items.push('transbrake');
+ if(t.tractionControl)items.push('traction control '+t.tractionControl+'%');
+ if(t.flatShift)items.push('flat-foot shift');
+ if(t.gearRatios)items.push('custom gears');
+ if(t.finalDrive!=null)items.push('final '+fmt(t.finalDrive,2));
+ if(t.launchRpm)items.push('launch '+t.launchRpm+' rpm');
+ if(t.shiftRpm)items.push('auto shift '+t.shiftRpm+' rpm');
+ return 'Race tune · '+(items.join(' · ')||'assists off');
+}
+function syncTune(setup,reset){
+ const {locked,...applied}=setup.appliedTune;
+ if(locked.length){
+  const warning=$('importWarning');
+  warning.textContent=[warning.textContent,'Locked tune channels ignored by ECU/hardware · '+locked.join(', ')].filter(Boolean).join(' · ');
+ }
+ // Use the solver's clamped values. Dropping locked channels also prevents stale ratios after a swap.
+ for(const [id,key,lo,hi,auto] of [['launch','launchRpm',setup.minLaunch,setup.maxLaunch,setup.autoLaunch],
+                                  ['shift','shiftRpm',setup.minShift,setup.maxShift,setup.autoShift]]){
+  const input=$(id);input.min=lo;input.max=hi;
+  if(c.tune?.[key]!=null){
+   applied[key]=Math.max(lo,Math.min(hi,Math.round(c.tune[key])));
+   input.value=applied[key];
+  }else if(reset||!input.value||!input.checkValidity())input.value=Math.round(auto);
+ }
+ setTune(applied);
+ for(const [id,key,gate] of raceControls){
+  const el=$(id),v=applied[key];
+  el.disabled=!setup[gate];
+  const value=key==='boostMap'?(v?.some(p=>p!==100)?v.join(','):''):String(Number(v??0));
+  if(presets[id]){
+   el.replaceChildren(...presets[id]);
+   if(!presets[id].some(o=>o.value===value))el.add(new Option('Custom ('+value.replaceAll(',',' / ')+'%)',value));
+  }
+  el.value=value;
+ }
+}
+function updateTuneLink(){
+ const {car,engine=null,parts,mode,boost=null,tune}=c;
+ const payload={car,engine,parts,mode,boost,...(tune?{tune}:{})};
+ $('tuneLink').href='../07-tuning/CINDER-07-tuning.html#build='+encodeURIComponent(JSON.stringify(payload));
+}
 function selectCar(){
- c={car:$('car').value,engine:null,parts:[],mode:'protected'};
+ c={car:$('car').value,engine:null,parts:[],mode:'protected',boost:null};
+ $('importWarning').textContent='';
  loadBuild();
 }
-function loadBuild(){
+function loadBuild(setup){
+ $('message').textContent='';
  $('mode').value=c.mode;$('boost').value=c.boost??'';
- controls(true);ready();
+ controls(true,setup);ready();
 }
 function ready(){
  stop();pass=null;particles=[];autoWheelAngle=0;autoPitch=0;autoFlame=0;autoLastGear=1;
- cachedSetup=R.setup(c);
+ updateTuneLink();
  $('title').textContent=name(M.CAR[c.car]);
  $('subtitle').textContent=M.code(c)+' · Ready to race';
  $('stats').replaceChildren();$('sample').textContent='Ready';
@@ -171,15 +259,11 @@ function ready(){
  for(const id of ['read','phase','peakAccel','notice','build'])$(id).textContent='';
  compare();chart();renderStripAndTach(idleVisual());
 }
-function controls(reset){
- const setup=R.setup(c);
+function controls(reset,setup=R.setup(c)){
  cachedSetup=setup;
  $('nosBtn').hidden=!setup.hasNitrous;
  $('loaded').textContent=M.code(c)+' · '+c.parts.length+' parts · '+(c.mode==='protected'?'Protected':'Override');
- for(const [id,lo,hi,value] of [['launch',setup.minLaunch,setup.maxLaunch,setup.autoLaunch],['shift',setup.minShift,setup.maxShift,setup.autoShift]]){
-  const input=$(id);input.min=lo;input.max=hi;
-  if(reset||!input.value||!input.checkValidity())input.value=Math.round(value);
- }
+ syncTune(setup,reset);
  const panel=$('parts');
  const opened=new Set([...panel.querySelectorAll('details[open]')].map(el=>el.dataset.group));
  panel.replaceChildren();
@@ -211,7 +295,7 @@ function controls(reset){
    sel.value=current||'';
    sel.onchange=()=>{
     const next={...c,parts:sel.value?[...rest,sel.value]:rest};
-    try{R.validate(next)}catch(e){$('message').textContent=e.message;sel.value=current||'';return}
+    try{checkParts(next)}catch(e){$('message').textContent=e.message;sel.value=current||'';return}
     c=next;$('message').textContent='';controls(false);ready();
     document.getElementById(key)?.focus({preventScroll:true});
    };
@@ -231,7 +315,7 @@ function startRace(){
  const launchRpm=Number($('launch').value);
  const iterator=R.stream(c,{launch:launchRpm,shiftAt:Number($('shift').value),surface:$('surface').value});
  const setup=R.setup(c);cachedSetup=setup;
- live={rows:[],caps:driveCaps(M.solve(c),c.mode),peakAccel:-Infinity,setup,launchRpm};compare();chart();
+ live={rows:[],caps:driveCaps(setup.x,c.mode),peakAccel:-Infinity,setup,launchRpm};compare();chart();
  const start=performance.now()+3000;
  lastAnimMs=performance.now();
  function tick(now){
@@ -423,13 +507,17 @@ function finish(result){
    'Selected parts · '+(c.parts.map(id=>M.byId[id].name).join(', ')||'Stock'),
    ...pass.shifts.map(s=>fmt(s.time,2)+' s · gear '+s.gear+' · '+fmt(s.from)+' → '+fmt(s.to)+' rpm'+(s.grade?' · '+s.grade:''))
   ];
+  $('build').textContent=tuneSummary(pass.config.tune);
   for(const note of notes){const p=document.createElement('p');p.textContent=note;$('build').append(p)}
   compare();chart();renderStripAndTach(idleVisual());
  }catch(e){fail(e)}
 }
 function diagnostics(){
  const notice=$('notice');notice.replaceChildren();
- if(!pass)return;
+ if(!pass){
+  $('build').textContent=notice.textContent=tuneSummary(c.tune);
+  return;
+ }
  const {x,mass,roll,warnings}=pass.chassis;
  const list=document.createElement('ul');
  const add=(message,warning=false)=>{
@@ -437,6 +525,7 @@ function diagnostics(){
   if(warning)item.className='warning';
   list.append(item);
  };
+ if(pass.config.tune)add(tuneSummary(pass.config.tune));
  if(pass.interactive){
   if(pass.foul)add('Red light foul · launched '+fmt(Math.abs(pass.reactionTime),3)+' s before Green.',true);
   else if(pass.reactionTime!=null)add('Reaction time · '+fmt(pass.reactionTime,3)+' s'+(pass.reactionTime<=.06?' (razor sharp tree!)':''));
@@ -943,13 +1032,33 @@ $('channel').onchange=chart;
 window.addEventListener('resize',()=>{chart();renderStripAndTach(pcr?pcrVisual(pcr.snap):idleVisual())});
 $('car').onchange=selectCar;
 $('reset').onclick=()=>{$('surface').value='strip';selectCar()};
-for(const id of ['surface','launch','shift'])$(id).onchange=ready;
+$('surface').onchange=ready;
+for(const [id,key,auto] of [['launch','launchRpm','autoLaunch'],['shift','shiftRpm','autoShift']]){
+ $(id).onchange=()=>{
+  const tune={...c.tune},input=$(id);
+  if(input.value&&input.checkValidity()&&Number(input.value)!==cachedSetup[auto])tune[key]=Number(input.value);
+  else delete tune[key];
+  setTune(tune);ready();
+ };
+}
+for(const [id,key] of raceControls){
+ $(id).onchange=()=>{
+  const el=$(id);if(el.disabled)return;
+  const tune={...c.tune};
+  if(!el.value||el.value==='0')delete tune[key];
+  else if(key==='boostMap')tune[key]=el.value.split(',').map(Number);
+  else tune[key]=key==='tractionControl'?Number(el.value):true;
+  setTune(tune);
+  cachedSetup=R.setup(c);syncTune(cachedSetup,false);ready();
+ };
+}
 $('mode').onchange=$('boost').onchange=()=>{
  const next={...c,mode:$('mode').value,boost:$('boost').value===''?null:Number($('boost').value)};
  try{R.validate(next);c=next;$('message').textContent='';controls(false);ready()}catch(e){fail(e)}
 };
 $('shuffle').onclick=()=>{
  let candidate={...c,parts:[]};
+ $('importWarning').textContent='';
  // Sample the compatible catalog in dependency order, with empty slots left between upgrades.
  const choices=M.D.parts.filter(p=>!p.bench);
  const priority=p=>p.subcategory==='transmission'?0:['single_turbo','multi_turbo','supercharger_kit','nitrous_system'].includes(p.subcategory)?1:2;
@@ -960,23 +1069,26 @@ $('shuffle').onclick=()=>{
   const next={...candidate,parts:[...candidate.parts,p.id]};
   try{R.validate(next);if(M.fits(candidate,p.id))candidate=next}catch{}
  }
- c=candidate;loadBuild();
+ checkParts(candidate);c=candidate;loadBuild();
 };
-let imported;
+let imported,importSetup,importError;
 try{
  if(location.hash.startsWith('#build=')){
   imported=JSON.parse(decodeURIComponent(location.hash.slice(7)));
   R.validate(imported);
+  if(imported.tune!=null)imported.tune=normalizeTune(imported.tune);
   const bench=imported.parts.map(id=>M.byId[id]).filter(p=>p.bench);
   if(bench.length){
    imported.parts=imported.parts.filter(id=>!M.byId[id].bench);
    $('importWarning').textContent='Bench-only '+(bench.length===1?'part':'parts')+' removed for race · '+bench.map(p=>p.name).join(', ');
   }
+  importSetup=R.setup(imported);
  }
-}catch(e){imported=null;$('importWarning').textContent='Could not load the bench build. '+e.message}
+}catch(e){imported=null;importError='Could not load the bench build. '+e.message}
 for(const id of new Set([...examples,...(imported?[imported.car]:[])])){
  const car=M.CAR[id];$('car').add(new Option(name(car)+' · '+car.engine_code,id));
 }
 $('car').value=imported?.car||first;
-if(imported){c=imported;loadBuild()}else selectCar();
+if(imported){c=imported;loadBuild(importSetup)}else selectCar();
+if(importError)$('importWarning').textContent=importError;
 })();

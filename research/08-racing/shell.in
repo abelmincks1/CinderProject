@@ -29,6 +29,11 @@ details{border-top:1px solid var(--line);margin-top:14px}
 .stats div{display:flex;flex-direction:column;justify-content:space-between;border-left:2px solid var(--line);padding-left:10px}
 .data b{font-size:18px}.data{row-gap:12px}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+#tuneLink{display:flex;align-items:center;justify-content:center;min-height:44px;font-size:14px;font-weight:600;text-align:center;text-underline-offset:3px}
+#raceTuneBox{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+#raceTuneBox h3{font-size:14px;margin:0}#raceTuneBox select:disabled{color:var(--sub);border-color:var(--line);cursor:not-allowed}
+.tune-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:10px}
+#boostRamp{font-size:14px}#raceTuneNote{margin-top:10px}
 canvas{display:block;width:100%;height:214px;touch-action:pan-y;margin:8px 0 0}
 #strip{height:176px;border-radius:10px;border:1px solid #293844;background:#0a1016}
 #tach{height:54px;border-radius:8px;border:1px solid #263540;background:#0b1218;margin-top:8px}
@@ -86,11 +91,22 @@ footer{color:var(--sub);font-size:13px}
 <aside class="box">
 <div class="row"><h2>Setup</h2><button id="reset" style="width:auto">Reset</button></div>
 <label>Car<select id="car"></select></label>
-<div class="actions"><button id="shuffle">Randomize parts</button></div>
+<div class="actions"><button id="shuffle">Randomize parts</button><a id="tuneLink" href="../07-tuning/CINDER-07-tuning.html">Open in Tuning Lab</a></div>
 <div id="importWarning" role="alert" class="hot"></div><div class="sub" id="loaded"></div>
 <details id="options"><summary>Track &amp; shifts</summary>
 <label>Surface<select id="surface"><option value="strip">Standard strip</option><option value="prepared">Prepared strip</option><option value="street">Street</option></select></label>
 <div class="controls"><label>Launch RPM<input id="launch" type="number" inputmode="numeric"></label><label>Shift RPM<input id="shift" type="number" inputmode="numeric"></label></div>
+<section id="raceTuneBox">
+<h3>Race tune <span class="sub">(ECU-gated)</span></h3>
+<label>Boost by gear (%)<select id="boostRamp"><option value="">100% all gears (off)</option><option value="55,80,100,100">Street ramp (55 / 80 / 100 / 100%)</option><option value="70,90,100,100">Strip ramp (70 / 90 / 100 / 100%)</option><option value="85,95,100,100">Prepped ramp (85 / 95 / 100 / 100%)</option></select></label>
+<div class="tune-grid">
+<label>Anti-lag<select id="antiLagSel"><option value="0">Off</option><option value="1">On</option></select></label>
+<label>Transbrake<select id="transbrakeSel"><option value="0">Off</option><option value="1">On</option></select></label>
+<label>Traction control<select id="tcSel"><option value="0">Off</option><option value="50">50%</option><option value="100">100%</option></select></label>
+<label>Flat-foot shift<select id="flatShiftSel"><option value="0">Off</option><option value="1">On</option></select></label>
+</div>
+<div id="raceTuneNote" class="sub">T3 ECU unlocks traction control, boost ramps (turbo) and flat-foot shift (manual). T4 adds anti-lag (turbo) and transbrake (Pro Auto).</div>
+</section>
 </details>
 <label>Protection<select id="mode"><option value="protected">Protected</option><option value="override">Override</option></select></label>
 <label>Boost target (psi)<input id="boost" type="number" placeholder="Auto" min="0" max="60"></label>
