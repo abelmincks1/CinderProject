@@ -42,7 +42,7 @@ test('turbo and supercharger replace each other', () => {
   assert.deepEqual(start.parts, [TURBO, HOOD, CAI]);
   const both = V(MUSTANG, [TURBO, ROOTS]), d = both.diagnostics[0];
   assert.equal(both.ok, false);
-  assert.deepEqual([d.code, d.part_id, d.slot, d.severity, d.conflicts_with], ['DUPLICATE_SLOT', ROOTS, 'induction', 'hard', TURBO]);
+  assert.deepEqual([d.code, d.part_id, d.slot, d.severity, d.conflicts_with], ['DUPLICATE_SLOT', TURBO, 'induction', 'hard', ROOTS]);
 });
 test('hood and trunk are separate; hood replaces hood', () => {
   const b = F.swapPart(K, B(MIATA, [HOOD]), TRUNK);
@@ -53,6 +53,64 @@ test('hood and trunk are separate; hood replaces hood', () => {
 test('swapPart keeps other build fields and rejects unknown parts with a code', () => {
   assert.equal(F.swapPart(K, { ...B(MIATA), boost: 9 }, HOOD).boost, 9);
   assert.throws(() => F.swapPart(K, B(MIATA), 'nope'), e => e instanceof F.FitmentError && e.code === 'UNKNOWN_PART' && e.diagnostic.part_id === 'nope');
+});
+
+
+// ---------- accessories that lose their host (QA M2) ----------
+const SCOOP = 'supercharger_scoop_hat_drag_kit', CRANK = 'supercharger_crank_pulley_5pct', GATE = 'turbo_44mm_external_wastegate', DOWNPIPE = 'exhaust_3in_downpipe_catless',
+  MANIFOLD = 'turbo_tubular_equal_length_manifold', NOS = 'nitrous_wet_plate_150_shot', NOS_CTRL = 'nitrous_progressive_controller', NOS_HEAT = 'nitrous_bottle_heater';
+const frozen = b => Object.freeze({ ...b, parts: Object.freeze([...b.parts]) });
+const swapped = (car, parts, id, engine) => F.swapPart(K, frozen(B(car, parts, engine)), id);
+test('swapping the power adder drops the accessories only the old one hosted', () => {
+  const blower = [HOOD, PULLEY, CRANK, GEARS, SCOOP, CAI], turbo = [BOV, GATE, EBC, DOWNPIPE, MANIFOLD, CAI, FMIC];
+  for (const kit of [TURBO, TWIN]) {
+    const b = swapped(MUSTANG, [CENTRI, ...blower], kit);
+    assert.deepEqual(b.parts, [HOOD, CAI, kit]);
+    assert.equal(F.validateBuild(K, b).ok, true);
+  }
+  const roots = swapped(MUSTANG, [TURBO, ...turbo], ROOTS), centri = swapped(MUSTANG, [TURBO, ...turbo], CENTRI);
+  assert.deepEqual([roots.parts, centri.parts], [[CAI, FMIC, ROOTS], [BOV, CAI, FMIC, CENTRI]]);
+  assert.deepEqual([F.validateBuild(K, roots).ok, F.validateBuild(K, centri).ok], [true, true]);
+  assert.deepEqual(swapped(MUSTANG, [CENTRI, BOV, GEARS, PULLEY], ROOTS).parts, [PULLEY, ROOTS]);      // both superchargers, only one centrifugal
+  assert.deepEqual(swapped(MUSTANG, [CENTRI, BOV], TURBO).parts, [BOV, TURBO]);
+  assert.deepEqual(swapped(MUSTANG, [TURBO, ...turbo], TWIN).parts, [...turbo, TWIN]);
+});
+test('factory induction keeps hosting, and only parts that had a host are dropped', () => {
+  assert.deepEqual(swapped(SUPRA, [TURBO, BOV, GATE], ROOTS).parts, [BOV, GATE, ROOTS]);              // the factory engine is turbocharged
+  assert.deepEqual(swapped(SUPRA, [TURBO, BOV, GATE], ROOTS, 'LS').parts, [ROOTS]);                   // the swapped one is not
+  assert.deepEqual(swapped(MUSTANG, [PULLEY], TURBO).parts, [PULLEY, TURBO]);                          // already without a host: left for validateBuild
+  assert.deepEqual(swapped(MUSTANG, [TURBO], PULLEY).parts, [TURBO, PULLEY]);                          // the part asked for is always fitted
+  assert.deepEqual(swapped(MUSTANG, ['nope', ROOTS, PULLEY], TURBO).parts, ['nope', TURBO]);
+  assert.deepEqual(F.swapPart(K, B('nope', [ROOTS, PULLEY]), TURBO).parts, [PULLEY, TURBO]);           // unknown car: nothing is guessed
+});
+test('removePart drops the part and what it hosted', () => {
+  const b = frozen({ ...B(MUSTANG, [NOS, NOS_CTRL, NOS_HEAT, HOOD]), boost: 9 });
+  assert.deepEqual(F.removePart(K, b, NOS), { ...B(MUSTANG, [HOOD]), boost: 9 });
+  assert.deepEqual(F.removePart(K, b, HOOD).parts, [NOS, NOS_CTRL, NOS_HEAT]);
+  assert.deepEqual(F.removePart(K, b, 'nope'), b);
+  assert.deepEqual(F.swapPart(K, b, 'nitrous_wet_100_shot').parts, [NOS_CTRL, NOS_HEAT, HOOD, 'nitrous_wet_100_shot']);
+  assert.deepEqual(F.removePart(K, B(MUSTANG, [TURBO, BOV, GATE, CAI]), TURBO).parts, [CAI]);
+  assert.deepEqual(F.removePart(K, B(SUPRA, [TURBO, BOV, GATE]), TURBO).parts, [BOV, GATE]);
+});
+
+// ---------- which part keeps a contested slot (QA L1) ----------
+test('in a contested slot the last part that fits is kept, and the build stays invalid', () => {
+  const dup = v => v.diagnostics.filter(d => d.code === 'DUPLICATE_SLOT').map(d => [d.part_id, d.conflicts_with, d.severity]);
+  for (const parts of [[TWIN, TURBO, BOV], [TURBO, TWIN, BOV]]) {                                      // the twin kit does not fit a 1.6 L
+    const v = V(MIATA, parts);
+    assert.deepEqual([v.ok, v.active, v.incompatible, dup(v)], [false, [TURBO, BOV], [], [[TWIN, TURBO, 'hard']]]);
+  }
+  for (const [a, b] of [[TURBO, ROOTS], [ROOTS, TURBO]]) {                                             // both fit: same survivor as swapPart
+    const v = V(MUSTANG, [a, b]);
+    assert.deepEqual([v.ok, v.active, dup(v)], [false, F.swapPart(K, B(MUSTANG, [a]), b).parts, [[a, b, 'hard']]]);
+  }
+  const small = withParts(like(TWIN, { id: 'other_twin' })), none = F.validateBuild(small, B(MIATA, [TWIN, 'other_twin']));
+  assert.deepEqual([none.ok, none.active, none.incompatible], [false, [], ['other_twin']]);
+  const k = withParts(like(SCOOP, { id: 'hood_scoop', slot: 'hood' }));                                 // needs a blower, so without one it does not count as fitting
+  assert.deepEqual([F.validateBuild(k, B(MUSTANG, [HOOD, 'hood_scoop'])).active, F.validateBuild(k, B(MUSTANG, [HOOD, 'hood_scoop', ROOTS])).active], [[HOOD], ['hood_scoop', ROOTS]]);
+  assert.deepEqual(codes(V('nope', [TURBO, ROOTS])), ['UNKNOWN_CAR', 'DUPLICATE_SLOT']);
+  const p = F.previewEngineSwap(K, B(MIATA, [TURBO, TWIN]), null);
+  assert.deepEqual([p.nextBuild.parts, F.validateBuild(K, p.nextBuild).ok], [[TURBO], true]);
 });
 
 // ---------- two-phase check (bug 2) ----------
@@ -89,7 +147,7 @@ test('removing a power adder in the needs step frees what it blocked', () => {
 test('repeated parts and stacked slots are rejected and counted once', () => {
   const one = V(MIATA, [HOOD]), twice = V(MIATA, [HOOD, HOOD]), stacked = V(MIATA, [CAI, 'intake_short_ram_intake']);
   assert.deepEqual([twice.ok, codes(twice), twice.weight_lb], [false, ['DUPLICATE_PART'], one.weight_lb]);
-  assert.deepEqual([stacked.ok, codes(stacked), stacked.installed], [false, ['DUPLICATE_SLOT'], [CAI]]);
+  assert.deepEqual([stacked.ok, codes(stacked), stacked.installed], [false, ['DUPLICATE_SLOT'], ['intake_short_ram_intake']]);
 });
 test('unknown ids, names and bad builds give structured errors, never throws', () => {
   const v = V(MIATA, ['nope', 'Long-Tube Headers', 'constructor', '__proto__', 7, null]);
@@ -124,7 +182,7 @@ test('tires no better than the factory set are unused, engine swap or not', () =
   assert.deepEqual(F.validateBuild(k, B(MIATA, ['weak_tire'])).active, ['weak_tire']);
 });
 test('a rejected supercharger next to a turbo hosts nothing', () => {
-  const v = V(MUSTANG, [TURBO, CENTRI, PULLEY, GEARS]);
+  const v = V(MUSTANG, [CENTRI, TURBO, PULLEY, GEARS]);
   assert.deepEqual([v.has.supercharger, v.has.centrifugal, codeOf(v, PULLEY), codeOf(v, GEARS)], [false, false, 'MISSING_HOST', 'MISSING_HOST']);
 });
 test('an unused part enables nothing', () => {
@@ -230,6 +288,22 @@ test('valvetrain_req warns by default and is hard on request', () => {
   const soft = F.validateBuild(k, b), hard = F.validateBuild(k, b, { enforceValvetrain: true });
   assert.deepEqual([soft.ok, codes(soft), hard.ok, codes(hard)], [true, ['VALVETRAIN_MISMATCH'], false, ['VALVETRAIN_MISMATCH']]);
   assert.deepEqual(codes(F.validateBuild(k, B(C7, ['pushrod_cam']), { enforceValvetrain: true })), []);
+});
+test('an enforce option with no catalog data to read says so', () => {
+  const strip = (...keys) => F.normalizeCatalog({ ...DATA, parts: PD.parts.map(p => { const q = { ...p }; keys.forEach(k => delete q[k]); return q; }) });
+  const both = { enforceEcuTier: true, enforceValvetrain: true }, b = B(SUPRA, [EBC]);
+  const sim = F.normalizeCatalog(JSON.parse(fs.readFileSync(path.join(root, 'game/web/sim_lab/data.json'), 'utf8')));
+  for (const k of [strip('requires_ecu_tier', 'valvetrain_req'), sim]) {
+    const v = F.validateBuild(k, b, both);
+    assert.deepEqual([v.ok, v.active], [true, [EBC]]);
+    assert.deepEqual(v.diagnostics.map(d => [d.code, d.severity, d.part_id, d.field]), [['MISSING_RULE_METADATA', 'soft', null, 'requires_ecu_tier'], ['MISSING_RULE_METADATA', 'soft', null, 'valvetrain_req']]);
+    assert.deepEqual(codes(F.validateBuild(k, b)), []);                                                // only when asked for
+    assert.deepEqual(k.issues.map(i => [i.kind, i.id]), [['catalog', 'requires_ecu_tier'], ['catalog', 'valvetrain_req']]);
+    assert.ok(F.previewEngineSwap(k, b, swapId('LS'), both).warnings.some(d => d.code === 'MISSING_RULE_METADATA'));
+  }
+  const one = F.validateBuild(strip('valvetrain_req'), b, both);
+  assert.deepEqual([one.ok, sorted(codes(one))], [false, ['ECU_TIER_TOO_LOW', 'MISSING_RULE_METADATA']]);
+  assert.ok(!codes(F.validateBuild(K, b, both)).includes('MISSING_RULE_METADATA'));
 });
 test('electric builds are refused where combustion is required', () => {
   assert.equal(F.checkCombustion(K, B(MIATA)), null);

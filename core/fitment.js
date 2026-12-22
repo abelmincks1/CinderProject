@@ -23,7 +23,9 @@ const CODES = Object.freeze(Object.fromEntries([
   // soft: warning only
   'NA_PART_ON_BOOSTED', 'NO_GEARBOX', 'DRIVELINE_CONVERSION',
   // soft by default, hard with enforceEcuTier / enforceValvetrain
-  'ECU_TIER_TOO_LOW', 'VALVETRAIN_MISMATCH'
+  'ECU_TIER_TOO_LOW', 'VALVETRAIN_MISMATCH',
+  // soft: an enforce option was asked for, but no part in the catalog carries the field it reads
+  'MISSING_RULE_METADATA'
 ].map(c => [c, c])));
 
 const dict = () => Object.create(null);            // no prototype, so ids such as "constructor" are never found by accident
@@ -96,6 +98,9 @@ const PART_INFERENCES = [
     when: p => p.subcategory === 'supercharger_kit' && isCentrifugal(p), apply: r => { r.displacement_exempt_valvetrain = ['rotary']; } }
 ];
 function drop(list, value) { const i = list.indexOf(value); if (i >= 0) list.splice(i, 1); }
+
+// Optional rules and the raw part field each one reads. Projections such as sim_lab/data.json can leave these fields out.
+const RULE_FIELDS = { enforceEcuTier: 'requires_ecu_tier', enforceValvetrain: 'valvetrain_req' };
 
 // ---------- normalizing ----------
 const FUELS = ['gasoline', 'diesel', 'electric'];
@@ -180,7 +185,8 @@ function normalizePart(p, inferred) {
 }
 
 /** data: { cars, engines, parts, engine_groups, bay | car_bay_map, factory_baseline? }, the shape SIMDATA already has.
-    Returns { cars, engines, parts, names, inferred, issues }. `issues` lists catalog problems; nothing is dropped silently. */
+    Returns { cars, engines, parts, names, inferred, issues, missing_fields }. `issues` lists catalog problems; nothing is dropped silently.
+    missing_fields: the RULE_FIELDS no part carries, so the option that reads them cannot check anything. */
 function normalizeCatalog(data) {
   const issues = [], inferred = [], cars = dict(), engines = dict(), parts = dict(), bays = dict();
   const issue = (kind, id, reason) => issues.push({ kind, id, reason });
@@ -228,11 +234,14 @@ function normalizeCatalog(data) {
   for (const p of rawParts) for (const id of [...((p.fit || {}).cars || []), ...((p.fit || {}).not_cars || [])])
     if (!(id in cars)) issue('part', p.id, 'fit names unknown car ' + id);
 
+  const missing_fields = Object.values(RULE_FIELDS).filter(f => !rawParts.some(p => p[f] != null));
+  if (rawParts.length) for (const f of missing_fields) issue('catalog', f, `No part carries ${f}, so its optional check does nothing`);
+
   // Old saves only. validateBuild never looks at names.
   const names = [dict(), dict(), dict()];
   const name = (map, key, id) => { if (key) (map[key] = map[key] || []).includes(id) || map[key].push(id); };
   for (const p of rawParts) { name(names[0], p.name, p.id); (p.aliases || []).forEach(a => name(names[1], a, p.id)); name(names[2], p.old_name, p.id); }
-  return { cars, engines, parts, names, inferred, issues };
+  return { cars, engines, parts, names, inferred, issues, missing_fields };
 }
 
 /** Turns names from old saves into ids. Current name wins over alias, alias over old_name.
@@ -294,6 +303,14 @@ function factoryEquivalent(part, env) {
   return part.tier <= tier - margin ? `The factory ${part.type_label.toLowerCase()} on this ${side === 'engine' ? 'engine' : 'car'} is already as good (factory tier ${tier})` : null;
 }
 
+/** What `needs` can rely on: the engine's own induction plus whatever these parts bring. */
+function providedBy(engine, parts) {
+  const has = { turbo: engine.turbo, supercharger: false, centrifugal: false, boost: engine.boosted, nitrous: false };
+  for (const p of parts) for (const k of p.provides) has[k] = true;
+  return has;
+}
+const needMet = (p, has) => !p.needs || p.needs.any_of.some(k => has[k]);
+
 /** Sorts one part per slot into active, unused and incompatible. The result does not depend on part order.
     1 transmission, 2 induction, 3 everything else against the settled gearbox and boost, 4 `needs` until nothing changes.
     If step 4 removes a part that steps 1-2 relied on, start over without it, so parts it had blocked get another look. */
@@ -316,11 +333,10 @@ function resolve(car, engine, parts, opts) {
     while (changed) {
       changed = false;
       const on = parts.filter(live);
-      provided = { turbo: engine.turbo, supercharger: false, centrifugal: false, boost: engine.boosted, nitrous: false };
-      on.forEach(p => p.provides.forEach(k => { provided[k] = true; }));
+      provided = providedBy(engine, on);
       ecuTier = Math.max(0, ...on.map(p => p.ecu_tier));
       for (const p of on) {
-        const unmet = p.needs && !p.needs.any_of.some(k => provided[k]), factory = factoryEquivalent(p, env);
+        const unmet = !needMet(p, provided), factory = factoryEquivalent(p, env);
         if (unmet && p.needs.hard) bad.set(p.id, diag(CODES.MISSING_HOST, p, p.needs.why));
         else if (opts.enforceEcuTier && p.requires.ecu_tier > ecuTier) bad.set(p.id, diag(CODES.ECU_TIER_TOO_LOW, p, ecuReason(p, ecuTier)));
         else if (unmet) unused.set(p.id, diag(CODES.NO_EFFECT, p, p.needs.why, 'soft'));
@@ -365,24 +381,39 @@ function checkCombustion(catalog, build) {
   return what && diag(CODES.ELECTRIC_NOT_ALLOWED, null, `This needs a combustion build; the ${what} is electric`);
 }
 
+/** One part per slot. In a contested slot the last listed part that works on this car wins, as if the parts had been fitted in
+    order with swapPart; when none works the last listed stays, to report why. Gearbox and induction go first: the rest depends on them. */
+function settleSlots(car, engine, listed, opts) {
+  const bySlot = dict(), rank = k => k === 'transmission' ? 0 : k === 'induction' ? 1 : 2;
+  for (const p of listed) (bySlot[p.slot_key] = bySlot[p.slot_key] || []).push(p);
+  const contested = Object.keys(bySlot).filter(k => bySlot[k].length > 1).sort((a, b) => rank(a) - rank(b));
+  const kept = listed.filter(p => bySlot[p.slot_key].length === 1), winners = dict();
+  for (const k of contested) {
+    const rivals = [...bySlot[k]].reverse();
+    winners[k] = (car && engine && rivals.find(p => !resolve(car, engine, [...kept, p], opts).bad.has(p.id))) || rivals[0];
+    kept.push(winners[k]);
+  }
+  return { parts: listed.filter(p => kept.includes(p)), losers: listed.filter(p => !kept.includes(p)).map(p => [p, winners[p.slot_key]]) };
+}
+
 /** Strict check by id. Never throws on bad input.
     opts: enforceEcuTier, enforceValvetrain (turn those soft warnings hard and remove the part), combustionOnly.
-    ok is false when there is any hard diagnostic. Of two parts competing for a slot the first listed is kept for the rest of the check.
+    ok is false when there is any hard diagnostic. Parts competing for a slot are always a hard DUPLICATE_SLOT;
+    see settleSlots for the one kept for the rest of the check. MISSING_RULE_METADATA (soft) means an enforce option had no catalog data to use.
     installed = active + unused. weight_lb counts active parts only; null when the catalog lacks the stock engine weight. */
 function validateBuild(catalog, build, opts = {}) {
   const { car, engine, diagnostics } = lookup(catalog, build);
-  const parts = [], seen = new Set(), slots = dict();
+  const listed = [], seen = new Set();
   for (const id of build && Array.isArray(build.parts) ? build.parts : []) {
     const p = typeof id === 'string' ? catalog.parts[id] : null;
     if (!p) diagnostics.push(unknownPart(id));
     else if (seen.has(id)) diagnostics.push(diag(CODES.DUPLICATE_PART, p, `${p.name} is listed more than once`));
-    else {
-      seen.add(id);
-      const rival = slots[p.slot_key];
-      if (rival) diagnostics.push(diag(CODES.DUPLICATE_SLOT, p, `${p.name} and ${rival.name} use the same slot`, 'hard', { conflicts_with: rival.id }));
-      else { slots[p.slot_key] = p; parts.push(p); }
-    }
+    else { seen.add(id); listed.push(p); }
   }
+  const { parts, losers } = settleSlots(car, engine, listed, opts);
+  for (const [p, winner] of losers) diagnostics.push(diag(CODES.DUPLICATE_SLOT, p, `${p.name} and ${winner.name} use the same slot`, 'hard', { conflicts_with: winner.id }));
+  for (const [option, field] of Object.entries(RULE_FIELDS)) if (opts[option] && catalog.missing_fields.includes(field))
+    diagnostics.push(diag(CODES.MISSING_RULE_METADATA, null, `${option} checked nothing: no part in this catalog carries ${field}`, 'soft', { field }));
   if (!car || !engine) return { ok: false, diagnostics, car: car || null, engine: engine || null, swapped: false, trans_type: null, boosted: false, has: null, ecu_tier: 0,
     installed: [], active: [], unused: [], incompatible: [], slots: dict(), weight_lb: null };
   if (opts.combustionOnly) { const d = checkCombustion(catalog, build); if (d) diagnostics.push(d); }
@@ -401,13 +432,34 @@ function validateBuild(catalog, build, opts = {}) {
   };
 }
 
-/** A copy of the build with this part in its slot, replacing only what shares that slot. Does not check fit.
+/** Drops the accessories a change left without a host: hard `needs` met by the old parts and not by the new ones.
+    A part that had no host before stays, for validateBuild to report, and so does the part being fitted (`asked`).
+    ImpactLab.swap in research/04-parts-impact/impact.js follows the same rule. */
+function pruneOrphans(catalog, build, next, asked) {
+  const { engine } = lookup(catalog, build);
+  if (!engine) return next;                        // factory induction unknown, so nothing can be called an orphan
+  const known = ids => ids.map(id => catalog.parts[id]).filter(Boolean), before = providedBy(engine, known(build.parts));
+  for (;;) {
+    const after = providedBy(engine, known(next));
+    const stays = next.filter(id => { const p = catalog.parts[id]; return !p || id === asked || !p.needs || !p.needs.hard || !needMet(p, before) || needMet(p, after); });
+    if (stays.length === next.length) return next;
+    next = stays;
+  }
+}
+
+/** A copy of the build with this part in its slot, replacing what shares that slot and dropping accessories that lose their host
+    (blower to turbo drops the pulleys, for example). Does not check fit.
     Throws FitmentError for an unknown part. Unknown ids already in the build stay, for validateBuild to report. */
 function swapPart(catalog, build, partId) {
   const part = typeof partId === 'string' ? catalog.parts[partId] : null;
   if (!part) throw new FitmentError(unknownPart(partId));
   const stays = id => { const p = catalog.parts[id]; return !p || p.slot_key !== part.slot_key; };
-  return { ...build, parts: [...build.parts.filter(stays), partId] };
+  return { ...build, parts: pruneOrphans(catalog, build, [...build.parts.filter(stays), partId], partId) };
+}
+
+/** A copy of the build without this part and without the accessories that only it hosted. An id that is not installed changes nothing. */
+function removePart(catalog, build, partId) {
+  return { ...build, parts: pruneOrphans(catalog, build, build.parts.filter(id => id !== partId)) };
 }
 
 /** What changing the engine does to a build. nextEngineId null puts the stock engine back.
@@ -432,5 +484,5 @@ function previewEngineSwap(catalog, build, nextEngineId, opts = {}) {
   };
 }
 
-return { CODES, FitmentError, slotKey, normalizeCatalog, resolveLegacyAliases, validateBuild, checkCombustion, swapPart, previewEngineSwap };
+return { CODES, FitmentError, slotKey, normalizeCatalog, resolveLegacyAliases, validateBuild, checkCombustion, swapPart, removePart, previewEngineSwap };
 });

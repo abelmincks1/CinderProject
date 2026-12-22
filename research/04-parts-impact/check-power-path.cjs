@@ -54,6 +54,42 @@ has(fit(camaro(TRUNK),HOOD),HOOD,TRUNK);
 has(fit(camaro(HOOD,TRUNK),COWL),COWL,TRUNK);
 console.log('PASS swap: power adders replace each other, panels are kept, same panel is replaced');
 
+// Accessories leave with the power adder that hosted them, and the race lab accepts what is left.
+const F=require('../../core/fitment.js'),R=require('../08-racing/load.cjs').R,KF=F.normalizeCatalog(M.D);
+const pid=(sub,test=()=>true)=>M.D.parts.find(p=>p.subcategory===sub&&test(p)).id,kit=t=>pid('supercharger_kit',p=>p.charger_type.startsWith(t)&&M.fits(camaro(),p.id));
+const TURBO=M.id(single),ROOTS=M.id(SC),SCREW=kit('twin_screw'),CENTRI=kit('centrifugal'),CAT=M.id('Cat-Back Exhaust');
+const SCOOP='supercharger_scoop_hat_drag_kit',ONBLOWER=[pid('blower_pulley'),pid('crank_pulley'),pid('drive_ratio_gears'),SCOOP],BOV=pid('blow_off_valve');
+const ONTURBO=['wastegate','boost_controller','downpipe','turbo_manifold'].map(s=>pid(s)),NOS=pid('nitrous_system'),ONNOS=[pid('nitrous_controller'),pid('nitrous_support')];
+const built=(host,parts,engine=null)=>Object.freeze({car:host,engine,parts:Object.freeze([...parts]),boost:null,mode:'protected'}),to=(parts,...ids)=>M.swap(built(car,parts),ids).parts;
+assert.deepEqual(to([CENTRI,...ONBLOWER,CAT],TURBO),[CAT,TURBO]);
+for(const pd of [ROOTS,SCREW])assert.deepEqual(to([TURBO,...ONTURBO,BOV,CAT],pd),[CAT,pd]);
+assert.deepEqual(to([TURBO,...ONTURBO,BOV,CAT],CENTRI),[BOV,CAT,CENTRI]);
+assert.deepEqual(to([CENTRI,BOV,...ONBLOWER],ROOTS),[...ONBLOWER.filter(p=>M.byId[p].subcategory!=='drive_ratio_gears'),ROOTS]);
+assert.deepEqual(to([ROOTS,ONBLOWER[0]],TURBO,BOV),[TURBO,BOV]);
+assert.deepEqual(to([ONBLOWER[0]],TURBO),[ONBLOWER[0],TURBO]); // had no host before the swap either
+assert.deepEqual(M.remove(built(car,[NOS,...ONNOS,CAT]),[NOS]).parts,[CAT]);
+const SUPRA='toyota_supra_turbo_a80_1993';
+assert.deepEqual(M.swap(built(SUPRA,[TURBO,...ONTURBO]),[ROOTS]).parts,[...ONTURBO,ROOTS]); // factory turbos still host them
+for(const [parts,next] of [[[ROOTS,...ONBLOWER.filter((_,i)=>i!==2),CAT],TURBO],[[TURBO,...ONTURBO,BOV,CAT],ROOTS],[[TURBO,...ONTURBO,BOV,CAT],SCREW],[[CENTRI,...ONBLOWER,CAT],TURBO]]){
+  const c=M.swap(built(car,parts),[next]);R.validate(c);assert(F.validateBuild(KF,c).ok);
+}
+console.log('PASS swap: accessories leave with their host, factory turbos keep hosting, inputs are untouched');
+
+// core/fitment.js and this bench must give the same parts for every swap and removal.
+{
+ let s=11,pruned=0;const n=4000,rnd=k=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return Math.floor(s/2**32*k)},pick=a=>a[rnd(a.length)];
+ const hosts=M.D.parts.filter(p=>['single_turbo','multi_turbo','supercharger_kit','nitrous_system'].includes(p.subcategory)),guests=M.D.parts.filter(p=>p.needs),near=[...hosts,...guests];
+ for(let i=0;i<n;i++){
+  const slots=new Map();for(const p of [pick(hosts),pick(hosts),...Array.from({length:12},()=>pick(guests)),pick(M.D.parts)])slots.set(M.slotKey(p),p.id);
+  const c=built(pick(M.D.cars).id,slots.values(),rnd(2)?pick(M.D.engines).id:null),p=pick(near).id,gone=pick(c.parts),tag=JSON.stringify([c,p,gone]);
+  const a=M.swap(c,[p]).parts,b=M.remove(c,[gone]).parts;
+  assert.deepEqual(a,F.swapPart(KF,c,p).parts,tag);assert.deepEqual(b,F.removePart(KF,c,gone).parts,tag);
+  pruned+=c.parts.filter(q=>q!==p&&M.slotKey(M.byId[q])!==M.slotKey(M.byId[p])&&!a.includes(q)).length;
+ }
+ for(const p of M.D.parts)assert.equal(M.slotKey(p),F.slotKey(p));
+ assert(pruned>n/4);console.log('PASS core and bench agree on swaps and removals',{builds:n,pruned});
+}
+
 // Every apex seal tier allows more speed than the one below.
 const {ROTARY}=require('./impact.js');
 assert.equal(ROTARY.speed.length,6);

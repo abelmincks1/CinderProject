@@ -249,7 +249,21 @@ function make(D0,Fit,Engine){
  // Parts with the same slot key replace one another: one power adder at a time, and one weight part per panel.
  // Same keys as the duplicate check in ../08-racing/race.js. If two new parts share a slot, the last one wins.
  const slotKey=p=>INDUCTION.includes(p.subcategory)?'induction':p.subcategory==='weight_reduction'?'weight_reduction:'+p.slot:p.subcategory;
- const swap=(c,parts)=>{const last=new Map(parts.map(p=>[slotKey(byId[p]),p]));return{...c,parts:[...c.parts.filter(p=>!last.has(slotKey(byId[p]))),...last.values()]}};
+ // Accessories that lose their host leave with it: hard needs met by the old parts and not by the new ones. Parts being
+ // fitted stay, and so does a part that had no host before. Same rule as pruneOrphans in ../../core/fitment.js.
+ const provides=(c,parts)=>{
+  const asp=(c.engine?ENG[c.engine]:CAR[c.car]).aspiration,turbo=/turbo/i.test(asp),has={turbo,boost:turbo||asp==='Supercharged'};
+  for(const {subcategory:s,charger_type:t} of parts.map(p=>byId[p])){
+   if(INDUCTION.includes(s)){has.boost=true;has[s==='supercharger_kit'?'supercharger':'turbo']=true;if(/^centrifugal/.test(t||''))has.centrifugal=true}
+   else if(s==='nitrous_system')has.nitrous=true;
+  }
+  return has;
+ };
+ // The catalog lists blow-off valves for turbos only. Branch 06 and core/fitment.js also allow them on a centrifugal.
+ const hosted=(p,has)=>!p.needs?.hard||p.needs.any_of.some(k=>has[k])||p.subcategory==='blow_off_valve'&&!!has.centrifugal;
+ const prune=(c,parts,asked=[])=>{const was=provides(c,c.parts),now=provides(c,parts);return{...c,parts:parts.filter(p=>asked.includes(p)||!hosted(byId[p],was)||hosted(byId[p],now))}};
+ const swap=(c,parts)=>{const last=new Map(parts.map(p=>[slotKey(byId[p]),p])),asked=[...last.values()];return prune(c,[...c.parts.filter(p=>!last.has(slotKey(byId[p]))),...asked],asked)};
+ const remove=(c,parts)=>prune(c,c.parts.filter(p=>!parts.includes(p)));
  const fits=(c,p)=>{
   const build=E.build(c.car,swap(c,[p]).parts,c.engine||null,{});
   // A transmission conversion cannot silently discard an installed clutch or flywheel.
@@ -326,7 +340,7 @@ function make(D0,Fit,Engine){
   }
   return main?c:null;
  }
- return {E,D,delivery,id,byId,CAR,ENG,code,spread,solve,held,next,path,swap,wear,fits,loads,induction,combosOf,comboGain,turnUp,headroom,header:(c,p)=>HD.design(HD.layoutOf(c.engine?ENG[c.engine].layout:CAR[c.car].engine_layout,code(c)),p.subcategory==='header'?'na':'turbo',p.tier),heat,nextCooling,start,options,driveline,usable,without,all,setsOf,complete};
+ return {E,D,delivery,id,byId,CAR,ENG,code,spread,solve,held,next,path,slotKey,swap,remove,wear,fits,loads,induction,combosOf,comboGain,turnUp,headroom,header:(c,p)=>HD.design(HD.layoutOf(c.engine?ENG[c.engine].layout:CAR[c.car].engine_layout,code(c)),p.subcategory==='header'?'na':'turbo',p.tier),heat,nextCooling,start,options,driveline,usable,without,all,setsOf,complete};
 }
 const KINDS={turbo:'Big turbo',centrifugal:'Centrifugal supercharger',screw:'Twin-screw supercharger',roots:'Roots supercharger',nitrous:'Nitrous',na:'Naturally aspirated'};
 return {make,LABEL,PARTS_OF,STRENGTH,DRIVE,LIFTS,KINDS,PULLS,SETS,ROTARY,COMBOS:CB.LIST,platform:CB.platform,HEADERS:HD};
