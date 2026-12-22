@@ -25,7 +25,7 @@ swaps = json.loads(read('game/data/engine_swaps.json'))
 # Every raw part and engine field is kept.
 data = {'parts': parts['parts'], 'engines': swaps['engines']}
 scripts = ['const DATA=' + json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')]
-scripts += [read(m) for m in ['core/catalog-order.js', 'core/rarity.js', 'research/09-rarity/app.js']]
+scripts += [read(m) for m in ['core/catalog-order.js', 'core/modifiers.js', 'core/rarity.js', 'research/09-rarity/app.js']]
 
 face = base64.b64encode((root / 'research/05-01/BarlowCondensed_700Bold.ttf').read_bytes()).decode('ascii')
 licence = read('research/05-01/barlow-condensed-OFL.txt').replace('--', '—')

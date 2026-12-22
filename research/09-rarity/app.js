@@ -1,11 +1,13 @@
 /* CINDER Drop Lab. Page controller, pixel icons and sound only.
-   CinderRarity decides every outcome, odd, payout and price. This file never rolls anything itself.
+   CinderRarity decides every outcome, odd, payout and price. CinderModifiers owns every prefix, delta and shop price.
+   This file never rolls anything itself.
    Each spin is decided and saved before its animation starts, so skipping or closing the page changes nothing. */
 (() => {
 'use strict';
-const R = CinderRarity, C = CinderCatalogOrder;
+const M = CinderModifiers, R = CinderRarity, C = CinderCatalogOrder;
 const $ = id => document.getElementById(id);
-const STORE = 'cinder.rarity.v1', DEFAULT_SEED = 9, MAX_SEED = 4294967295, AUDIT_SPINS = 10000, TEST_CREDITS = 5000, PAGE = 40, RECENT = 12;
+// The storage key predates save version 2 and stays, so older labs are found and moved forward.
+const STORE = 'cinder.rarity.v1', SAVE_VERSION = 2, DEFAULT_SEED = 9, MAX_SEED = 4294967295, AUDIT_SPINS = 10000, TEST_CREDITS = 5000, TEST_CASH = 10000, PAGE = 40, RECENT = 12;
 const calm = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- small helpers ----------
@@ -63,19 +65,33 @@ const DEFAULTS = { machineId: 'street_crate', view: 'pcr', category: '', pity: t
 let lab = freshLab(DEFAULT_SEED), saveState = '';
 function freshLab(seed) { return { state: R.initialState(seed), prefs: { ...DEFAULTS }, before: null }; }
 
-/** Rebuilds a saved lab from checked values only. Returns null when anything looks wrong. */
+/** The prefix that changes nothing. Items saved before prefixes existed get it, because their stats were exactly 1.00x. */
+const stockModifier = (entry, kind) => M.modifiersFor(entry, kind, 'common').find(m => !Object.keys(m.deltas).length);
+/** Rebuilds a saved lab from checked values only. Returns null when anything looks wrong.
+    Version 1 saves have no cash, prefixes or shop counts. They keep the starting values from initialState. */
 function readLab(raw) {
   const whole = (x, max = Number.MAX_SAFE_INTEGER) => Number.isInteger(x) && x >= 0 && x <= max;
   const need = ok => { if (!ok) throw new Error('bad save'); };
   try {
     const saved = JSON.parse(raw), s = saved.state;
-    need(plain(saved) && saved.v === 1 && plain(s) && plain(saved.prefs));
+    need(plain(saved) && (saved.v === 1 || saved.v === SAVE_VERSION) && plain(s) && plain(saved.prefs));
+    const old = saved.v === 1;
     need(whole(s.seed, MAX_SEED) && whole(s.rngState, MAX_SEED) && Array.isArray(s.owned) && Array.isArray(s.discoveredIds) && plain(s.discoveredRarity) && Array.isArray(s.history));
     const next = R.initialState(s.seed);
     next.rngState = s.rngState;
     for (const k of ['credits', 'respinTokens', 'totalSpins', 'sinceRare', 'sinceEpic', 'sinceLegendary', 'nextInstanceNum', 'duplicatesSalvaged', 'salvageCreditsEarned', 'jackpots']) {
       need(whole(s[k])); next[k] = s[k];
     }
+    if (!old) for (const k of ['cash', 'reforges', 'gradeUps']) { need(whole(s[k])); next[k] = s[k]; }
+    // Only the id is read from the save. The label and deltas come from the core's own table.
+    const modifier = (i, entry) => {
+      const stock = stockModifier(entry, i.kind);
+      if (old || i.modifier == null) return stock;
+      need(plain(i.modifier));
+      const mod = [stock, ...M.modifiersFor(entry, i.kind, i.rarity)].find(m => m.id === i.modifier.id);
+      need(mod);
+      return mod;
+    };
     const caps = new Map(next.editions.map(e => [e.id, e.cap]));
     const issued = list => { need(plain(list)); return Object.fromEntries(next.editions.map(e => { need(whole(list[e.id], e.cap)); return [e.id, list[e.id]]; })); };
     const now = issued(Object.fromEntries(s.editions.map(e => [e.id, e.issued])));
@@ -91,9 +107,11 @@ function readLab(raw) {
       known(i); need(has(byId, i.kind) && byId[i.kind].has(i.itemId) && /^item-\d+$/.test(i.instanceId) && !seen.has(i.instanceId));
       need(Number(i.instanceId.slice(5)) < s.nextInstanceNum && (i.source === 'craft' || has(R.MACHINES, i.source)));
       seen.add(i.instanceId);
+      const reforgeCount = old ? 0 : i.reforgeCount ?? 0;
+      need(whole(reforgeCount));
       const entry = byId[i.kind].get(i.itemId);
       return { instanceId: i.instanceId, itemId: i.itemId, kind: i.kind, name: nameOf(entry, i.kind), category: i.kind === 'engines' ? entry.layout : C.SUBCATEGORY_ORDER[entry.subcategory].categoryId,
-        rarity: i.rarity, finishId: i.finishId, edition: edition(i.edition), source: i.source };
+        rarity: i.rarity, finishId: i.finishId, edition: edition(i.edition), source: i.source, modifier: modifier(i, entry), reforgeCount };
     });
     for (const key of new Set(s.discoveredIds)) {
       const [itemId, finishId, more] = String(key).split('::');
@@ -111,7 +129,7 @@ function readLab(raw) {
     if (has(categoryName, p.category)) prefs.category = p.category;
     for (const k of ['pity', 'auto', 'fast', 'editionOnly']) if (typeof p[k] === 'boolean') prefs[k] = p[k];
     const before = saved.before == null ? null : { issued: issued(saved.before.issued), editionOnly: saved.before.editionOnly === true };
-    return { state: next, prefs, before };
+    return { state: next, prefs, before, old };
   } catch { return null; }
 }
 function load() {
@@ -119,17 +137,24 @@ function load() {
     const raw = localStorage.getItem(STORE);
     if (raw === null) return;
     const saved = readLab(raw);
-    if (saved) lab = saved;
+    if (saved) { const { old, ...rest } = saved; lab = rest; if (old) save(); }
     else saveState = 'The saved lab could not be read, so this is a fresh one.';
   } catch { saveState = 'blocked'; }
 }
 function save() {
   try {
-    localStorage.setItem(STORE, JSON.stringify({ v: 1, state: lab.state, prefs: lab.prefs, before: lab.before }));
+    localStorage.setItem(STORE, JSON.stringify({ v: SAVE_VERSION, state: lab.state, prefs: lab.prefs, before: lab.before }));
     if (saveState === 'blocked') saveState = '';
   } catch { saveState = 'blocked'; }
 }
-function commit(state) { lab.state = state; save(); }
+function commit(state) {
+  lab.state = state; save();
+  // The latest drops follow later shop work. A salvaged one keeps the last state it had.
+  if (shown) for (const d of shown.drops) {
+    const now = ownedNow(d.item.instanceId);
+    if (now) Object.assign(d.item, { rarity: now.rarity, modifier: now.modifier, reforgeCount: now.reforgeCount });
+  }
+}
 
 const machine = () => R.MACHINES[lab.prefs.machineId];
 /** The same options go to spins, odds and audits, so all three always describe the same rules. */
@@ -294,7 +319,17 @@ function swatch(id) {
   return n;
 }
 const badge = (text, tone = '') => el('span', { class: 'badge ' + tone, text });
-const honest = mult => badge(mult.toFixed(2) + '× Cosmetic Only', 'honest');
+/** One pill per delta, in the core's own words. Each states its sign, and a mark plus a border style repeat the color. */
+const pills = mod => M.formatDeltas(mod).map(d => el('span', { class: 'pill ' + (d.good ? 'good' : 'bad'), data: { delta: d.key }, text: d.text }));
+const prefix = mod => { const flat = !M.formatDeltas(mod).length; return el('b', { class: 'prefix' + (flat ? ' flat' : ''), data: { prefix: mod.id }, text: mod.label + (flat ? ' · 0%' : '') }); };
+const prefixText = mod => mod.label + ' ' + (M.formatDeltas(mod).map(d => d.text).join(', ') || '0%');
+/** Prefix and rarity side by side: the prefix has every number, the rarity and finish have none.
+    Never used on tape cards, since a prefix there would give the drop away. */
+function traits(item) {
+  const mult = R.FINISHES[item.finishId].statMult * R.RARITIES[item.rarity].statMult;
+  return el('span', { class: 'traits' }, item.modifier ? prefix(item.modifier) : null, el('span', { class: 'purity', text: 'Rarity Finish: ' + mult.toFixed(2) + '×' }), item.modifier ? pills(item.modifier) : null,
+    item.rarity === 'mythic' ? badge('Capped at Legendary Spec · Zero P2W', 'honest') : null);
+}
 const pressed = (n, on) => n.setAttribute('aria-pressed', String(!!on));
 const toggle = (id, on) => { pressed($(id), on); $(id).querySelector('b').textContent = on ? 'ON' : 'OFF'; };
 const pairs = rows => rows.filter(Boolean).map(([k, v]) => el('div', {}, el('dt', { text: k }), el('dd', { text: v })));
@@ -399,7 +434,7 @@ function moveReel(reel, i) {
 function restStage() {
   const drop = shown && shown.drops[shown.best], slot = lab.prefs.view === 'slot';
   $('tapeWin').hidden = slot; $('slotWin').hidden = !slot; $('batch').hidden = !batchOpen;
-  $('stage').classList.toggle('jackpot', !!(drop && drop.reels.jackpot));
+  $('stage').classList.toggle('jackpot', !!(drop && drop.reels.jackpot)); $('stage').classList.toggle('list', batchOpen);
   if (slot) reelNodes().forEach((reel, i) => {
     moveReel(reel, drop ? drop.reels.stopIndex : 1);
     reel.classList.toggle('locked', !!drop); reel.classList.remove('tease');
@@ -497,7 +532,7 @@ function spinNow(spins, useRespinToken = false) {
 function restStageHidden() {
   const slot = lab.prefs.view === 'slot';
   $('tapeWin').hidden = slot; $('slotWin').hidden = !slot; $('batch').hidden = true;
-  $('stage').classList.remove('jackpot');
+  $('stage').classList.remove('jackpot', 'list');
 }
 function land(spins) {
   const { drops, best } = shown, drop = drops[best];
@@ -506,7 +541,7 @@ function land(spins) {
   restStage(); restNote(); renderAll();
   sounds.chime(drop.rarity);
   if (drops.some(d => d.reels.jackpot)) sounds.jackpot();
-  $('live').textContent = drops.map(d => R.RARITIES[d.rarity].label + ': ' + d.item.name + ', ' + d.item.finishLabel + (d.reels.jackpot ? ', jackpot ' + d.reels.jackpot.label : '')).join('. ');
+  $('live').textContent = drops.map(d => R.RARITIES[d.rarity].label + ': ' + d.item.name + ', ' + prefixText(d.item.modifier) + ', ' + d.item.finishLabel + (d.reels.jackpot ? ', jackpot ' + d.reels.jackpot.label : '')).join('. ');
   if (spins === 1) {
     const mine = shown;
     // A short look at the landed card before the reveal covers it.
@@ -515,7 +550,7 @@ function land(spins) {
 }
 const ownedNow = instanceId => lab.state.owned.find(i => i.instanceId === instanceId);
 function fate(i) {
-  const d = shown.drops[i], credits = R.RARITIES[d.rarity].salvageCredits;
+  const d = shown.drops[i], credits = R.RARITIES[d.item.rarity].salvageCredits;
   if (d.autoSalvaged) return ['Auto-salvaged +' + num(d.autoSalvaged.credits) + ' CC', 'dupe', '+' + num(d.autoSalvaged.credits)];
   if (!ownedNow(d.item.instanceId)) return ['Salvaged +' + num(credits) + ' CC', 'dupe', '+' + num(credits)];
   if (d.isNewDiscovery) return ['New Discovery +' + num(d.prestigeGained) + ' prestige', 'new', 'NEW'];
@@ -524,9 +559,9 @@ function fate(i) {
 function buildBatch() {
   $('batch').replaceChildren(...shown.drops.map((d, i) => {
     const [text, tone, short] = fate(i);
-    const b = el('button', { class: 'edge pop', r: d.rarity, 'aria-label': [R.RARITIES[d.rarity].label, d.item.name, d.item.finishLabel, text, d.reels.jackpot && 'Jackpot ' + d.reels.jackpot.label].filter(Boolean).join(', '), onclick: () => openReveal(i) },
-      icon(d.item.itemId, d.item.kind, d.item.finishId), el('span', { class: 'tag', text: d.item.tag }), el('span', { class: 'nm', text: d.item.name }),
-      el('em', { class: tone, text: d.item.edition ? '#' + d.item.edition.serial : short }), d.reels.jackpot ? el('em', { class: 'new', text: '3 MATCH' }) : null);
+    const tier = R.RARITIES[d.item.rarity], b = el('button', { class: 'edge pop', r: d.item.rarity, 'aria-label': [tier.label, d.item.name, prefixText(d.item.modifier), d.item.finishLabel, text, d.reels.jackpot && 'Jackpot ' + d.reels.jackpot.label].filter(Boolean).join(', '), onclick: () => openReveal(i) },
+      icon(d.item.itemId, d.item.kind, d.item.finishId), el('span', { class: 'txt' }, el('span', { class: 'nm', text: d.item.name }), traits(d.item)),
+      el('span', { class: 'end' }, el('span', { class: 'tag', text: tier.tag }), el('em', { class: tone, text: d.item.edition ? '#' + d.item.edition.serial : short }), d.reels.jackpot ? el('em', { class: 'new', text: '3 MATCH' }) : null));
     b.style.animationDelay = i * 70 + 'ms';
     return b;
   }));
@@ -539,17 +574,17 @@ function specRows(entry, kind) {
     ['Redline', num(entry.redline_rpm) + ' rpm'], ['Weight', num(entry.weight_lb) + ' lb'], ...common];
   return [['Type', entry.type_label], entry.rating && entry.rating.label ? ['Rating', entry.rating.label] : null, entry.weight_lb > 0 ? ['Weight', num(entry.weight_lb) + ' lb'] : null, ...common];
 }
-/** Header, badges and specs shared by the reveal, the inventory and the craft result. */
-function sheetParts(item, badges, burst) {
+/** Header, badges and specs shared by the reveal, the Machine Shop and the craft sheet. `middle` goes above the factory specs. */
+function sheetParts(item, badges, burst, ...middle) {
   const entry = byId[item.kind].get(item.itemId), tier = R.RARITIES[item.rarity], finish = R.FINISHES[item.finishId];
   const hero = el('div', { class: 'hero' }, el('div', { class: 'art' }, burst ? el('div', { class: 'rays' }) : null, icon(item.itemId, item.kind, item.finishId)),
     el('div', {}, el('span', { class: 'tag', text: tier.tag + ' ' + tier.label }), el('h2', { id: 'sheetTitle', text: nameOf(entry, item.kind) }), el('p', { class: 'finline' }, swatch(item.finishId), el('span', { text: finish.label }))));
   const edition = item.edition && lab.state.editions.find(e => e.id === item.edition.editionId);
   const body = el('div', { class: 'body' },
-    el('div', { class: 'badges' }, item.edition ? el('span', { class: 'badge serial', text: serialText(item.edition) }) : null, honest(finish.statMult * tier.statMult), ...badges),
+    el('div', { class: 'badges' }, item.edition ? el('span', { class: 'badge serial', text: serialText(item.edition) }) : null, traits(item), ...badges),
     edition ? el('p', { class: 'note mt', text: edition.name + '. ' + edition.cap + ' will ever exist.' }) : null,
-    item.rarity !== entry.rarity ? el('p', { class: 'note mt', text: 'This is a ' + R.RARITIES[entry.rarity].tag + ' ' + R.RARITIES[entry.rarity].label + ' catalog item in a ' + tier.label + ' finish. Its specs are the standard ones.' }) : null,
-    el('dl', { class: 'specs' }, pairs(specRows(entry, item.kind))));
+    item.rarity !== entry.rarity ? el('p', { class: 'note mt', text: 'The catalog lists this item as ' + R.RARITIES[entry.rarity].tag + ' ' + R.RARITIES[entry.rarity].label + '. This copy is ' + tier.label + ', which only sets its finish and prefix band.' }) : null,
+    ...middle, el('h3', { class: 'mt', text: 'Factory Specs' }), el('dl', { class: 'specs' }, pairs(specRows(entry, item.kind))));
   return { hero, body };
 }
 function openSheet(rarity, reveal, ...content) {
@@ -584,21 +619,124 @@ function openReveal(i) {
     d.categoryFallback ? badge('No ' + R.RARITIES[d.rarity].label + ' in this category, so any category') : null];
   const { hero, body } = sheetParts(d.item, extra, true);
   if (jackpot) body.prepend(el('p', { class: 'jack' }, '3-Match Jackpot: ' + jackpot.label, el('span', { text: 'Already added to your balance. It pays no stats.' })));
-  const acts = el('div', { class: 'acts' }, el('button', { class: 'primary', data: { act: 'keep' }, text: here ? 'Keep' : 'Continue', onclick: closeSheet }), here ? salvageButton(d.item, closeSheet) : null,
-    shown.drops.length === 1 ? el('button', { class: here ? 'wide' : '', data: { act: 'again' }, text: here ? 'Keep And Spin Again' : 'Spin Again', onclick: () => { closeSheet(); spinNow(1); } }) : null);
-  openSheet(d.rarity, true, hero, body, acts);
+  const acts = el('div', { class: 'acts' }, el('button', { class: 'primary', data: { act: 'keep' }, text: here ? 'Keep' : 'Continue', onclick: closeSheet }), here ? el('button', { data: { act: 'shop' }, text: 'Machine Shop', onclick: () => openOwned(d.item.instanceId) }) : null, here ? salvageButton(d.item, closeSheet) : null,
+    shown.drops.length === 1 ? el('button', { data: { act: 'again' }, text: here ? 'Keep And Spin Again' : 'Spin Again', onclick: () => { closeSheet(); spinNow(1); } }) : null);
+  openSheet(d.item.rarity, true, hero, body, acts);
+}
+// ---------- machine shop: inspect, reforge, grade up and Spec-Class ----------
+/* Every rating a prefix can move: label, unit, and 1 when lower is better. Paths read a catalog record.
+   The numbers always come from applyPartModifier. A test checks that no changed rating is missing here. */
+const STATS = {
+  factory_hp: ['Power', ' hp'], factory_torque_lbft: ['Torque', ' lb-ft'], hp_per_liter: ['Power per liter', ' hp'], redline_rpm: ['Redline', ' rpm'],
+  'stats.hp_ceiling': ['Power ceiling', ' hp'], 'stats.rated_gain_hp': ['Rated power gain', ' hp'], 'stats.gain_hp': ['Power gain', ' hp'], 'stats.hp_pct': ['Power gain', '%'], 'stats.tq_pct': ['Torque gain', '%'],
+  'stats.rated_hp': ['Flow rating', ' hp'], 'stats.gate_flow_hp': ['Gate flow', ' hp'], 'stats.airflow_rel': ['Relative airflow', '×'],
+  'stats.boost_psi_max': ['Max boost', ' psi'], 'stats.boost_psi_adjust_range': ['Boost range', ' psi'], 'stats.boost_control': ['Boost control rating', ''], 'stats.drive_mult': ['Drive ratio', '×'],
+  spool_rpm_ref_2L: ['Spool onset at 2.0 L', ' rpm', 1], 'engine_fit.spool_rpm': ['Spool onset by engine size', ' rpm', 1], 'engine_fit.full_boost_rpm': ['Full boost by engine size', ' rpm', 1],
+  'stats.spool_shift_pct': ['Spool onset shift', '%', 1], 'stats.spool_pct': ['Spool onset shift', '%', 1],
+  'stats.flow_cc_min': ['Fuel flow', ' cc/min'], 'stats.flow_lb_hr': ['Fuel flow', ' lb/hr'], 'stats.flow_lph': ['Fuel flow', ' L/h'], 'stats.hp_rating': ['Power support by engine and fuel', ' hp'],
+  'stats.cooling': ['Cooling rating', ''], 'stats.charge_cooling': ['Charge cooling rating', ''], 'stats.charge_cooling_eff': ['Charge cooling efficiency', ''], 'stats.charge_temp_delta_f': ['Charge temperature', ' °F', 1],
+  'stats.intake_temp_delta_f': ['Intake temperature', ' °F', 1], 'stats.heat': ['Heat rating', '', 1],
+  'stats.redline_delta_rpm': ['Redline change', ' rpm'], 'stats.max_rpm_unlock': ['Rev ceiling', ' rpm'],
+  shift_time_ms: ['Shift time', ' ms', 1], 'stats.shift_ms': ['Shift time change', ' ms', 1], 'stats.launch_pct': ['Launch', '%'], 'stats.weight_transfer': ['Weight transfer rating', ''], 'stats.grip_mult': ['Grip', '×'],
+  'stats.chassis_stiffness': ['Stiffness rating', ''], stage_hp: ['Stage power', ' hp'], 'stats.hp_add': ['Shot size', ' hp'], 'stats.ramp_start_pct': ['Shot starts at', '%'], 'stats.shot_consistency_pct': ['Shot consistency', '%'],
+  weight_lb: ['Weight', ' lb', 1], 'stats.rot_mass_lb': ['Rotating weight removed', ' lb']
+};
+const numbers = v => typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(numbers) : [];
+/** Every number at a path. A rating the catalog leaves out counts as 0, which is how the core treats it. */
+function ratings(entry, path) {
+  const found = numbers(path.split('.').reduce((v, k) => Array.isArray(v) ? v.map(x => x[k]) : v && v[k], entry));
+  return found.length ? found : [0];
+}
+const digits = x => x.toLocaleString('en-US', { maximumSignificantDigits: 5 });
+const signed = x => (x > 0 ? '+' : '') + digits(x);
+const span = (list, unit) => { const lo = Math.min(...list), hi = Math.max(...list); return (lo === hi ? digits(lo) : digits(lo) + '–' + digits(hi)) + unit; };
+function specClass(entry, mod) {
+  const factory = M.applyPartModifier(entry, mod, { ignoreModifiers: true }), built = M.applyPartModifier(entry, mod, { ignoreModifiers: false });
+  const live = shop.ignore ? factory : built;
+  const rows = Object.entries(STATS).flatMap(([path, [label, unit, lower]]) => {
+    const was = ratings(factory, path), open = ratings(built, path), now = ratings(live, path);
+    if (String(was) === String(open)) return [];
+    const change = now[0] - was[0], good = lower ? change < 0 : change > 0;
+    // A rating with many values moves by one percentage, so the row states that.
+    const text = !change ? '1.00×, no change' : was.length > 1 ? signed(+(change / was[0] * 100).toFixed(2)) + '%' : signed(+change.toFixed(4)) + unit;
+    return [el('div', { data: { stat: path } }, el('dt', { text: label }), el('dd', { text: span(now, unit) }), el('dd', { class: 'was', text: 'Spec-Class ' + span(was, unit) }), el('dd', { class: 'pill ' + (!change ? 'flat' : good ? 'good' : 'bad'), text }))];
+  });
+  const button = el('button', { class: 'tog', 'aria-pressed': String(shop.ignore), data: { act: 'spec-class' }, onclick: () => { shop.ignore = !shop.ignore; drawShop('spec-class'); } }, el('span', { text: 'Ignore Modifiers' }), el('b', { text: shop.ignore ? 'ON' : 'OFF' }));
+  return el('section', { class: 'shop', data: { shop: 'spec' } }, el('h3', { text: 'Spec-Class Preview' }), button,
+    el('p', { class: 'note', text: shop.ignore ? 'Spec-Class 1.00×: factory ratings only. The prefix stays on the item.' : rows.length ? 'Ratings with ' + mod.label + ' applied. Build 02 does not read all of them yet.' : mod.label + ' changes nothing, so this already matches Spec-Class 1.00×.' }),
+    rows.length ? el('dl', { class: 'compare' }, rows) : null);
+}
+
+const priceText = price => [has(price, 'cash') ? money(price.cash) : null, has(price, 'credits') ? num(price.credits) + ' CC' : null].filter(Boolean).join(' + ');
+/** A shop button that states its price, or what is missing. */
+function payButton(act, label, price, run) {
+  const s = lab.state, missing = Object.fromEntries(Object.entries(price).filter(([k, v]) => v > s[k]).map(([k, v]) => [k, v - s[k]])), poor = Object.keys(missing).length > 0;
+  return el('button', { data: { act }, disabled: poor, onclick: run }, label + ' (' + priceText(price) + ')', poor ? el('small', { text: 'Need ' + priceText(missing) + ' more' }) : null);
+}
+/** The exact prefixes an item can roll at a rarity. */
+function poolList(key, heading, entry, kind, rarity, currentId) {
+  const pool = M.modifiersFor(entry, kind, rarity);
+  return el('details', { open: shop.open[key], data: { pool: key }, ontoggle: e => { shop.open[key] = e.target.open; } }, el('summary', { text: heading + ' (' + pool.length + ')' }),
+    el('p', { class: 'note', text: 'Each is equally likely.' + (currentId ? ' A reforge never repeats the one you have.' : '') }),
+    el('ul', { class: 'pool' }, pool.map(m => el('li', { class: 'traits', data: { mod: m.id } }, prefix(m), pills(m), m.id === currentId ? el('span', { class: 'purity', text: 'Fitted now' }) : null))));
+}
+/** What the last visit changed. Scores only rank prefixes on the same catalog item, so this names a direction and no number. */
+function shopResult(act) {
+  const d = shop.done;
+  if (!d || d.act !== act) return null;
+  const before = d.previousModifier, now = d.item.modifier, step = M.scoreModifier(now) - M.scoreModifier(before);
+  return el('div', { class: 'result', role: 'status' }, d.from ? el('p', {}, tag(d.from), ' → ', tag(d.to)) : null, el('p', {}, el('b', { text: (before ? before.label : 'No prefix') + ' → ' + now.label }), ' ' + (step > 0 ? 'Better roll' : step < 0 ? 'Weaker roll' : 'Even roll')),
+    el('p', { class: 'traits' }, pills(now)), el('p', { class: 'note', text: 'Paid ' + priceText(d.cost) + '. +' + d.prestigeGained + ' Prestige.' }));
+}
+let shop = null; // The item on the bench: { id, ignore, open, done }.
+function visitShop(act, work) {
+  let done;
+  try { done = work(lab.state, shop.id); } catch (error) { toast(error.message); return; }
+  commit(done.state);
+  shop.done = { ...done, act: act.startsWith('reforge') ? 'reforge' : act };
+  if (batchOpen) buildBatch();
+  renderAll(); drawShop(act);
+}
+function reforgePanel(item, entry) {
+  const cost = M.reforgeCost(entry, item.rarity, R.RARITIES[item.rarity].salvageCredits);
+  const button = (act, currency) => payButton(act, 'Reforge', { [currency]: cost[currency] }, () => visitShop(act, (s, id) => R.reforgeItem(catalog, s, id, { currency })));
+  return el('section', { class: 'shop', data: { shop: 'reforge' } }, el('h3', { text: 'Reforge Prefix' }), el('p', { class: 'note', text: 'Rolls another prefix. Rarity, finish and any serial stay. +0 Prestige.' }), shopResult('reforge'),
+    el('div', { class: 'two' }, button('reforge-cash', 'cash'), button('reforge-cc', 'credits')), el('p', { class: 'note', data: { count: item.reforgeCount }, text: 'Reforge count: ' + num(item.reforgeCount) }),
+    poolList('pool', 'What it can roll', entry, item.kind, item.rarity, item.modifier.id));
+}
+function gradePanel(item, entry) {
+  // Same order as the core: a serial locks the item first, then the top grade does.
+  const info = item.edition ? null : M.gradeUpInfo(item.rarity), stop = item.edition ? 'Edition Locked — Serial Preserved' : 'Max Grade — Capped at Legendary';
+  return el('section', { class: 'shop', data: { shop: 'grade' } }, el('h3', { text: 'Blueprint Grade-Up' }), shopResult('grade-up'),
+    info ? [el('p', {}, tag(item.rarity), ' ' + R.RARITIES[item.rarity].label + ' → ', tag(info.to), ' ' + R.RARITIES[info.to].label), el('p', { class: 'note', text: 'Rolls a fresh ' + R.RARITIES[info.to].label + ' prefix. The finish stays. +0 Prestige.' }),
+      payButton('grade-up', 'Grade Up', { cash: info.cash, credits: info.credits }, () => visitShop('grade-up', (s, id) => R.gradeUpItem(catalog, s, id))), poolList('next', 'What ' + R.RARITIES[info.to].label + ' can roll', entry, item.kind, info.to)]
+      : el('button', { data: { act: 'grade-up' }, disabled: true, text: stop }));
 }
 function openOwned(instanceId) {
-  const item = ownedNow(instanceId);
-  if (!item) return;
+  if (!ownedNow(instanceId)) return;
+  shop = { id: instanceId, ignore: false, open: { pool: true, next: false }, done: null };
+  drawShop();
+}
+/** Redraws the sheet. After a shop action the same control keeps its place and focus, so it can be used again. */
+function drawShop(act) {
+  const item = ownedNow(shop.id), entry = byId[item.kind].get(item.itemId), inner = $('sheetIn'), find = () => inner.querySelector('[data-act="' + act + '"]');
+  const top = act && find().getBoundingClientRect().top, scroll = inner.scrollTop;
   const copies = lab.state.owned.filter(i => keyOf(i) === keyOf(item)).length;
-  const { hero, body } = sheetParts(item, [badge(copies > 1 ? copies + ' copies held' : 'Only copy', 'dupe'), badge(item.source === 'craft' ? 'Crafted' : R.MACHINES[item.source].name, 'dupe')], false);
+  const { hero, body } = sheetParts(item, [badge(copies > 1 ? copies + ' copies held' : 'Only copy', 'dupe'), badge(item.source === 'craft' ? 'Crafted' : R.MACHINES[item.source].name, 'dupe')], false,
+    el('div', { class: 'row till' }, el('h2', { text: 'Machine Shop' }), el('p', { text: 'You have ' + money(lab.state.cash) + ' and ' + num(lab.state.credits) + ' CC' })), reforgePanel(item, entry), gradePanel(item, entry), specClass(entry, item.modifier));
   openSheet(item.rarity, false, hero, body, el('div', { class: 'acts' }, el('button', { class: 'primary', data: { act: 'keep' }, text: 'Keep', onclick: closeSheet }), salvageButton(item, closeSheet)));
+  if (!act) return;
+  inner.scrollTop = scroll;
+  inner.scrollTop += find().getBoundingClientRect().top - top;
+  if (!find().disabled) find().focus({ preventScroll: true });
 }
 
 // ---------- direct craft ----------
-/** Asks the core which tier and finish pairs it would accept, by trying each on a copy with enough credits. */
+/** Asks the core which tier and finish pairs it would accept, by trying each on a copy with enough credits.
+    The answer never changes, so each item is asked about once. */
+const choiceCache = new Map();
 function craftChoices(itemId, kind) {
+  if (choiceCache.has(itemId)) return choiceCache.get(itemId);
   const rich = { ...R.initialState(0), credits: 1e9 }, choices = [];
   for (const rarity of R.RARITY_ORDER) for (const finish of Object.values(R.FINISHES)) {
     if (!finish.rarities.includes(rarity)) continue;
@@ -607,12 +745,15 @@ function craftChoices(itemId, kind) {
     catch (error) { if (error.code !== 'INVALID_FINISH') continue; ok = false; }
     choices.push({ rarity, finish, ok });
   }
+  choiceCache.set(itemId, choices);
   return choices;
 }
 function openCraft(itemId, kind, pick) {
   const entry = byId[kind].get(itemId), choices = craftChoices(itemId, kind);
   const chosen = pick || choices.find(c => c.ok), cost = R.RARITIES[chosen.rarity].craftCost, short = cost - lab.state.credits;
-  const { hero, body } = sheetParts({ itemId, kind, rarity: chosen.rarity, finishId: chosen.finish.id, edition: null }, [badge(lab.state.discoveredIds.includes(itemId + '::' + chosen.finish.id) ? 'Already discovered' : 'New Discovery +' + num(R.RARITIES[chosen.rarity].prestige) + ' prestige', 'new')], false);
+  if (!pick) shop = { open: { craft: false } };
+  const { hero, body } = sheetParts({ itemId, kind, rarity: chosen.rarity, finishId: chosen.finish.id, edition: null }, [badge(lab.state.discoveredIds.includes(itemId + '::' + chosen.finish.id) ? 'Already discovered' : 'New Discovery +' + num(R.RARITIES[chosen.rarity].prestige) + ' prestige', 'new')], false,
+    poolList('craft', 'Rolls one ' + R.RARITIES[chosen.rarity].label + ' prefix', entry, kind, chosen.rarity));
   const grid = el('div', { class: 'choices', role: 'group', 'aria-label': 'Finish' }, choices.map(c => {
     const on = c.rarity === chosen.rarity && c.finish.id === chosen.finish.id;
     return el('button', { disabled: !c.ok, 'aria-pressed': c.ok ? String(on) : null, data: { finish: c.finish.id, tier: c.rarity }, onclick: () => openCraft(itemId, kind, c) }, swatch(c.finish.id),
@@ -621,9 +762,10 @@ function openCraft(itemId, kind, pick) {
   body.prepend(el('h3', { text: 'Finish' }), grid);
   openSheet(chosen.rarity, false, hero, body, el('div', { class: 'acts' },
     el('button', { class: 'primary', data: { act: 'craft' }, disabled: short > 0, text: short > 0 ? 'Need ' + num(short) + ' more CC' : 'Craft for ' + num(cost) + ' CC', onclick: () => {
-      try { commit(R.craftItem(catalog, lab.state, { itemId, kind, rarity: chosen.rarity, finishId: chosen.finish.id }).state); }
+      let made;
+      try { made = R.craftItem(catalog, lab.state, { itemId, kind, rarity: chosen.rarity, finishId: chosen.finish.id }); }
       catch (error) { toast(error.message); return; }
-      closeSheet(); toast('Crafted ' + nameOf(entry, kind)); renderAll();
+      commit(made.state); closeSheet(); toast('Crafted ' + nameOf(entry, kind) + ': ' + prefixText(made.item.modifier)); renderAll();
     } }), el('button', { text: 'Cancel', onclick: closeSheet })));
 }
 
@@ -659,10 +801,10 @@ function renderInventory() {
 }
 function ownedRow(i) {
   const open = el('button', { class: 'open', r: i.rarity, data: { instance: i.instanceId }, onclick: () => openOwned(i.instanceId) }, icon(i.itemId, i.kind, i.finishId),
-    el('span', { class: 'txt' }, el('span', { class: 'nm', text: i.name }), el('span', { class: 'meta' }, el('span', { class: 'tag', text: R.RARITIES[i.rarity].tag }), swatch(i.finishId), el('span', { text: R.FINISHES[i.finishId].label }), i.edition ? el('b', { class: 'new', text: serialText(i.edition) }) : null)));
-  // Numbered copies go through the sheet, which asks twice.
-  const act = el('button', { class: 'act', 'aria-label': 'Salvage ' + i.name + ' for ' + R.RARITIES[i.rarity].salvageCredits + ' CC', text: i.edition ? 'Inspect' : 'Salvage +' + num(R.RARITIES[i.rarity].salvageCredits), onclick: () => i.edition ? openOwned(i.instanceId) : salvageOne(i.instanceId) });
-  if (i.edition) act.setAttribute('aria-label', 'Inspect ' + i.name);
+    el('span', { class: 'txt' }, el('span', { class: 'nm', text: i.name }), el('span', { class: 'meta' }, el('span', { class: 'tag', text: R.RARITIES[i.rarity].tag }), swatch(i.finishId), el('span', { text: R.FINISHES[i.finishId].label }), i.edition ? el('b', { class: 'new', text: serialText(i.edition) }) : null), traits(i)));
+  const shopButton = el('button', { class: 'act', 'aria-label': 'Machine Shop for ' + i.name, text: 'Machine Shop', onclick: () => openOwned(i.instanceId) });
+  // Numbered copies are salvaged from the sheet, which asks twice.
+  const act = el('div', { class: 'side' }, shopButton, i.edition ? null : el('button', { class: 'act', 'aria-label': 'Salvage ' + i.name + ' for ' + R.RARITIES[i.rarity].salvageCredits + ' CC', data: { act: 'salvage' }, text: 'Salvage +' + num(R.RARITIES[i.rarity].salvageCredits), onclick: () => salvageOne(i.instanceId) }));
   return itemRow(open, act);
 }
 function craftRow(entry, kind) {
@@ -752,19 +894,23 @@ function runAudit() {
 }
 
 // ---------- collection tab ----------
-/** Every item and finish pair that can exist at each tier, straight from the finish table and the core's craft rules. */
-const possible = (() => {
+/** Every item and finish pair that can exist at each tier, straight from the finish table and the core's craft rules.
+    Built when the tab first opens, since it asks about the whole catalog. */
+let possibleSets = null;
+function possible() {
+  if (possibleSets) return possibleSets;
   const out = Object.fromEntries(R.RARITY_ORDER.map(r => [r, new Set()]));
   for (const kind of ['parts', 'engines']) for (const entry of DATA[kind]) for (const c of craftChoices(entry.id, kind)) if (c.ok) out[c.rarity].add(entry.id + '::' + c.finish.id);
   for (const e of R.defaultEditions()) out[e.rarity].add(e.itemId + '::' + e.finishId);
-  return out;
-})();
+  return possibleSets = out;
+}
 function renderCollection() {
+  const sets = possible();
   const s = R.prestigeSummary(lab.state);
   $('stats').replaceChildren(...[['Lifetime prestige', s.lifetimePrestige], ['Unique discoveries', s.lifetimeDiscoveries], ['Currently owned, unique', s.ownedUniqueCount], ['Copies held', s.ownedCount], ['Duplicates salvaged', s.duplicatesSalvaged], ['Jackpots', s.jackpots]]
     .map(([k, v]) => { const n = pairs([[k, num(v)]])[0]; n.dataset.stat = k; return n; }));
   $('bars').replaceChildren(...R.RARITY_ORDER.map(r => {
-    const found = lab.state.discoveredIds.filter(k => possible[r].has(k)).length, total = possible[r].size;
+    const found = lab.state.discoveredIds.filter(k => sets[r].has(k)).length, total = sets[r].size;
     const bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': R.RARITIES[r].label + ' completion', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(found) }, el('i'));
     bar.firstElementChild.style.width = found / total * 100 + '%';
     return el('div', { r }, el('p', {}, el('span', {}, tag(r), ' ' + R.RARITIES[r].label), el('span', { text: found + ' / ' + total + ', ' + num(s.byRarity[r].prestige) + ' prestige' })), bar);
@@ -777,6 +923,7 @@ function renderCollection() {
 // ---------- everything ----------
 const TABS = [['tabDrop', 'drop', renderDrop], ['tabInv', 'inv', renderInventory], ['tabOdds', 'odds', renderOdds], ['tabColl', 'coll', renderCollection]];
 function renderAll() {
+  $('cash').textContent = money(lab.state.cash);
   $('credits').textContent = num(lab.state.credits);
   $('tokens').textContent = num(lab.state.respinTokens);
   $('tokenWord').textContent = lab.state.respinTokens === 1 ? 'respin' : 'respins';
@@ -798,7 +945,7 @@ function setPref(key, value) { lab.prefs[key] = value; auditText = null; save();
 function setMachine(id) { setPref('machineId', id); idleStage(); }
 
 function exportLab() {
-  const text = JSON.stringify({ lab: 'CINDER 09 Drop Lab', v: 1, exportedAt: new Date().toISOString(), summary: R.prestigeSummary(lab.state), state: lab.state, prefs: lab.prefs, before: lab.before }, null, 1);
+  const text = JSON.stringify({ lab: 'CINDER 09 Drop Lab', v: SAVE_VERSION, exportedAt: new Date().toISOString(), summary: R.prestigeSummary(lab.state), state: lab.state, prefs: lab.prefs, before: lab.before }, null, 1);
   try {
     const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const a = el('a', { href: url, download: 'cinder-drop-lab-seed-' + lab.state.seed + '.json' });
@@ -840,6 +987,7 @@ function start() {
   on('moreBtn', () => { limit += PAGE; renderInventory(); });
   on('dupesBtn', () => { const { state, creditsAwarded, salvaged } = R.salvageDuplicates(lab.state); commit(state); toast(count(salvaged.length, 'duplicate') + ' salvaged for +' + num(creditsAwarded) + ' CC'); if (batchOpen) buildBatch(); renderAll(); });
   on('grantBtn', () => { commit({ ...lab.state, credits: lab.state.credits + TEST_CREDITS }); renderAll(); });
+  on('cashBtn', () => { commit({ ...lab.state, cash: lab.state.cash + TEST_CASH }); renderAll(); });
   on('oddsMachine', e => setMachine(e.target.value), 'change');
   on('editionOnlyBtn', () => setPref('editionOnly', !lab.prefs.editionOnly));
   on('sellBtn', () => {
@@ -864,7 +1012,11 @@ function start() {
   twoTap($('resetBtn'), 'Tap again to erase', () => { lab = freshLab(lab.state.seed); saveState = saveState === 'blocked' ? 'blocked' : ''; auditText = null; save(); idleStage(); renderAll(); toast('Lab reset'); });
   $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) closeSheet(); });
   // Focus goes back to the control that makes sense, since a salvage may have removed the row that opened the sheet.
-  $('sheet').addEventListener('close', () => { if (!$('drop').hidden && !running) (batchOpen ? $('batch').firstElementChild : $('spin1')).focus({ preventScroll: true }); });
+  $('sheet').addEventListener('close', () => {
+    if (!$('drop').hidden && !running) (batchOpen ? $('batch').firstElementChild : $('spin1')).focus({ preventScroll: true });
+    const row = !$('inv').hidden && shop && shop.id && $('list').querySelector('[data-instance="' + shop.id + '"]');
+    if (row) row.focus({ preventScroll: true });
+  });
   addEventListener('resize', () => { if (!running && !$('drop').hidden) restStage(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && running) running.finish(); });
 
