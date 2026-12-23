@@ -1,7 +1,16 @@
 (function () {
   'use strict';
 
-  var M = window.CinderRoadmapModel;
+  var inBrowser = typeof document !== 'undefined';
+  var M = inBrowser ? window.CinderRoadmapModel : require('./model.js');
+  var ARROW_GAP = 5; // px between a line's end and its target box. The arrow tip covers 4 of them.
+  var GRAPH_INK = { std: '#5d7a92', mint: '#70e6c3', ember: '#ff8053', ice: '#60cdfa', warn: '#ffbe5c', err: '#ff6b6b' };
+  // In Node only the pure graph builders are used, by check.cjs.
+  if (!inBrowser) {
+    module.exports = { buildFlowSvg: buildFlowSvg, buildDependsSvg: buildDependsSvg };
+    return;
+  }
+
   var STORAGE_KEY = 'cinder_roadmap_editor_draft_v1';
   var STORAGE_META_KEY = 'cinder_roadmap_editor_meta_v1';
 
@@ -122,7 +131,7 @@
       focusNode: '',
       edgeQuery: '',
       selectedNode: '',
-      zoom: 1
+      zoom: null // null picks a readable size when the graph is first drawn
     },
     links: {
       kind: 'both', // 'both' | 'code' | 'docs'
@@ -169,10 +178,11 @@
 
   function commit(newData, label, opts) {
     state.data = history.push(newData, label || 'Edit');
-    persistDraft();
+    var saved = persistDraft();
     updateChrome();
     if (!opts || opts.render !== false) renderActiveView();
-    if (opts && opts.toast) toast(opts.toast);
+    if (!saved) toast('This browser could not autosave the draft. Export it from the Sync tab to keep it.', true);
+    else if (opts && opts.toast) toast(opts.toast);
   }
 
   function doUndo() {
@@ -330,14 +340,18 @@
       var active = btn.dataset.tab === tab;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      if (active) btn.scrollIntoView({ inline: 'center', block: 'nearest' });
     });
+    document.body.classList.toggle('map-mode', tab === 'map');
     ['map', 'board', 'features', 'decisions', 'graph', 'links', 'sync'].forEach(function (id) {
       var el = document.getElementById('view-' + id);
-      if (el) el.hidden = id !== tab;
+      if (!el) return;
+      // The entrance zoom plays once per visit, not on every redraw.
+      el.classList.toggle('enter', id === tab);
+      el.hidden = id !== tab;
     });
     renderActiveView();
     window.scrollTo({ top: 0, behavior: 'auto' });
-    document.body.classList.toggle('map-mode', tab === 'map');
   }
 
   // ===== VIEW 0: Bubble Map (default) =====
@@ -355,7 +369,8 @@
         switchTab: switchTab,
         openFeatureModal: function (id) { openFeatureModal(id); },
         openBranchModal: function (id) { openBranchModal(id); },
-        openDecisionModal: function (id) { openDecisionModal(id); }
+        openDecisionModal: function (id) { openDecisionModal(id); },
+        openIdeaModal: function (id, draft) { openIdeaModal(id, draft); }
       });
     }
     bubbleMap.render();
@@ -955,7 +970,36 @@
   }
 
   // ===== Inline SVG Graph Builder =====
-  function buildFlowSvg(data, val, selectedId) {
+  // Both builders are pure: data in, markup out. check.cjs tests their geometry in Node.
+
+  function graphFrame(prefix, W, H, zoom, label, body) {
+    var markers = Object.keys(GRAPH_INK).map(function (k) {
+      return '<marker id="' + prefix + '-' + k + '" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,1 L10,5 L0,9 z" fill="' + GRAPH_INK[k] + '"/></marker>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" data-w="' + W + '" data-h="' + H + '" width="' + Math.round(W * zoom) + '" height="' + Math.round(H * zoom) + '" role="img" aria-label="' + label + '">' +
+      '<defs>' + markers +
+        '<pattern id="' + prefix + '-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#9cb0c1" stroke-opacity="0.07"/></pattern>' +
+      '</defs>' +
+      '<rect class="graph-grid" width="' + W + '" height="' + H + '" fill="url(#' + prefix + '-grid)"/>' + body +
+    '</svg>';
+  }
+
+  function graphEdge(prefix, e, d, ink, width, opacity, dash) {
+    return '<path class="graph-edge" data-edge="' + esc(e[0]) + '|' + esc(e[1]) + '" d="' + d + '" fill="none" stroke="' + GRAPH_INK[ink] + '" stroke-width="' + width + '" opacity="' + opacity + '"' + (dash ? ' stroke-dasharray="5 4"' : '') + ' stroke-linecap="butt" marker-end="url(#' + prefix + '-' + ink + ')"/>';
+  }
+
+  function clip(text, n) { return text.length > n ? text.slice(0, n - 1).trim() + '…' : text; }
+  function px(n) { return String(Math.round(n * 10) / 10); }
+
+  // Where the ray from a box center towards (tx, ty) leaves that box grown by `gap`.
+  function boxExit(c, halfW, halfH, tx, ty, gap) {
+    var dx = tx - c.x, dy = ty - c.y;
+    if (!dx && !dy) dy = -1;
+    var t = Math.min(dx ? (halfW + gap) / Math.abs(dx) : Infinity, dy ? (halfH + gap) / Math.abs(dy) : Infinity);
+    return { x: c.x + dx * t, y: c.y + dy * t };
+  }
+
+  function buildFlowSvg(data, val, selectedId, zoom) {
     var bMap = M.getBranchMap(data);
     var fMap = M.getFeatureMap(data);
     var edges = data.flow || [];
@@ -972,14 +1016,14 @@
     }
 
     var n = nodeIds.length;
-    var rx = Math.max(190, n * 24);
-    var ry = Math.max(140, n * 18);
-    var cx = rx + 110;
-    var cy = ry + 70;
-    var W = cx * 2;
-    var H = cy * 2;
-    var nodeW = 128;
-    var nodeH = 44;
+    var nodeW = 184;
+    var nodeH = 52;
+    var rx = Math.max(260, n * 35);
+    var ry = Math.max(170, n * 23);
+    var W = Math.round(2 * (rx + nodeW / 2 + 40));
+    var H = Math.round(2 * (ry + nodeH / 2 + 40));
+    var cx = W / 2;
+    var cy = H / 2;
 
     var pos = {};
     nodeIds.forEach(function (id, idx) {
@@ -987,24 +1031,60 @@
       pos[id] = { x: cx + rx * Math.cos(ang), y: cy + ry * Math.sin(ang) };
     });
 
+    var linked = {};
+    edges.forEach(function (e) {
+      if (e[0] === selectedId) linked[e[1]] = true;
+      if (e[1] === selectedId) linked[e[0]] = true;
+    });
+    var has = {};
+    edges.forEach(function (e) { has[e[0] + '\u2192' + e[1]] = true; });
+
+    function route(e, pull) {
+      var a = pos[e[0]], b = pos[e[1]];
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      var q = { x: mx + (cx - mx) * pull, y: my + (cy - my) * pull };
+      if (has[e[1] + '\u2192' + e[0]]) {
+        // Two-way pairs bow to opposite sides instead of drawing over each other.
+        var d = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        q.x -= ((b.y - a.y) / d) * 36;
+        q.y += ((b.x - a.x) / d) * 36;
+      }
+      return { a: boxExit(a, nodeW / 2, nodeH / 2, q.x, q.y, 1), q: q, b: boxExit(b, nodeW / 2, nodeH / 2, q.x, q.y, ARROW_GAP) };
+    }
+    function hitsOther(r, e) {
+      for (var i = 1; i < 40; i++) {
+        var t = i / 40, u = 1 - t;
+        var x = u * u * r.a.x + 2 * u * t * r.q.x + t * t * r.b.x;
+        var y = u * u * r.a.y + 2 * u * t * r.q.y + t * t * r.b.y;
+        for (var k = 0; k < n; k++) {
+          var id = nodeIds[k];
+          if (id !== e[0] && id !== e[1] && Math.abs(x - pos[id].x) < nodeW / 2 + 6 && Math.abs(y - pos[id].y) < nodeH / 2 + 6) return true;
+        }
+      }
+      return false;
+    }
+
     var edgeSvg = edges.map(function (e) {
-      var p1 = pos[e[0]];
-      var p2 = pos[e[1]];
-      if (!p1 || !p2) return '';
       var isSel = selectedId && (e[0] === selectedId || e[1] === selectedId);
       var isAdv = (!bMap[e[0]] && fMap[e[0]]) || (!bMap[e[1]] && fMap[e[1]]);
       var isMissing = (!bMap[e[0]] && !fMap[e[0]]) || (!bMap[e[1]] && !fMap[e[1]]);
       var isCyc = !!cycleSet[e[0] + '\u2192' + e[1]];
-      var stroke = isMissing ? '#ff6b6b' : isAdv ? '#ffbe5c' : isSel ? '#70e6c3' : isCyc ? '#ff8053' : '#4a647a';
-      var sw = isSel || isMissing || isAdv ? 2.4 : 1.5;
-      var op = selectedId && !isSel ? 0.25 : 0.88;
-      var marker = isMissing ? 'url(#arr-err)' : isAdv ? 'url(#arr-warn)' : isSel ? 'url(#arr-mint)' : isCyc ? 'url(#arr-ember)' : 'url(#arr-std)';
-      var mx = (p1.x + p2.x) / 2;
-      var my = (p1.y + p2.y) / 2;
-      var qx = mx + (cx - mx) * 0.25;
-      var qy = my + (cy - my) * 0.25;
-      return '<path d="M' + p1.x.toFixed(1) + ',' + p1.y.toFixed(1) + ' Q' + qx.toFixed(1) + ',' + qy.toFixed(1) + ' ' + p2.x.toFixed(1) + ',' + p2.y.toFixed(1) + '" fill="none" stroke="' + stroke + '" stroke-width="' + sw + '" opacity="' + op + '" marker-end="' + marker + '"/>';
-    }).join('');
+      var ink = isMissing ? 'err' : isAdv ? 'warn' : isSel ? 'mint' : isCyc ? 'ember' : 'std';
+      var d;
+      if (e[0] === e[1]) {
+        var c = pos[e[0]], right = c.x + nodeW / 2;
+        d = 'M' + px(right) + ',' + px(c.y - 14) + ' C' + px(right + 32) + ',' + px(c.y - 14) + ' ' + px(right + 32) + ',' + px(c.y + 14) + ' ' + px(right + ARROW_GAP) + ',' + px(c.y + 14);
+      } else {
+        // Bow towards the middle, just enough to clear every other box.
+        var pulls = [0.25, 0.4, 0.1, 0.55, 0.7, 0.85], r = null;
+        for (var i = 0; i < pulls.length; i++) {
+          r = route(e, pulls[i]);
+          if (!hitsOther(r, e)) break;
+        }
+        d = 'M' + px(r.a.x) + ',' + px(r.a.y) + ' Q' + px(r.q.x) + ',' + px(r.q.y) + ' ' + px(r.b.x) + ',' + px(r.b.y);
+      }
+      return { top: isSel, svg: graphEdge('arr', e, d, ink, isSel || isMissing || isAdv ? 2.4 : 1.6, selectedId && !isSel ? 0.16 : 0.92) };
+    }).sort(function (a, b) { return (a.top ? 1 : 0) - (b.top ? 1 : 0); }).map(function (x) { return x.svg; }).join('');
 
     var nodeSvg = nodeIds.map(function (id) {
       var p = pos[id];
@@ -1012,27 +1092,51 @@
       var isFeat = !b && !!fMap[id];
       var isMiss = !b && !isFeat;
       var isSel = selectedId === id;
-      var label = b ? b.name : (isFeat ? 'FEAT: ' + fMap[id].feature.title : 'UNKNOWN');
-      if (label.length > 16) label = label.slice(0, 15) + '…';
-      var fill = isSel ? '#243b4d' : isMiss ? '#2b1619' : isFeat ? '#2b2415' : '#16222c';
-      var stroke = isSel ? '#70e6c3' : isMiss ? '#ff6b6b' : isFeat ? '#ffbe5c' : '#354a5c';
-      return '<g class="graph-node" data-svg-node="' + esc(id) + '" transform="translate(' + (p.x - nodeW / 2).toFixed(1) + ',' + (p.y - nodeH / 2).toFixed(1) + ')">' +
-        '<rect width="' + nodeW + '" height="' + nodeH + '" rx="8" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 2.4 : 1.5) + '"/>' +
-        '<text x="10" y="17" fill="' + (isMiss ? '#ff9c9c' : isFeat ? '#ffbe5c' : '#ff8053') + '" font-family="ui-monospace,monospace" font-size="11" font-weight="700">' + esc(id) + (isFeat ? ' ⚠' : isMiss ? ' ✕' : '') + '</text>' +
-        '<text x="10" y="33" fill="#eef3f7" font-family="Inter,sans-serif" font-size="11.5" font-weight="600">' + esc(label) + '</text>' +
+      var name = b ? b.name : (isFeat ? fMap[id].feature.title : 'Unknown ID');
+      var fill = isSel ? '#1d3a3a' : isMiss ? '#2b1619' : isFeat ? '#2b2415' : '#131e27';
+      var stroke = isSel || linked[id] ? '#70e6c3' : isMiss ? '#ff6b6b' : isFeat ? '#ffbe5c' : '#3b5164';
+      var feats = b ? b.features || [] : [];
+      var score = feats.reduce(function (s, f) { return s + (f.progress === 'done' ? 1 : f.progress === 'in_progress' ? 0.5 : 0); }, 0);
+      var pct = feats.length ? score / feats.length : 0;
+      var note = isMiss ? 'unknown' : isFeat ? 'feature ID' : feats.length ? Math.round(pct * 100) + '%' : 'empty';
+      return '<g class="graph-node" data-svg-node="' + esc(id) + '" opacity="' + (selectedId && !isSel && !linked[id] ? 0.38 : 1) + '" transform="translate(' + px(p.x - nodeW / 2) + ',' + px(p.y - nodeH / 2) + ')">' +
+        '<title>' + esc(id + ' · ' + name) + '</title>' +
+        '<rect class="graph-box" width="' + nodeW + '" height="' + nodeH + '" rx="12" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 2.4 : 1.3) + '"/>' +
+        '<text x="13" y="19" fill="' + (isMiss ? '#ff9c9c' : isFeat ? '#ffbe5c' : '#ff9973') + '" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="700">' + esc(clip(id, 14)) + '</text>' +
+        '<text x="' + (nodeW - 13) + '" y="19" text-anchor="end" fill="#a9bccb" font-family="ui-monospace,Consolas,monospace" font-size="11">' + note + '</text>' +
+        '<text x="13" y="36" fill="#f4f8fb" font-family="Inter,sans-serif" font-size="12.5" font-weight="600">' + esc(clip(name, 23)) + '</text>' +
+        (b ? '<rect x="13" y="43.5" width="' + (nodeW - 26) + '" height="2.5" rx="1.2" fill="#2a3b49"/>' + (pct ? '<rect x="13" y="43.5" width="' + px((nodeW - 26) * pct) + '" height="2.5" rx="1.2" fill="#70e6c3"/>' : '') : '') +
       '</g>';
     }).join('');
 
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W * state.graph.zoom) + '" height="' + Math.round(H * state.graph.zoom) + '" role="img" aria-label="Branch flow graph">' +
-      '<defs>' +
-        '<marker id="arr-std" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#4a647a"/></marker>' +
-        '<marker id="arr-mint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#70e6c3"/></marker>' +
-        '<marker id="arr-ember" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ff8053"/></marker>' +
-        '<marker id="arr-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ffbe5c"/></marker>' +
-        '<marker id="arr-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ff6b6b"/></marker>' +
-      '</defs>' +
-      edgeSvg + nodeSvg +
-    '</svg>';
+    return graphFrame('arr', W, H, zoom || 1, 'Branch flow graph', edgeSvg + nodeSvg);
+  }
+
+  // Straight runs joined by rounded corners.
+  function roundedPath(pts, radius) {
+    var d = 'M' + px(pts[0].x) + ',' + px(pts[0].y);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var a = pts[i - 1], b = pts[i], c = pts[i + 1];
+      var l1 = Math.hypot(b.x - a.x, b.y - a.y) || 1, l2 = Math.hypot(c.x - b.x, c.y - b.y) || 1;
+      var r = Math.min(radius, l1 / 2, l2 / 2);
+      d += ' L' + px(b.x + ((a.x - b.x) / l1) * r) + ',' + px(b.y + ((a.y - b.y) / l1) * r) +
+        ' Q' + px(b.x) + ',' + px(b.y) + ' ' + px(b.x + ((c.x - b.x) / l2) * r) + ',' + px(b.y + ((c.y - b.y) / l2) * r);
+    }
+    var end = pts[pts.length - 1];
+    return d + ' L' + px(end.x) + ',' + px(end.y);
+  }
+
+  // Everything reachable from `start` along `edges`, forwards (dir 0) or backwards (dir 1).
+  function reach(edges, start, dir) {
+    var seen = {}, queue = [start];
+    seen[start] = true;
+    while (queue.length) {
+      var u = queue.shift();
+      edges.forEach(function (e) {
+        if (e[dir] === u && !seen[e[1 - dir]]) { seen[e[1 - dir]] = true; queue.push(e[1 - dir]); }
+      });
+    }
+    return seen;
   }
 
   function buildDependsSvg(data, val, opts) {
@@ -1079,6 +1183,7 @@
     // Kahn topological layering for acyclic nodes; cyclic leftovers go in rightmost column
     var layer = {};
     var queue = nodes.filter(function (id) { return indeg[id] === 0; }).sort();
+    var starts = queue.slice();
     queue.forEach(function (id) { layer[id] = 0; });
     var head = 0;
     while (head < queue.length) {
@@ -1092,94 +1197,222 @@
     var maxLayer = 0;
     nodes.forEach(function (id) { if (layer[id] !== undefined && layer[id] > maxLayer) maxLayer = layer[id]; });
     nodes.forEach(function (id) { if (layer[id] === undefined) layer[id] = maxLayer + 1; });
-
-    var cols = {};
-    nodes.forEach(function (id) {
-      var c = layer[id];
-      if (!cols[c]) cols[c] = [];
-      cols[c].push(id);
+    // Nothing leads into a start node, so it can sit right before the first thing it needs.
+    starts.forEach(function (id) {
+      var next = Math.min.apply(null, adj[id].map(function (v) { return layer[v]; }));
+      layer[id] = Math.max(0, next - 1);
     });
-    var colKeys = Object.keys(cols).map(Number).sort(function (a, b) { return a - b; });
-    colKeys.forEach(function (c) { cols[c].sort(); });
 
-    var nodeW = 148;
-    var nodeH = 42;
-    var gapX = 58;
+    var used = {};
+    nodes.forEach(function (id) { used[layer[id]] = true; });
+    var colKeys = Object.keys(used).map(Number).sort(function (a, b) { return a - b; });
+    var colOf = {};
+    nodes.forEach(function (id) { colOf[id] = colKeys.indexOf(layer[id]); });
+
+    var nodeW = 184;
+    var nodeH = 46;
+    var laneH = 6;
+    var gapX = 78;
     var gapY = 14;
-    var padX = 26;
     var padY = 26;
 
-    var maxRows = 1;
-    colKeys.forEach(function (c) { if (cols[c].length > maxRows) maxRows = cols[c].length; });
-
-    var W = Math.max(360, padX * 2 + colKeys.length * nodeW + Math.max(0, colKeys.length - 1) * gapX);
-    var H = Math.max(240, padY * 2 + maxRows * nodeH + Math.max(0, maxRows - 1) * gapY);
-
-    var pos = {};
-    colKeys.forEach(function (c, ci) {
-      var list = cols[c];
-      var colH = list.length * nodeH + (list.length - 1) * gapY;
-      var startY = (H - colH) / 2;
-      var x = padX + ci * (nodeW + gapX);
-      list.forEach(function (id, ri) {
-        pos[id] = { x: x, y: startY + ri * (nodeH + gapY) };
-      });
+    // A line that skips columns gets its own lane between the boxes of each one it passes.
+    // Lines to the same target share lanes, so they run as one bundle.
+    var cols = colKeys.map(function () { return []; });
+    var items = {};
+    function addItem(key, col, h) {
+      if (!items[key]) { items[key] = { key: key, h: h, col: col, prev: [], next: [], y: 0, order: 0 }; cols[col].push(items[key]); }
+      return items[key];
+    }
+    nodes.slice().sort().forEach(function (id) { addItem('n:' + id, colOf[id], nodeH); });
+    var backs = 0;
+    var routes = filteredEdges.map(function (e) {
+      var c0 = colOf[e[0]], c1 = colOf[e[1]];
+      if (e[0] === e[1]) return { e: e, kind: 'self' };
+      if (c1 <= c0) return { e: e, kind: 'back', lane: backs++ };
+      var chain = [items['n:' + e[0]]];
+      for (var c = c0 + 1; c < c1; c++) chain.push(addItem('l:' + e[1] + ':' + c, c, laneH));
+      chain.push(items['n:' + e[1]]);
+      for (var i = 1; i < chain.length; i++) {
+        if (chain[i - 1].next.indexOf(chain[i]) === -1) { chain[i - 1].next.push(chain[i]); chain[i].prev.push(chain[i - 1]); }
+      }
+      return { e: e, kind: 'forward', chain: chain };
     });
 
-    var sel = opts.selectedNode;
-    var edgeSvg = filteredEdges.map(function (e) {
-      var p1 = pos[e[0]];
-      var p2 = pos[e[1]];
-      if (!p1 || !p2) return '';
+    // Order each column by the average position of its neighbours to untangle crossings.
+    function reorder(list) { list.forEach(function (it, i) { it.order = (i + 0.5) / list.length; }); }
+    cols.forEach(reorder);
+    function mean(list, field, fallback) {
+      return list.length ? list.reduce(function (s, x) { return s + x[field]; }, 0) / list.length : fallback;
+    }
+    for (var sweep = 0; sweep < 12; sweep++) {
+      var side = sweep % 2 ? 'next' : 'prev';
+      (sweep % 2 ? cols.slice().reverse() : cols).forEach(function (list) {
+        list.forEach(function (it) { it.want = mean(it[side], 'order', it.order); });
+        list.sort(function (a, b) { return a.want - b.want || (a.key < b.key ? -1 : 1); });
+        reorder(list);
+      });
+    }
+
+    // Heights: start stacked, then drift towards the neighbours without overlapping.
+    var colHeight = function (list) { return list.reduce(function (s, it) { return s + it.h; }, 0) + (list.length - 1) * gapY; };
+    var bodyH = Math.max.apply(null, cols.map(colHeight).concat([188]));
+    var headroom = backs ? 14 + backs * 9 : 0;
+    var top = padY + headroom;
+    var H = top + bodyH + padY;
+    cols.forEach(function (list) {
+      var y = top + (bodyH - colHeight(list)) / 2;
+      list.forEach(function (it) { it.y = y + it.h / 2; y += it.h + gapY; });
+    });
+    for (var pass = 0; pass < 10; pass++) {
+      (pass % 2 ? cols.slice().reverse() : cols).forEach(function (list) {
+        var want = list.map(function (it) { return mean(it.prev.concat(it.next), 'y', it.y); });
+        var sep = function (i) { return (list[i - 1].h + list[i].h) / 2 + gapY; };
+        var i, down = [], up = [];
+        // Two feasible stacks, one pushed down and one pushed up. Their average is feasible too.
+        for (i = 0; i < list.length; i++) down[i] = Math.max(want[i], i ? down[i - 1] + sep(i) : top + list[0].h / 2);
+        for (i = list.length - 1; i >= 0; i--) down[i] = Math.min(down[i], i < list.length - 1 ? down[i + 1] - sep(i + 1) : top + bodyH - list[i].h / 2);
+        for (i = list.length - 1; i >= 0; i--) up[i] = Math.min(want[i], i < list.length - 1 ? up[i + 1] - sep(i + 1) : top + bodyH - list[i].h / 2);
+        for (i = 0; i < list.length; i++) up[i] = Math.max(up[i], i ? up[i - 1] + sep(i) : top + list[0].h / 2);
+        list.forEach(function (it, j) { it.y = (down[j] + up[j]) / 2; });
+      });
+    }
+
+    var padX = backs ? 52 : 28;
+    var W = Math.max(360, padX * 2 + cols.length * nodeW + (cols.length - 1) * gapX);
+    var colX = function (c) { return padX + c * (nodeW + gapX); };
+
+    // Lines meet a box at spread-out ports instead of one shared point.
+    function port(it, other, side) {
+      var list = it[side].slice().sort(function (a, b) { return a.y - b.y; });
+      var step = Math.min(8, (nodeH - 18) / Math.max(1, list.length - 1));
+      return it.y + (list.indexOf(other) - (list.length - 1) / 2) * step;
+    }
+
+    var sel = opts.selectedNode && nodeSet[opts.selectedNode] ? opts.selectedNode : '';
+    var down = sel ? reach(filteredEdges, sel, 0) : {};
+    var up = sel ? reach(filteredEdges, sel, 1) : {};
+
+    var edgeSvg = routes.map(function (r) {
+      var e = r.e, a = items['n:' + e[0]], b = items['n:' + e[1]], d;
+      if (r.kind === 'self') {
+        var sx = colX(a.col) + nodeW;
+        d = 'M' + px(sx) + ',' + px(a.y - 12) + ' C' + px(sx + 26) + ',' + px(a.y - 12) + ' ' + px(sx + 26) + ',' + px(a.y + 12) + ' ' + px(sx + ARROW_GAP) + ',' + px(a.y + 12);
+      } else if (r.kind === 'back') {
+        // Up through the gap, over the top of every box, and down before the target.
+        var j = r.lane % 5, laneY = padY + r.lane * 9;
+        var x0 = colX(a.col) + nodeW, x1 = colX(b.col);
+        var ay = a.y - 16 + j * 3, by = b.y - 16 + j * 3;
+        d = roundedPath([{ x: x0, y: ay }, { x: x0 + 14 + j * 6, y: ay }, { x: x0 + 14 + j * 6, y: laneY }, { x: x1 - 20 - j * 6, y: laneY }, { x: x1 - 20 - j * 6, y: by }, { x: x1 - ARROW_GAP, y: by }], 9);
+      } else {
+        var x = colX(a.col) + nodeW, y = port(a, r.chain[1], 'next');
+        d = 'M' + px(x) + ',' + px(y);
+        for (var i = 1; i < r.chain.length; i++) {
+          var it = r.chain[i], last = i === r.chain.length - 1;
+          var nx = colX(it.col) - (last ? ARROW_GAP : 0), ny = last ? port(it, r.chain[i - 1], 'prev') : it.y;
+          var mid = (x + nx) / 2;
+          d += ' C' + px(mid) + ',' + px(y) + ' ' + px(mid) + ',' + px(ny) + ' ' + px(nx) + ',' + px(ny);
+          if (!last) { nx += nodeW; d += ' L' + px(nx) + ',' + px(ny); }
+          x = nx; y = ny;
+        }
+      }
       var isCyc = !!cycleSet[e[0] + '\u2192' + e[1]];
       var isMiss = !fMap[e[0]] || !fMap[e[1]];
-      var isSel = sel && (e[0] === sel || e[1] === sel);
-      var stroke = isCyc || isMiss ? '#ff6b6b' : isSel ? '#70e6c3' : '#4a647a';
-      var marker = isCyc || isMiss ? 'url(#dep-err)' : isSel ? 'url(#dep-mint)' : 'url(#dep-std)';
-      var op = sel && !isSel ? 0.22 : 0.9;
-      var x1 = p1.x + nodeW;
-      var y1 = p1.y + nodeH / 2;
-      var x2 = p2.x;
-      var y2 = p2.y + nodeH / 2;
-      if (e[0] === e[1]) {
-        return '<path d="M' + (p1.x + nodeW) + ',' + (p1.y + 12) + ' C' + (p1.x + nodeW + 34) + ',' + (p1.y - 16) + ' ' + (p1.x + nodeW + 34) + ',' + (p1.y + nodeH + 16) + ' ' + (p1.x + nodeW) + ',' + (p1.y + nodeH - 12) + '" fill="none" stroke="#ff6b6b" stroke-width="2.2" marker-end="url(#dep-err)"/>';
-      }
-      if (p2.x <= p1.x) {
-        // Back-edge curve (cycle or reverse layout)
-        var midX = (p1.x + p2.x) / 2;
-        var arcY = Math.min(p1.y, p2.y) - 34;
-        return '<path d="M' + (p1.x + nodeW / 2) + ',' + p1.y + ' Q' + midX + ',' + arcY + ' ' + (p2.x + nodeW / 2) + ',' + p2.y + '" fill="none" stroke="' + stroke + '" stroke-width="' + (isCyc ? 2.4 : 1.7) + '" stroke-dasharray="5 3" opacity="' + op + '" marker-end="' + marker + '"/>';
-      }
-      var cx1 = x1 + Math.max(24, (x2 - x1) * 0.45);
-      var cx2 = x2 - Math.max(24, (x2 - x1) * 0.45);
-      return '<path d="M' + x1 + ',' + y1 + ' C' + cx1 + ',' + y1 + ' ' + cx2 + ',' + y2 + ' ' + x2 + ',' + y2 + '" fill="none" stroke="' + stroke + '" stroke-width="' + (isCyc || isSel ? 2.3 : 1.4) + '" opacity="' + op + '" marker-end="' + marker + '"/>';
-    }).join('');
+      var isDown = down[e[0]] && down[e[1]], isUp = up[e[0]] && up[e[1]];
+      var on = sel && (isDown || isUp), direct = sel && (e[0] === sel || e[1] === sel);
+      var ink = isCyc || isMiss ? 'err' : isDown ? 'ember' : isUp ? 'ice' : 'std';
+      return { rank: direct ? 2 : on ? 1 : 0, svg: graphEdge('dep', e, d, ink, direct || isCyc ? 2.4 : on ? 1.9 : 1.4, sel && !on ? 0.12 : 0.9, r.kind !== 'forward') };
+    }).sort(function (p, q) { return p.rank - q.rank; }).map(function (x) { return x.svg; }).join('');
+
+    var blocked = {};
+    (data.decisions || []).forEach(function (dec) {
+      if (String(dec.status).toLowerCase() === 'open') (dec.blocks || []).forEach(function (fid) { blocked[fid] = true; });
+    });
 
     var nodeSvg = nodes.map(function (id) {
-      var p = pos[id];
+      var it = items['n:' + id];
       var entry = fMap[id];
       var isMiss = !entry;
       var isSel = sel === id;
-      var title = entry ? entry.feature.title : 'MISSING FEATURE';
-      if (title.length > 18) title = title.slice(0, 17) + '…';
+      var title = entry ? entry.feature.title : 'Missing feature';
       var prog = entry ? entry.feature.progress : '';
-      var fill = isSel ? '#243b4d' : isMiss ? '#2b1619' : prog === 'done' ? '#122624' : '#16222c';
-      var stroke = isSel ? '#70e6c3' : isMiss ? '#ff6b6b' : prog === 'in_progress' ? '#ff8053' : prog === 'done' ? '#70e6c3' : '#354a5c';
-      return '<g class="graph-node" data-svg-node="' + esc(id) + '" transform="translate(' + p.x + ',' + p.y + ')">' +
-        '<rect width="' + nodeW + '" height="' + nodeH + '" rx="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 2.4 : 1.4) + '"/>' +
-        '<text x="9" y="16" fill="' + (isMiss ? '#ff9c9c' : '#ff8053') + '" font-family="ui-monospace,monospace" font-size="10.8" font-weight="700">' + esc(id) + (isMiss ? ' ✕' : '') + '</text>' +
-        '<text x="9" y="32" fill="#eef3f7" font-family="Inter,sans-serif" font-size="11" font-weight="600">' + esc(title) + '</text>' +
+      var fill = isSel ? '#24384a' : isMiss ? '#2b1619' : prog === 'done' ? '#11372e' : prog === 'in_progress' ? '#2a2114' : '#131e27';
+      var stroke = isSel ? '#ffffff' : isMiss ? '#ff6b6b' : prog === 'done' ? '#70e6c3' : prog === 'in_progress' ? '#ffbe5c' : '#4c667c';
+      var sx = nodeW - 16;
+      var status = isMiss ? '<path d="M' + (sx - 4) + ',11 l8,8 m0,-8 l-8,8" stroke="#ff6b6b" stroke-width="1.8"/>'
+        : prog === 'done' ? '<circle cx="' + sx + '" cy="15" r="6" fill="#70e6c3"/><path d="M' + (sx - 2.8) + ',15.2 l2,2.1 l3.7,-4.2" fill="none" stroke="#0b1117" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>'
+        : prog === 'in_progress' ? '<circle cx="' + sx + '" cy="15" r="5.2" fill="none" stroke="#ffbe5c" stroke-width="1.6"/><path d="M' + sx + ',12 a3,3 0 0 1 0,6 z" fill="#ffbe5c"/>'
+        : '<circle cx="' + sx + '" cy="15" r="5.2" fill="none" stroke="#7f98ac" stroke-width="1.6"/>';
+      var label = isMiss ? 'missing' : prog === 'done' ? 'done' : prog === 'in_progress' ? 'in progress' : 'to do';
+      return '<g class="graph-node" data-svg-node="' + esc(id) + '" opacity="' + (sel && !down[id] && !up[id] ? 0.32 : 1) + '" transform="translate(' + px(colX(it.col)) + ',' + px(it.y - nodeH / 2) + ')">' +
+        '<title>' + esc(id + ' · ' + title + ' · ' + label + (blocked[id] ? ' · blocked by an open decision' : '')) + '</title>' +
+        '<rect class="graph-box" width="' + nodeW + '" height="' + nodeH + '" rx="11" fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + (isSel ? 2.4 : 1.3) + '"/>' +
+        '<text x="12" y="19" fill="' + (isMiss ? '#ff9c9c' : '#ff9973') + '" font-family="ui-monospace,Consolas,monospace" font-size="11.5" font-weight="700">' + esc(clip(id, 14)) + '</text>' +
+        (blocked[id] ? '<text x="' + (sx - 13) + '" y="19" text-anchor="end" fill="#ff9c9c" font-family="ui-monospace,Consolas,monospace" font-size="10">blocked</text>' : '') + status +
+        '<text x="12" y="36" fill="#f4f8fb" font-family="Inter,sans-serif" font-size="12" font-weight="600">' + esc(clip(title, 24)) + '</text>' +
       '</g>';
     }).join('');
 
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + Math.round(W * state.graph.zoom) + '" height="' + Math.round(H * state.graph.zoom) + '" role="img" aria-label="Feature dependency graph">' +
-      '<defs>' +
-        '<marker id="dep-std" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#4a647a"/></marker>' +
-        '<marker id="dep-mint" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#70e6c3"/></marker>' +
-        '<marker id="dep-err" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#ff6b6b"/></marker>' +
-      '</defs>' +
-      edgeSvg + nodeSvg +
-    '</svg>';
+    return graphFrame('dep', W, Math.ceil(H), opts.zoom || 1, 'Feature dependency graph', edgeSvg + nodeSvg);
+  }
+
+  var graphAnim = 0;
+  function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // Zoom scales the drawn SVG in place, eased, keeping the point under the cursor (or the middle) still.
+  function bindGraphZoom(port, keepScroll) {
+    cancelAnimationFrame(graphAnim);
+    var svg = port.querySelector('svg');
+    var label = document.getElementById('btnZoomReset');
+    var buttons = ['btnZoomOut', 'btnZoomReset', 'btnZoomIn', 'btnZoomFit'].map(function (id) { return document.getElementById(id); });
+    if (!svg) { buttons.forEach(function (b) { b.disabled = true; }); label.textContent = '100%'; return; }
+    var W = Number(svg.dataset.w), H = Number(svg.dataset.h);
+    var fit = function () { return Math.max(0.08, Math.min(1.4, (port.clientWidth - 2) / W, (port.clientHeight - 2) / H)); };
+    // Start fitted when that stays readable, otherwise at full size.
+    if (state.graph.zoom == null) state.graph.zoom = fit() >= 0.86 ? fit() : 1;
+    var shown = state.graph.zoom;
+
+    function draw(z) {
+      shown = z;
+      svg.setAttribute('width', Math.round(W * z));
+      svg.setAttribute('height', Math.round(H * z));
+    }
+    function name() { label.textContent = Math.round(state.graph.zoom * 100) + '%'; }
+    function zoomTo(z, at) {
+      state.graph.zoom = Math.max(0.08, Math.min(2.5, z));
+      name();
+      cancelAnimationFrame(graphAnim);
+      var sx = at ? at.x : port.clientWidth / 2, sy = at ? at.y : port.clientHeight / 2;
+      var step = function () {
+        var left = Math.log(state.graph.zoom / shown), old = shown;
+        // The graph is centred while it is smaller than the viewport, so measure from its own corner.
+        var ox = Math.max(0, (port.clientWidth - W * old) / 2), oy = Math.max(0, (port.clientHeight - H * old) / 2);
+        var wx = (port.scrollLeft + sx - ox) / old, wy = (port.scrollTop + sy - oy) / old;
+        var done = calm() || Math.abs(left) < 0.004;
+        draw(done ? state.graph.zoom : old * Math.exp(left * 0.26));
+        port.scrollLeft = wx * shown - sx + Math.max(0, (port.clientWidth - W * shown) / 2);
+        port.scrollTop = wy * shown - sy + Math.max(0, (port.clientHeight - H * shown) / 2);
+        if (!done) graphAnim = requestAnimationFrame(step);
+      };
+      step();
+    }
+    draw(shown);
+    name();
+    if (keepScroll) { port.scrollLeft = keepScroll.x; port.scrollTop = keepScroll.y; }
+    else port.scrollTop = (H * shown - port.clientHeight) / 2;
+
+    buttons[0].addEventListener('click', function () { zoomTo(state.graph.zoom / 1.25); });
+    buttons[1].addEventListener('click', function () { zoomTo(1); });
+    buttons[2].addEventListener('click', function () { zoomTo(state.graph.zoom * 1.25); });
+    buttons[3].addEventListener('click', function () { zoomTo(fit()); });
+    // Ctrl+scroll or a trackpad pinch zooms. Plain scrolling still scrolls.
+    port.addEventListener('wheel', function (ev) {
+      if (!ev.ctrlKey && !ev.metaKey) return;
+      ev.preventDefault();
+      var rect = port.getBoundingClientRect();
+      var dy = Math.max(-240, Math.min(240, ev.deltaY));
+      zoomTo(state.graph.zoom * Math.exp(-dy * (Math.abs(dy) < 50 ? 0.01 : 0.0022)), { x: ev.clientX - rect.left, y: ev.clientY - rect.top });
+    }, { passive: false });
   }
 
   // ===== VIEW 4: Dependencies & Flow =====
@@ -1271,8 +1504,10 @@
     }
 
     var svgHtml = isFlow
-      ? buildFlowSvg(state.data, val, state.graph.selectedNode)
-      : buildDependsSvg(state.data, val, { branchFilter: state.graph.branchFilter, focusNode: state.graph.focusNode, selectedNode: state.graph.selectedNode });
+      ? buildFlowSvg(state.data, val, state.graph.selectedNode, state.graph.zoom)
+      : buildDependsSvg(state.data, val, { branchFilter: state.graph.branchFilter, focusNode: state.graph.focusNode, selectedNode: state.graph.selectedNode, zoom: state.graph.zoom });
+    var oldPort = root.querySelector('.svg-viewport');
+    var keepScroll = oldPort && oldPort.dataset.mode === state.graph.mode ? { x: oldPort.scrollLeft, y: oldPort.scrollTop } : null;
 
     root.innerHTML =
       '<div class="view-head">' +
@@ -1298,16 +1533,20 @@
             (!isFlow ? '<select id="gFocusNode" style="width:auto;min-width:150px;" aria-label="Focus feature"><option value="">No focus filter</option>' +
               allFeats.map(function (r) { return '<option value="' + esc(r.feature.id) + '"' + (state.graph.focusNode === r.feature.id ? ' selected' : '') + '>Focus: ' + esc(r.feature.id) + '</option>'; }).join('') +
             '</select>' : '') +
-            '<button type="button" class="sm" id="btnZoomOut">−</button>' +
-            '<button type="button" class="sm" id="btnZoomReset">' + Math.round(state.graph.zoom * 100) + '%</button>' +
-            '<button type="button" class="sm" id="btnZoomIn">+</button>' +
+            '<div class="row graph-zoom">' +
+              '<button type="button" class="icon-btn" id="btnZoomOut" aria-label="Zoom out">−</button>' +
+              '<button type="button" class="sm" id="btnZoomReset" title="Back to 100%"></button>' +
+              '<button type="button" class="icon-btn" id="btnZoomIn" aria-label="Zoom in">+</button>' +
+              '<button type="button" class="sm" id="btnZoomFit" title="Fit the whole graph">Fit</button>' +
+            '</div>' +
           '</div>' +
         '</div>' +
         selNote +
-        '<div class="svg-viewport">' + svgHtml + '</div>' +
+        '<div class="svg-viewport" data-mode="' + state.graph.mode + '">' + svgHtml + '</div>' +
         '<div class="row-wrap small muted">' +
-          '<span>Tap any node to inspect incoming/outgoing edges.</span>' +
-          '<span>Solid mint = selected · Red/dashed = cycle or orphan · Amber = feature ID in flow.</span>' +
+          (isFlow
+            ? '<span>Tap a branch to follow its links.</span><span class="ink mint">Selected</span><span class="ink ember">Loop</span><span class="ink amber">Feature ID in flow</span><span class="ink red">Unknown ID</span>'
+            : '<span>Tap a feature to trace its whole chain.</span><span class="ink ember">It needs</span><span class="ink ice">Needs it</span><span class="ink red">Loop or missing ID</span>') +
         '</div>' +
       '</div>' +
 
@@ -1329,16 +1568,15 @@
         state.graph.mode = btn.dataset.gmode;
         state.graph.selectedNode = '';
         state.graph.edgeQuery = '';
+        state.graph.zoom = null;
         renderGraph();
       });
     });
     var bf = root.querySelector('#gBranchFlt');
-    if (bf) bf.addEventListener('change', function (e) { state.graph.branchFilter = e.target.value; state.graph.focusNode = ''; renderGraph(); });
+    if (bf) bf.addEventListener('change', function (e) { state.graph.branchFilter = e.target.value; state.graph.focusNode = ''; state.graph.zoom = null; renderGraph(); });
     var fn = root.querySelector('#gFocusNode');
-    if (fn) fn.addEventListener('change', function (e) { state.graph.focusNode = e.target.value; renderGraph(); });
-    root.querySelector('#btnZoomOut').addEventListener('click', function () { state.graph.zoom = Math.max(0.5, +(state.graph.zoom - 0.15).toFixed(2)); renderGraph(); });
-    root.querySelector('#btnZoomIn').addEventListener('click', function () { state.graph.zoom = Math.min(2.2, +(state.graph.zoom + 0.15).toFixed(2)); renderGraph(); });
-    root.querySelector('#btnZoomReset').addEventListener('click', function () { state.graph.zoom = 1; renderGraph(); });
+    if (fn) fn.addEventListener('change', function (e) { state.graph.focusNode = e.target.value; state.graph.zoom = null; renderGraph(); });
+    bindGraphZoom(root.querySelector('.svg-viewport'), keepScroll);
     root.querySelectorAll('[data-svg-node]').forEach(function (node) {
       node.addEventListener('click', function () {
         state.graph.selectedNode = node.dataset.svgNode;
@@ -2193,6 +2431,73 @@
       }
     });
     editorDialog.showModal();
+  }
+
+  // Full-size idea editor. Text can be any length: nothing here counts towards a limit.
+  function openIdeaModal(ideaId, draft) {
+    var isNew = !ideaId;
+    var it = isNew ? { title: (draft && draft.title) || '', branch: draft && draft.branch } : (state.data.ideas || []).find(function (x) { return x.id === ideaId; });
+    if (!it) return;
+    editorDialog.innerHTML =
+      '<div class="modal-head">' +
+        '<h2>' + (isNew ? 'New idea' : 'Edit idea ' + esc(ideaId)) + '</h2>' +
+        '<button type="button" class="icon-btn ghost" data-close-modal aria-label="Close">' + ICONS.x + '</button>' +
+      '</div>' +
+      '<form id="modalIdeaForm" class="modal-body idea-editor">' +
+        '<div class="field"><label for="miText">Idea or prompt</label><textarea id="miText" required placeholder="Write or paste as much as you like">' + esc(it.title) + '</textarea><span class="small sub" id="miCount"></span></div>' +
+        '<div class="field"><label for="miNote">Note</label><textarea id="miNote" class="short" placeholder="Why, how, what it could become">' + esc(it.note || '') + '</textarea></div>' +
+        '<div class="field"><label for="miBranch">Belongs to</label><select id="miBranch"><option value="">Idea board (no branch)</option>' +
+          (state.data.branches || []).map(function (b) { return '<option value="' + esc(b.id) + '"' + (b.id === it.branch ? ' selected' : '') + '>' + esc(b.id + ' · ' + b.name) + '</option>'; }).join('') +
+        '</select></div>' +
+      '</form>' +
+      '<div class="modal-foot">' +
+        '<span class="small sub">Ctrl+Enter saves</span>' +
+        '<div class="row-wrap">' +
+          '<button type="button" data-close-modal>Cancel</button>' +
+          '<button type="submit" form="modalIdeaForm" class="primary">' + (isNew ? 'Add idea' : 'Save idea') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    var text = editorDialog.querySelector('#miText'), note = editorDialog.querySelector('#miNote'), branch = editorDialog.querySelector('#miBranch');
+    function count() {
+      var words = (text.value.match(/\S+/g) || []).length;
+      editorDialog.querySelector('#miCount').textContent = text.value.length.toLocaleString('en-US') + ' characters · ' + words.toLocaleString('en-US') + ' words · no limit';
+    }
+    function save() {
+      if (!text.value.trim()) return false;
+      var idea = { title: text.value.trim(), note: note.value, branch: branch.value };
+      try {
+        if (isNew) {
+          if (draft && draft.onText) draft.onText('');
+          commit(M.addIdea(state.data, idea), 'Add idea', { toast: 'Idea added' });
+        } else commit(M.updateIdea(state.data, ideaId, idea), 'Edit idea ' + ideaId, { toast: 'Saved idea ' + ideaId });
+      } catch (err) {
+        toast(err.message, true);
+        return false;
+      }
+      return true;
+    }
+    text.addEventListener('input', function () {
+      count();
+      if (draft && draft.onText) draft.onText(text.value);
+    });
+    editorDialog.querySelectorAll('[data-close-modal]').forEach(function (b) { b.addEventListener('click', closeEditor); });
+    editorDialog.querySelector('#modalIdeaForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (save()) closeEditor();
+    });
+    editorDialog.querySelector('#modalIdeaForm').addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (save()) closeEditor(); }
+    });
+    // Escape keeps edits to a saved idea, so a stray key press cannot throw away long text. Undo reverts them.
+    editorDialog.oncancel = isNew ? null : function () {
+      if (text.value.trim() !== it.title || note.value !== (it.note || '') || branch.value !== (it.branch || '')) save();
+    };
+    editorDialog.addEventListener('close', function () { editorDialog.oncancel = null; }, { once: true });
+    count();
+    editorDialog.showModal();
+    text.focus();
+    text.setSelectionRange(text.value.length, text.value.length);
   }
 
   // ===== Global Event Bindings =====

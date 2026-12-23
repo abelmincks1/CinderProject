@@ -11,6 +11,7 @@ Bundles:
 """
 import base64
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -45,7 +46,9 @@ def build_fonts_css():
     for lic in ('barlow-condensed-OFL.txt', 'inter-OFL.txt'):
         lpath = FONT_DIR / lic
         if lpath.is_file():
-            licenses.append(lpath.read_text(encoding='utf-8').replace('--', '—'))
+            text = lpath.read_text(encoding='utf-8').replace('--', '—')
+            # Keep the credit but drop the scheme, so the page holds no external URLs.
+            licenses.append(re.sub(r'https?://', '', text))
     return '\n'.join(chunks), '\n\n'.join(licenses)
 
 
@@ -71,7 +74,8 @@ def main():
         html += '\n<!--\n' + licenses + '\n-->\n'
 
     out_path = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / 'CINDER-Roadmap-Editor.html'
-    out_path.write_text(html, encoding='utf-8')
+    # Fixed encoding and newlines give the same bytes on every platform and locale.
+    out_path.write_text(html, encoding='utf-8', newline='\n')
     font_status = 'embedded' if fonts_css else 'system fallback'
     print(f'Built {out_path} ({len(html):,} bytes, fonts: {font_status})')
 
