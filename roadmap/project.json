@@ -93,7 +93,7 @@
      "id": "03-02",
      "title": "Engine swaps",
      "state": "Documented",
-     "detail": "Any engine into any car subject to bay, mounts, harness and drivetrain conversion costs; preserve engine architecture and compatibility.",
+     "detail": "Any combustion engine into any combustion car (EV locked) subject to bay, mounts, harness and drivetrain conversion fees. Standalone core/vehicles.js and research/03-vehicles/ lab show one advertised all-in price on cards with an itemized Buy Menu breakdown, instant 0 s install (D-P7), retained garage engines (OEM-bound vs 70% sell-back), owned Crate Motors ($0 unit cost with prefix/serial), and engineFit supporting-mod transitions (e.g., I4 turbo -> Hellcat V8 stows I4 parts and recommends V8 headers, radiator, pump, ECU).",
      "options": "Choose whether removed engines are retained; decide swap labor and packaging limits.",
      "test": "Swap recalculates mass, power, fitment and gearing.",
      "progress": "in_progress"
@@ -102,10 +102,10 @@
      "id": "03-03",
      "title": "Transmission swaps",
      "state": "Proposed",
-     "detail": "Manual and automatic swaps change ratios, shift behavior, clutch/converter slots and torque capacity.",
+     "detail": "All 12 catalog gearboxes via core/vehicles.js and research/03-vehicles/ lab with TRANS_FAMILY rules, auto-only transbrake coexistence, single advertised price + adapter breakdown ($0/$650/$1,100 + $900 transverse), incompatible clutch/flywheel/converter return to garage, drag_only soft badge, and diagnostic-only torque readout (no wear).",
      "options": "Choose adapter costs and supported drivetrains.",
      "test": "Incompatible clutch/converter cannot affect simulation.",
-     "progress": "not_started"
+     "progress": "in_progress"
     },
     {
      "id": "03-04",
@@ -120,10 +120,10 @@
      "id": "03-05",
      "title": "Vehicle identity",
      "state": "Proposed",
-     "detail": "Unique instance ID, edition ID, ownership history, mileage, original finish and records persist independently of build.",
+     "detail": "Frozen 4-layer vehicle identity via core/vehicles.js and research/03-vehicles/ lab: VIN, #007/25 edition serial format matching Branch 09, originalFinish with repaint/restore isOriginalPaint tracking, diagnostic-only telemetry with engine/trans/weight-tagged chassis records surviving swaps, append-only ownership history, public provenance card, and JSON serialize/hydrate round-trip.",
      "options": "Decide whether provenance is public and how serials display.",
      "test": "Repainting or swapping engine does not erase edition identity.",
-     "progress": "not_started"
+     "progress": "in_progress"
     }
    ]
   },
@@ -1201,7 +1201,21 @@
    "engine/test.js"
   ],
   "03-02": [
+   "core/vehicles.js",
+   "core/test-vehicles.cjs",
+   "research/03-vehicles/app.js",
+   "research/03-vehicles/check.cjs",
    "game/sim/sim_engine.py"
+  ],
+  "03-03": [
+   "core/vehicles.js",
+   "core/test-vehicles.cjs",
+   "research/03-vehicles/app.js"
+  ],
+  "03-05": [
+   "core/vehicles.js",
+   "core/test-vehicles.cjs",
+   "research/03-vehicles/app.js"
   ],
   "04-02": [
    "core/fitment.js",
@@ -1257,6 +1271,19 @@
   "09-05": [
    "research/09-rarity/README.md",
    "research/09-rarity/CINDER-09-rarity.html"
+  ],
+  "03-02": [
+   "docs/VEHICLES-03-SPEC.md",
+   "research/03-vehicles/README.md",
+   "research/03-vehicles/CINDER-03-vehicles.html"
+  ],
+  "03-03": [
+   "docs/VEHICLES-03-SPEC.md",
+   "research/03-vehicles/README.md"
+  ],
+  "03-05": [
+   "docs/VEHICLES-03-SPEC.md",
+   "research/03-vehicles/README.md"
   ]
  }
 }
