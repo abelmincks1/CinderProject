@@ -2,12 +2,15 @@
    Rarity only unlocks a prefix band. Every number a prefix changes is listed on item.modifier.deltas.
    Mythic rolls from the best prefixes of the Legendary band, so it has the same mechanical ceiling.
 
-   modifier  { id, label, band, group, deltas }. Plain JSON, safe to store in a save.
+   modifier  { id, label, band, group, deltas, upRolled, upRollSteps }. Plain JSON, safe to store in a save.
+   Up-roll   a sleeper: a Common, Uncommon or Rare item whose prefix comes from a higher band. The chances are UPROLL_ODDS. No item
+             below Legendary can reach the Legendary band, so an up-roll never beats a Legendary.
+   Body      hoods, trunks, doors and other panels have no rarity and no prefixes. See isDropEligible.
    deltas    percent of the part's own rating. Lower is better for heat, weight and shift time. Three have their own base:
              revDeltaRpm is rpm, spoolPct is percent of spool onset rpm, shiftMsPct is percent of the part's share of a shift.
    Pools     a prefix is offered only if its first delta moves a stat the part has. Deltas the part cannot use are left out,
              so nothing is shown that applyPartModifier would ignore. Rare trade-offs need every delta to apply.
-   Every prefix in a pool is equally likely. The caller supplies the random draw u in [0, 1]. */
+   Every prefix in a pool is equally likely. The caller supplies the random draws, each in [0, 1]. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.CinderModifiers = factory();
@@ -32,6 +35,7 @@ function fail(code, message) {
 // ---- Published tables ----
 
 // Grouped by subcategory because some pages replace a part's category with a shop category.
+// weight_reduction covers unrelated hardware, so its parts are grouped by slot instead.
 const GROUPS = freeze({
   induction: { label: 'Induction', subcategories: ['air_filter', 'air_intake', 'throttle_body', 'intake_manifold', 'single_turbo',
     'multi_turbo', 'supercharger_kit', 'wastegate', 'boost_controller', 'blow_off_valve', 'blower_pulley', 'crank_pulley', 'drive_ratio_gears'] },
@@ -42,11 +46,28 @@ const GROUPS = freeze({
     'intercooler', 'nitrous_system', 'nitrous_support'] },
   electronics: { label: 'Electronics', subcategories: ['ecu', 'ignition', 'nitrous_controller'] },
   drivetrain: { label: 'Drivetrain', subcategories: ['clutch', 'flywheel', 'transmission', 'final_drive', 'differential', 'axles_driveshaft'] },
-  chassis_grip: { label: 'Chassis & Grip', subcategories: ['suspension', 'weight_reduction', 'tire', 'wheel'] }
+  suspension: { label: 'Suspension', subcategories: ['suspension'], slots: ['rear_link', 'wheelie_bars'] },
+  cage_chassis: { label: 'Cage & Chassis', subcategories: [], slots: ['connectors', 'cage', 'back_half', 'battery'] },
+  wheels_tires: { label: 'Wheels & Tires', subcategories: ['tire', 'wheel'] }
 });
+const SLOTTED = 'weight_reduction';
+// Body panels stay in the cash shop. They never drop, cannot be crafted and never carry a prefix.
+const EXCLUDED_BODY_SLOTS = freeze(['hood', 'trunk', 'doors', 'bumpers', 'windows', 'interior', 'scoop']);
 const groupBySubcategory = Object.fromEntries(Object.entries(GROUPS).flatMap(([id, g]) => g.subcategories.map(s => [s, id])));
+const groupBySlot = Object.fromEntries([...Object.entries(GROUPS).flatMap(([id, g]) => (g.slots || []).map(s => [s, id])),
+  ...EXCLUDED_BODY_SLOTS.map(s => [s, 'body_aero'])]);
 
 const BANDS = freeze(['common', 'uncommon', 'rare', 'epic', 'legendary']);
+// Chance of each prefix band by item rarity. Rare stops at Epic and Epic never up-rolls, so only Legendary and Mythic items
+// can hold a Legendary prefix. Mythic also stays inside the better half of that band.
+const UPROLL_ODDS = freeze({
+  common: { common: 0.950, uncommon: 0.042, rare: 0.008 },
+  uncommon: { uncommon: 0.950, rare: 0.044, epic: 0.006 },
+  rare: { rare: 0.965, epic: 0.035 },
+  epic: { epic: 1.000 },
+  legendary: { legendary: 1.000 },
+  mythic: { legendary: 1.000 }
+});
 
 const DELTA_BOUNDS = freeze({
   flowPct: [-3, 5.5], spoolPct: [-3, 6], boostCapPct: [-2.5, 5], fuelFlowPct: [-3, 5.5], coolingPct: [-3, 6],
@@ -204,26 +225,67 @@ const TABLE = {
       'Hand-Built': { weightPct: -12, shiftMsPct: -7 }, 'Pro-Stock': { gripPct: 4, shiftMsPct: -7, weightPct: -8 }
     }
   },
-  chassis_grip: {
+  // Suspension parts work through spring, damper and link stiffness. Tire grip belongs to wheels_tires alone.
+  suspension: {
     common: {
-      'Rough-Cast': { stiffnessPct: -4, weightPct: 4 }, 'Heavy-Wall': { weightPct: 6 }, 'Sloppy-Fit': { gripPct: -2 }, 'Off-Square': { gripPct: -1.5, weightPct: 3 },
-      'Stock-Spec': {}, 'Aligned': { gripPct: 1 }, 'Deburred': { weightPct: -1 }
+      'Rough-Cast': { stiffnessPct: -4, weightPct: 4 }, 'Heavy-Wall': { weightPct: 6 }, 'Sloppy-Fit': { stiffnessPct: -2.5 }, 'Stock-Spec': {},
+      'Aligned': { stiffnessPct: 1 }, 'Deburred': { weightPct: -1 }
     },
     uncommon: {
-      'Street-Spec': { gripPct: 1.5 }, 'Trued': { gripPct: 2, weightPct: -1 }, 'Lightened': { weightPct: -2.5 }, 'Clean-Cast': { weightPct: -1.5, stiffnessPct: 2 }
+      'Street-Spec': { stiffnessPct: 1.5 }, 'Trued': { stiffnessPct: 2, weightPct: -1 }, 'Lightened': { weightPct: -2.5 }, 'Clean-Cast': { weightPct: -1.5, stiffnessPct: 1 }
     },
     rare: {
-      'Soft-Bite': { gripPct: 2.5, weightPct: 2 }, 'Sure-Foot': { gripPct: 2.5 }, 'Fine-Tuned': { gripPct: 2.25 }, 'Gusseted': { stiffnessPct: 5, weightPct: 3 },
+      'Stiff-Valved': { stiffnessPct: 5, weightPct: 3 }, 'Corner-Balanced': { stiffnessPct: 3 }, 'Fine-Tuned': { stiffnessPct: 2.5 },
       'Featherweight': { weightPct: -10 }, 'Skeletonized': { weightPct: -8 }
     },
     epic: {
-      'Track-Prepped': { gripPct: 3.5 }, 'Cryo-Treated': { gripPct: 3, weightPct: -4 }, 'Seam-Welded': { stiffnessPct: 4.5, weightPct: -5 },
-      'Billet-Milled': { weightPct: -11 }, 'Dynamic-Balanced': { weightPct: -10.5, gripPct: 3 }
+      'Track-Prepped': { stiffnessPct: 3.5 }, 'Cryo-Treated': { stiffnessPct: 4.5, weightPct: -4 }, 'Billet-Milled': { weightPct: -11 },
+      'Dynamic-Balanced': { weightPct: -10.5, stiffnessPct: 3 }
     },
     legendary: {
-      'Blueprinted': { gripPct: 4, weightPct: -6, stiffnessPct: 4 }, 'Works-Spec': { gripPct: 3.75, weightPct: -8, stiffnessPct: 4.5 },
-      'Hand-Built': { weightPct: -12, stiffnessPct: 5, gripPct: 3.5 }, 'Pro-Stock': { weightPct: -11.5, gripPct: 3.75, stiffnessPct: 5.5 },
-      'Strip-Matched': { stiffnessPct: 6, weightPct: -10, gripPct: 3.5 }
+      'Blueprinted': { stiffnessPct: 5.5, weightPct: -6 }, 'Works-Spec': { stiffnessPct: 5, weightPct: -8 }, 'Hand-Built': { weightPct: -12, stiffnessPct: 5 },
+      'Pro-Stock': { weightPct: -11.5, stiffnessPct: 5.5 }, 'Strip-Matched': { stiffnessPct: 6, weightPct: -10 }
+    }
+  },
+  cage_chassis: {
+    common: {
+      'Rough-Cut': { stiffnessPct: -4, weightPct: 4 }, 'Heavy-Wall': { weightPct: 6 }, 'Off-Square': { stiffnessPct: -2 }, 'Stock-Spec': {},
+      'Squared': { stiffnessPct: 1 }, 'Deburred': { weightPct: -1 }
+    },
+    uncommon: {
+      'Street-Spec': { stiffnessPct: 1.5 }, 'Clean-Weld': { stiffnessPct: 2, weightPct: -1 }, 'Lightened': { weightPct: -2.5 }, 'Trimmed': { weightPct: -1.5, stiffnessPct: 1 }
+    },
+    rare: {
+      'Gusseted': { stiffnessPct: 5, weightPct: 3 }, 'Stress-Relieved': { stiffnessPct: 3 }, 'Tight-Notched': { stiffnessPct: 2.5 },
+      'Featherweight': { weightPct: -10 }, 'Skeletonized': { weightPct: -8 }
+    },
+    epic: {
+      'Seam-Welded': { stiffnessPct: 4.5, weightPct: -5 }, 'Track-Prepped': { stiffnessPct: 3.5 }, 'Thin-Wall': { weightPct: -11 },
+      'Heat-Treated': { weightPct: -10.5, stiffnessPct: 3 }
+    },
+    legendary: {
+      'Blueprinted': { stiffnessPct: 5.5, weightPct: -6 }, 'Works-Spec': { stiffnessPct: 5, weightPct: -8 }, 'Hand-Built': { weightPct: -12, stiffnessPct: 5 },
+      'Pro-Stock': { weightPct: -11.5, stiffnessPct: 5.5 }, 'Strip-Matched': { stiffnessPct: 6, weightPct: -10 }
+    }
+  },
+  wheels_tires: {
+    common: {
+      'Rough-Cast': { gripPct: -2, weightPct: 4 }, 'Heavy-Wall': { weightPct: 6 }, 'Out-of-Round': { gripPct: -1.5, weightPct: 3 }, 'Stock-Spec': {},
+      'Balanced': { gripPct: 1 }, 'Deburred': { weightPct: -1 }
+    },
+    uncommon: {
+      'Street-Spec': { gripPct: 1.5 }, 'Trued': { gripPct: 2, weightPct: -1 }, 'Lightened': { weightPct: -2.5 }, 'Clean-Cast': { weightPct: -1.5 }
+    },
+    rare: {
+      'Soft-Bite': { gripPct: 2.5, weightPct: 2 }, 'Sure-Foot': { gripPct: 2.5 }, 'Fine-Tuned': { gripPct: 2.25 },
+      'Featherweight': { weightPct: -10 }, 'Skeletonized': { weightPct: -8 }
+    },
+    epic: {
+      'Track-Prepped': { gripPct: 3.5 }, 'Cryo-Treated': { gripPct: 3, weightPct: -4 }, 'Billet-Milled': { weightPct: -11 }, 'Dynamic-Balanced': { weightPct: -10.5, gripPct: 3 }
+    },
+    legendary: {
+      'Blueprinted': { gripPct: 4, weightPct: -6 }, 'Works-Spec': { gripPct: 3.75, weightPct: -8 }, 'Hand-Built': { weightPct: -12, gripPct: 3.5 },
+      'Pro-Stock': { weightPct: -11.5, gripPct: 3.75 }, 'Strip-Matched': { weightPct: -10.5, gripPct: 4 }
     }
   }
 };
@@ -307,7 +369,9 @@ const PART_EFFECTS = {
     return true;
   },
   gripPct: (p, x) => edit(p.stats, ['grip_mult', 'launch_pct', 'weight_transfer'], v => scale(v, x)),
-  stiffnessPct: (p, x) => edit(p.stats, ['chassis_stiffness'], v => scale(v, x)),
+  // Springs, links and mounts put their stiffness to work as launch and weight transfer. Those are the catalog's ratings for it.
+  stiffnessPct: (p, x) => edit(p.stats, p.subcategory === 'suspension' || p.subcategory === SLOTTED
+    ? ['chassis_stiffness', 'launch_pct', 'weight_transfer'] : ['chassis_stiffness'], v => scale(v, x)),
   nitrousPct: (p, x) => [edit(p.stats, ['hp_add', 'ramp_start_pct', 'shot_consistency_pct'], v => scale(v, x)), edit(p, ['stage_hp'], v => scale(v, x))].some(Boolean),
   // The engine model adds redline_delta_rpm from every fitted part. An ECU sets the ceiling instead.
   revDeltaRpm(p, x) {
@@ -342,10 +406,16 @@ function effectiveBand(rarity) {
 function groupOf(entry, kind) {
   if (!entry || typeof entry !== 'object') fail('UNKNOWN_ITEM', 'groupOf needs a catalog entry');
   if (kind === 'engine' || kind === 'engines' || (kind == null && isEngine(entry))) return 'engine';
+  if (entry.subcategory === SLOTTED) {
+    return own(groupBySlot, entry.slot) ? groupBySlot[entry.slot] : fail('UNMAPPED_SLOT', 'Unmapped ' + SLOTTED + ' slot ' + entry.slot);
+  }
   return own(groupBySubcategory, entry.subcategory) ? groupBySubcategory[entry.subcategory]
     : fail('UNMAPPED_SUBCATEGORY', 'Unmapped part subcategory ' + entry.subcategory);
 }
-// Equally likely prefixes for this exact item, as fresh copies. Mythic keeps the better half of the Legendary pool.
+// False only for body panels. Carbon intake parts change airflow, so they stay in.
+const isDropEligible = (entry, kind) => kind === 'engine' || kind === 'engines'
+  || !(entry.subcategory === SLOTTED && EXCLUDED_BODY_SLOTS.includes(entry.slot));
+// Equally likely prefixes for this exact item, as fresh copies. Mythic keeps the better half of the Legendary pool. Body panels have none.
 function modifiersFor(entry, kind, rarity) {
   const band = effectiveBand(rarity), group = groupOf(entry, kind), supported = supportedDeltas(entry), pool = [];
   for (const mod of Object.values(MODIFIERS)) {
@@ -357,14 +427,37 @@ function modifiersFor(entry, kind, rarity) {
   if (rarity !== 'mythic') return pool;
   return pool.sort((a, b) => scoreModifier(b) - scoreModifier(a)).slice(0, Math.max(2, Math.ceil(pool.length / 2)));
 }
-function pick(pool, u) {
+function checkDraw(u) {
   if (!(u >= 0 && u <= 1)) fail('BAD_DRAW', 'The random draw must be between 0 and 1');
+}
+function pick(pool, u) {
+  checkDraw(u);
+  if (!pool.length) fail('EXCLUDED_FROM_RARITY', 'Body panels have no prefixes');
   return pool[Math.min(pool.length - 1, Math.floor(u * pool.length))];
 }
-const rollModifier = (entry, kind, rarity, u) => pick(modifiersFor(entry, kind, rarity), u);
-function reforgeModifier(entry, kind, rarity, currentId, u) {
-  const pool = modifiersFor(entry, kind, rarity), others = pool.filter(m => m.id !== currentId);
-  return pick(others.length ? others : pool, u);
+// The prefix band an item of this rarity rolls for the draw uBand, by UPROLL_ODDS.
+function rollBand(rarity, uBand) {
+  effectiveBand(rarity); // Rejects an unknown rarity.
+  checkDraw(uBand);
+  const odds = Object.entries(UPROLL_ODDS[rarity]);
+  let left = uBand;
+  for (const [band, chance] of odds) if ((left -= chance) < 0) return band;
+  return odds[odds.length - 1][0]; // Reached at uBand 1 or by floating-point rounding.
+}
+// A copy of a modifier that states how many bands above the item's own rarity it is.
+function markUpRoll(modifier, rarity) {
+  const upRollSteps = Math.max(0, BANDS.indexOf(modifier.band) - BANDS.indexOf(effectiveBand(rarity)));
+  return { ...clone(modifier), upRolled: upRollSteps > 0, upRollSteps };
+}
+// Without uBand the roll stays in the item's own band.
+function poolFor(entry, kind, rarity, uBand) {
+  const band = uBand === undefined ? effectiveBand(rarity) : rollBand(rarity, uBand);
+  return modifiersFor(entry, kind, band === effectiveBand(rarity) ? rarity : band); // Passing mythic on keeps its smaller pool.
+}
+const rollModifier = (entry, kind, rarity, uPick, uBand) => markUpRoll(pick(poolFor(entry, kind, rarity, uBand), uPick), rarity);
+function reforgeModifier(entry, kind, rarity, currentId, uPick, uBand) {
+  const pool = poolFor(entry, kind, rarity, uBand), others = pool.filter(m => m.id !== currentId);
+  return markUpRoll(pick(others.length ? others : pool, uPick), rarity);
 }
 
 // ---- Machine shop prices ----
@@ -418,6 +511,6 @@ function applyPartModifier(part, modifier, opts = {}) {
   return copy;
 }
 
-return { GROUPS, BANDS, MODIFIERS, REFORGE_CONFIG, GRADE_UP_COSTS, DELTA_BOUNDS, effectiveBand, groupOf, modifiersFor, rollModifier,
-  reforgeModifier, reforgeCost, gradeUpInfo, scoreModifier, formatDeltas, applyPartModifier };
+return { GROUPS, EXCLUDED_BODY_SLOTS, BANDS, UPROLL_ODDS, MODIFIERS, REFORGE_CONFIG, GRADE_UP_COSTS, DELTA_BOUNDS, effectiveBand, groupOf,
+  isDropEligible, modifiersFor, rollBand, rollModifier, markUpRoll, reforgeModifier, reforgeCost, gradeUpInfo, scoreModifier, formatDeltas, applyPartModifier };
 });

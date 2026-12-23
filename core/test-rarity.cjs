@@ -6,7 +6,9 @@ const partsDb = require('../game/data/parts_database.json'), swaps = require('..
 const catalog = { parts: partsDb.parts, engines: swaps.engines };
 const catalogBefore = JSON.stringify(catalog);
 const { RARITY_ORDER, RARITIES, FINISHES, MACHINES, PITY_RULES } = R;
-const machineIds = Object.keys(MACHINES), partsCrates = ['street_crate', 'pro_crate', 'vault_crate'];
+const machineIds = Object.keys(MACHINES);
+const isPanel = e => e.subcategory === 'weight_reduction' && ['hood', 'trunk', 'doors', 'bumpers', 'windows', 'interior', 'scoop'].includes(e.slot);
+const panels = catalog.parts.filter(isPanel), engineIds = new Set(catalog.engines.map(e => e.id));
 const byId = new Map([...catalog.parts, ...catalog.engines].map(e => [e.id, e]));
 const total = odds => Object.values(odds).reduce((a, b) => a + b, 0);
 const close = (a, b, eps = 1e-9, message) => assert.ok(Math.abs(a - b) < eps, message || `${a} != ${b}`);
@@ -35,13 +37,13 @@ test('empty vm context runs the whole API with no host, clock or Math.random acc
     const batch = A.spinBatch(catalog, 'pro_crate', A.initialState(77), 30, { autoSalvageDuplicates: true });
     const crafted = A.craftItem(catalog, { ...batch.state, credits: 9999 }, { itemId: 'ecu_pro_mod_multi_map_ecu', finishId: 'prismatic_carbon' });
     return JSON.stringify([batch, crafted, A.salvageDuplicates(crafted.state), A.prestigeSummary(crafted.state),
-      A.effectiveOdds('street_crate', batch.state), A.runOddsAudit(catalog, 'legend_engine', 500, 3)]);
+      A.effectiveOdds('street_crate', batch.state), A.runOddsAudit(catalog, 'vault_crate', 500, 3)]);
   };
   assert.equal(run(V), run(R));
 });
 
 test('published tables are frozen and match the specification and parts_database.json', () => {
-  for (const table of [RARITY_ORDER, RARITIES, FINISHES, MACHINES, PITY_RULES, R.EDITION_CHANCE, R.JACKPOTS]) assert.ok(deepFrozen(table));
+  for (const table of [RARITY_ORDER, RARITIES, FINISHES, R.MOTOR_WEIGHT, MACHINES, PITY_RULES, R.EDITION_CHANCE, R.JACKPOTS]) assert.ok(deepFrozen(table));
   const row = r => [r.color, r.label, r.swatchName, r.rank, r.tag, r.prestige, r.statMult, r.salvageCredits, r.craftCost];
   assert.deepEqual(RARITY_ORDER.map(id => row(RARITIES[id])), [
     ['#8C96A0', 'Common', 'Gunmetal', 1, '[COM]', 10, 1, 20, 80],
@@ -58,28 +60,49 @@ test('published tables are frozen and match the specification and parts_database
 
 // ---- 2. Odds tables ----
 
-test('all six machines publish the specified odds, sum to 1 and state them exactly on the virtual reel', () => {
+test('exactly three unified crates publish the specified odds, sum to 1 and state them exactly on the virtual reel', () => {
   assert.deepEqual(MACHINES.street_crate.odds, { common: 0.58, uncommon: 0.27, rare: 0.105, epic: 0.035, legendary: 0.009, mythic: 0.001 });
   assert.deepEqual(MACHINES.pro_crate.odds, { uncommon: 0.42, rare: 0.35, epic: 0.16, legendary: 0.062, mythic: 0.008 });
   assert.deepEqual(MACHINES.vault_crate.odds, { rare: 0.44, epic: 0.36, legendary: 0.165, mythic: 0.035 });
-  assert.equal(machineIds.length, 6);
+  assert.deepEqual(machineIds, ['street_crate', 'pro_crate', 'vault_crate']);
+  assert.deepEqual(R.MOTOR_WEIGHT, { street_crate: 0.08, pro_crate: 0.10, vault_crate: 0.12 });
   for (const [id, m] of Object.entries(MACHINES)) {
     assert.equal(m.id, id);
     assert.ok(m.name && m.description);
-    assert.equal(m.pityEnabled, m.kind === 'parts');
+    assert.deepEqual([m.kind, m.pityEnabled, m.motorWeight], ['unified', true, R.MOTOR_WEIGHT[id]]);
     close(total(m.odds), 1);
     assert.equal(total(m.virtualReel.stops), m.virtualReel.totalStops);
     for (const r of Object.keys(m.odds)) close(m.virtualReel.stops[r] / m.virtualReel.totalStops, m.odds[r]);
   }
 });
 
-test('engine crate odds match engine_swaps.json engine_crate_tiers verbatim', () => {
-  const engines = Object.values(MACHINES).filter(m => m.kind === 'engines');
-  assert.deepEqual(engines.map(m => ({ crate: m.name, odds: { ...m.odds } })), swaps.engine_crates.engine_crate_tiers);
-  for (const m of engines) {
-    const e = R.effectiveOdds(m.id, with_({ sinceRare: 99, sinceEpic: 99, sinceLegendary: 99 }));
-    assert.deepEqual(e.odds, m.odds);
-    assert.equal(e.pityTriggered, null);
+test('retired engine crates are rejected by every entry point', () => {
+  for (const id of ['junkyard_engine', 'builder_engine', 'legend_engine']) {
+    assert.equal(MACHINES[id], undefined);
+    for (const call of [() => R.spin(catalog, id, R.initialState()), () => R.spinBatch(catalog, id, R.initialState(), 5),
+      () => R.effectiveOdds(id, R.initialState()), () => R.runOddsAudit(catalog, id, 10)]) assert.throws(call, code('UNKNOWN_MACHINE'));
+  }
+});
+
+test('motorChance is exact with open editions, sold-out editions, category limits and one-sided catalogs', () => {
+  const soldOut = R.defaultEditions().map(e => ({ ...e, issued: e.cap }));
+  for (const id of machineIds) {
+    const w = R.MOTOR_WEIGHT[id], base = MACHINES[id].odds, chance = (editions, opts) => R.effectiveOdds(id, R.initialState(), editions, { catalog, ...opts }).motorChance;
+    for (const opts of [{}, { catalog: undefined }]) {
+      const open = chance(undefined, opts), sold = chance(soldOut, opts);
+      for (const r of Object.keys(base)) {
+        // At Legendary one of the two open editions is an engine. Both Mythic editions are parts and always drop while open.
+        close(open.byRarity[r], r === 'mythic' ? 0 : r === 'legendary' ? 0.1 * 0.5 + 0.9 * w : w);
+        close(sold.byRarity[r], w);
+      }
+      close(open.total, Object.keys(base).reduce((a, r) => a + base[r] * open.byRarity[r], 0));
+      close(sold.total, w);
+    }
+    close(chance(soldOut, { category: 'crate_motor' }).total, 1);
+    close(chance(undefined, { category: 'crate_motor' }).byRarity.legendary, 1);
+    close(chance(soldOut, { category: 'internals' }).total, 0);
+    close(chance(soldOut, { catalog: { parts: catalog.parts } }).total, 0);
+    close(chance(soldOut, { catalog: { engines: catalog.engines } }).total, 1);
   }
 });
 
@@ -96,7 +119,7 @@ test('effective odds sum to 1 for every machine across the pity counter grid and
         assert.deepEqual(e.baseOdds, MACHINES[id].odds);
         checked++;
       }
-  assert.equal(checked, 6 * 2 * 2 * 2 * 4 * 6 * 6);
+  assert.equal(checked, 3 * 2 * 2 * 2 * 4 * 6 * 6);
 });
 
 test('soft pity ramps by the published steps and hard pity removes every lower tier', () => {
@@ -142,7 +165,8 @@ test('09-02 drops carry exact catalog specs from the rolled tier with a finish v
       assert.equal(item.rarity, rarity);
       // Mythic is an edition grade over Legendary items because the catalog has no Mythic entries.
       assert.equal(item.catalogRarity, rarity === 'mythic' ? 'legendary' : rarity);
-      assert.equal(item.kind, MACHINES[id].kind);
+      assert.equal(item.kind, engineIds.has(item.itemId) ? 'engines' : 'parts');
+      assert.equal(item.category, item.kind === 'engines' ? 'crate_motor' : byId.get(item.itemId).category);
       assert.ok(FINISHES[item.finishId].rarities.includes(rarity));
       if (FINISHES[item.finishId].editionOnly) assert.ok(item.edition);
     }
@@ -169,12 +193,14 @@ test('09-03 default editions reference real items, valid finishes and independen
 });
 
 test('09-03 allocator issues 1..cap once each, never exceeds cap, then redistributes the odds', () => {
-  for (const [machineId, spins] of [['vault_crate', 3000], ['legend_engine', 1500]]) {
+  for (const [machineId, spins] of [['vault_crate', 3000], ['pro_crate', 6000]]) {
     for (const opts of [{ visuals: false }, { visuals: false, requireEdition: true }]) {
       const { drops, state } = R.spinBatch(catalog, machineId, R.initialState(5), spins, opts);
       const serials = {};
       for (const { item } of drops) if (item.edition) (serials[item.edition.editionId] ||= []).push(item.edition.serial);
-      const relevant = state.editions.filter(e => e.kind === MACHINES[machineId].kind);
+      const relevant = state.editions; // Parts and engine editions share every crate.
+      assert.ok(serials.ed_founders_v10.length > 0);
+      assert.ok(drops.every(d => d.item.edition?.editionId !== 'ed_founders_v10' || d.item.itemId === 'eng_f1_v10' && d.item.kind === 'engines' && d.rarity === 'legendary'));
       for (const e of relevant) {
         assert.ok(e.issued <= e.cap);
         assert.deepEqual(serials[e.id] || [], Array.from({ length: e.issued }, (_, i) => i + 1));
@@ -215,7 +241,7 @@ test('09-03 a salvaged serial is retired and unserialized drops continue after a
 });
 
 test('empty tier pools redistribute, category filters apply or fall back, and empty machines are rejected', () => {
-  const noRare = { ...catalog, parts: catalog.parts.filter(p => p.rarity !== 'rare') };
+  const noRare = { ...catalog, parts: catalog.parts.filter(p => p.rarity !== 'rare'), engines: catalog.engines.filter(p => p.rarity !== 'rare') };
   const e = R.effectiveOdds('street_crate', R.initialState(), undefined, { catalog: noRare });
   assert.deepEqual(e.exhausted.map(x => [x.rarity, x.reason]), [['rare', 'empty_pool']]);
   close(e.odds.common, 0.58 / 0.895);
@@ -231,6 +257,20 @@ test('empty tier pools redistribute, category filters apply or fall back, and em
   const methanol = R.spinBatch(catalog, 'pro_crate', R.initialState(3), 100, { category: 'methanol', visuals: false }).drops;
   for (const d of methanol) assert.equal(d.categoryFallback, d.item.category !== 'methanol');
   assert.ok(methanol.some(d => d.categoryFallback) && methanol.some(d => !d.categoryFallback));
+  // One empty side is not an empty tier. The other side fills it.
+  const engineRares = { ...catalog, parts: noRare.parts };
+  assert.deepEqual(R.effectiveOdds('street_crate', R.initialState(), undefined, { catalog: engineRares }).exhausted, []);
+  const rares = R.spinBatch(engineRares, 'street_crate', R.initialState(4), 300, { visuals: false }).drops.filter(d => d.rarity === 'rare');
+  assert.ok(rares.length > 10 && rares.every(d => d.item.kind === 'engines'));
+  for (const d of R.spinBatch(catalog, 'street_crate', R.initialState(3), 200, { category: 'crate_motor' }).drops) {
+    assert.deepEqual([d.item.kind, d.item.category], ['engines', 'crate_motor']);
+    // No engine has a Mythic edition, so while part editions are open that tier pays an unserialized Mythic engine.
+    assert.equal(d.categoryFallback, false);
+    assert.ok(d.tape.every(c => c.category === 'crate_motor'));
+  }
+  // Editions respect the category too.
+  const v10s = R.spinBatch(catalog, 'vault_crate', R.initialState(3), 400, { category: 'crate_motor', visuals: false }).drops.filter(d => d.item.edition);
+  assert.ok(v10s.length > 0 && v10s.every(d => d.item.edition.editionId === 'ed_founders_v10'));
   assert.throws(() => R.spin({ parts: [], engines: [] }, 'street_crate', R.initialState()), code('MACHINE_EMPTY'));
   assert.throws(() => R.effectiveOdds('nope', R.initialState()), code('UNKNOWN_MACHINE'));
   assert.throws(() => R.spinBatch(catalog, 'street_crate', R.initialState(), 0), code('BAD_COUNT'));
@@ -319,7 +359,7 @@ test('salvageItem pays the published amount and autoSalvageDuplicates never touc
 
 // ---- 6. 09-05 audit, pity, visuals, crafting, determinism ----
 
-test('09-05 50,000-spin audit without pity is within 0.5 points of published odds on every tier', () => {
+test('09-05 50,000-spin audit without pity is within 0.5 points of published odds and Crate Motor rate', () => {
   for (const id of machineIds) {
     const a = R.runOddsAudit(catalog, id, 50000, 1, { pity: false });
     assert.equal(total(a.counts), 50000);
@@ -332,17 +372,51 @@ test('09-05 50,000-spin audit without pity is within 0.5 points of published odd
     assert.deepEqual(a.pityTriggers, { rare: 0, epic: 0, legendary: 0 });
     const epic = atLeast(MACHINES[id].odds, 'epic');
     if (epic) assert.ok(Math.abs(a.meanSpinsToEpic * epic - 1) < 0.1); else assert.equal(a.meanSpinsToEpic, null);
-    console.log(`     ${id.padEnd(16)} max error ${a.maxErrorPct.toFixed(3)} points`);
+    assert.ok(Math.abs(a.motorRate - R.MOTOR_WEIGHT[id]) * 100 <= 0.5 && a.motorErrorPct <= 0.5, `${id} motors ${a.motorRate}`);
+    assert.equal(a.motorWeight, R.MOTOR_WEIGHT[id]);
+    close(total(a.motorCounts) / 50000, a.motorRate);
+    console.log(`     ${id.padEnd(13)} rarity max error ${a.maxErrorPct.toFixed(3)} points | motors ${(a.motorRate * 100).toFixed(3)}% (expected ${(a.expectedMotorRate * 100).toFixed(3)}%)`);
   }
 });
 
 test('09-05 a 500,000-spin audit is within 0.25 points, so the result does not depend on a lucky seed', () => {
-  for (const id of machineIds) assert.ok(R.runOddsAudit(catalog, id, 500000, 2026, { pity: false }).maxErrorPct <= 0.25, id);
+  for (const id of machineIds) {
+    const a = R.runOddsAudit(catalog, id, 500000, 2026, { pity: false });
+    assert.ok(a.maxErrorPct <= 0.25, id);
+    assert.ok(a.motorErrorPct <= 0.25 && Math.abs(a.motorRate - R.MOTOR_WEIGHT[id]) * 100 <= 0.25, `${id} motors ${a.motorRate}`);
+    // The share holds inside every tier with enough drops to measure, not only on average.
+    for (const [r, n] of Object.entries(a.counts)) if (n > 20000) assert.ok(Math.abs(a.motorRateByRarity[r] - R.MOTOR_WEIGHT[id]) < 0.01, `${id} ${r}`);
+    console.log(`     ${id.padEnd(13)} rarity max error ${a.maxErrorPct.toFixed(3)} points | motors ${(a.motorRate * 100).toFixed(3)}% (expected ${(a.expectedMotorRate * 100).toFixed(3)}%)`);
+  }
+});
+
+test('no body panel ever drops, shows on a tape, carries an edition or crafts, and every other item can drop', () => {
+  assert.equal(panels.length, 9);
+  const seen = new Set();
+  for (const id of machineIds) {
+    const { drops } = R.spinBatch(catalog, id, R.initialState(61), 700), more = R.spinBatch(catalog, id, R.initialState(62), 6000, { visuals: false }).drops;
+    for (const d of drops) for (const c of d.tape) { assert.ok(!isPanel(byId.get(c.itemId)), c.itemId); seen.add(c.itemId); }
+    for (const d of [...drops, ...more]) { assert.ok(!isPanel(d.item.spec), d.item.itemId); seen.add(d.item.itemId); }
+  }
+  assert.equal(seen.size, 286 + 31);
+  for (const p of panels) for (const rarity of [undefined, p.rarity, 'mythic']) for (const kind of [undefined, 'parts']) {
+    assert.throws(() => R.craftItem(catalog, with_({ credits: 1e6 }), { itemId: p.id, finishId: 'satin_matte', rarity, kind }),
+      error => error instanceof RangeError && error.code === 'EXCLUDED_FROM_RARITY');
+  }
+  assert.equal(R.craftItem(catalog, with_({ credits: 1e6 }), { itemId: 'intake_carbon_plenum', finishId: Object.values(FINISHES)
+    .find(f => !f.editionOnly && f.rarities.includes(byId.get('intake_carbon_plenum').rarity)).id }).item.itemId, 'intake_carbon_plenum');
+  const editions = [{ id: 'ed_hood', kind: 'parts', itemId: 'weight_reduction_carbon_fiber_hood', rarity: 'rare', finishId: 'anodized_ember', cap: 50, issued: 0 }];
+  assert.ok(R.spinBatch(catalog, 'vault_crate', R.initialState(3, { editions }), 500, { visuals: false }).drops.every(d => !d.item.edition));
+  // A panel owned in an older save can be salvaged but not worked on.
+  const old = with_({ cash: 1e6, credits: 1e6, owned: [{ instanceId: 'item-1', itemId: panels[0].id, kind: 'parts', rarity: panels[0].rarity, finishId: 'satin_matte', edition: null }] });
+  for (const call of [R.reforgeItem, R.gradeUpItem]) assert.throws(() => call(catalog, old, 'item-1'), code('EXCLUDED_FROM_RARITY'));
+  assert.equal(R.salvageItem(old, 'item-1').state.owned.length, 0);
 });
 
 test('09-05 with pity on, results match the average effective odds and the audit equals real spins', () => {
-  for (const id of partsCrates) {
+  for (const id of machineIds) {
     const a = R.runOddsAudit(catalog, id, 50000, 1);
+    assert.ok(a.motorErrorPct <= 0.5, id);
     assert.equal(a.pity, true);
     close(total(a.expected), 1, 1e-6);
     assert.ok(a.maxExpectedErrorPct <= 0.5, `${id} ${a.maxExpectedErrorPct}`);
@@ -354,7 +428,7 @@ test('09-05 with pity on, results match the average effective odds and the audit
 
 test('09-05 hard pity guarantees Rare+ by spin 5, Epic+ by spin 12 and Legendary+ by spin 40', () => {
   const limits = { rare: 5, epic: 12, legendary: 40 }, longest = { rare: 0, epic: 0, legendary: 0 }, fired = new Set();
-  for (const id of partsCrates) for (let seed = 1; seed <= 40; seed++) {
+  for (const id of machineIds) for (let seed = 1; seed <= 40; seed++) {
     const dry = { rare: 0, epic: 0, legendary: 0 };
     const { drops, state } = R.spinBatch(catalog, id, R.initialState(seed), 600, { visuals: false });
     for (const d of drops) {
@@ -378,11 +452,19 @@ test('09-05 hard pity guarantees Rare+ by spin 5, Epic+ by spin 12 and Legendary
   }
 });
 
-test('engine crates and pity-off spins neither build nor spend pity', () => {
+test('the three crates share one set of pity counters, and pity-off spins neither build nor spend pity', () => {
   const s = with_({ sinceRare: 2, sinceEpic: 5, sinceLegendary: 30 });
-  for (const [id, opts] of [['junkyard_engine', {}], ['street_crate', { pity: false }]]) {
-    const { state } = R.spinBatch(catalog, id, s, 50, { ...opts, visuals: false });
+  for (const id of machineIds) {
+    const { state } = R.spinBatch(catalog, id, s, 50, { pity: false, visuals: false });
     assert.deepEqual([state.sinceRare, state.sinceEpic, state.sinceLegendary], [2, 5, 30]);
+  }
+  let state = R.initialState(17), dry = 0;
+  for (let i = 0; i < 600; i++) {
+    const r = R.spin(catalog, machineIds[i % 3], state, { visuals: false });
+    dry = RARITIES[r.drop.rarity].rank >= 4 ? 0 : dry + 1;
+    state = r.state;
+    assert.equal(state.sinceEpic, dry);
+    assert.ok(dry < 12);
   }
 });
 
@@ -406,15 +488,21 @@ test('09-05 the 56-card tape shows the exact drop at index 44 and only attainabl
   }
 });
 
-test('09-05 tape neighbors follow the virtual reel weights with no inflated near misses', () => {
-  for (const id of ['street_crate', 'legend_engine']) {
+test('09-05 tape neighbors follow the reel and Crate Motor weights with no inflated near misses', () => {
+  for (const id of machineIds) {
     const { drops } = R.spinBatch(catalog, id, R.initialState(3), 2000, { pity: false }), odds = MACHINES[id].odds;
-    const all = {}, beside = {};
+    const all = {}, beside = {}, reel = { n: 0, motors: 0 };
+    let motors = 0;
     for (const d of drops) d.tape.forEach((c, i) => {
       if (i === 44) return;
       all[c.rarity] = (all[c.rarity] || 0) + 1;
+      if (c.kind === 'engines') motors++;
+      assert.equal(c.kind === 'engines', c.category === 'crate_motor');
       if (i === 43 || i === 45) beside[c.rarity] = (beside[c.rarity] || 0) + 1;
     });
+    for (const d of drops) d.reels.strips[0].forEach((stop, i) => { if (i !== d.reels.stopIndex) { reel.n++; if (stop.value === 'crate_motor') reel.motors++; } });
+    assert.ok(Math.abs(motors / 110000 - R.MOTOR_WEIGHT[id]) < 0.01, `${id} tape motors ${motors / 110000}`);
+    assert.ok(Math.abs(reel.motors / reel.n - R.MOTOR_WEIGHT[id]) < 0.01, `${id} reel motors ${reel.motors / reel.n}`);
     for (const r of Object.keys(odds)) {
       assert.ok(Math.abs((all[r] || 0) / 110000 - odds[r]) < 0.01, `${id} ${r}`);
       assert.ok(Math.abs((beside[r] || 0) / 4000 - odds[r]) < 0.035, `${id} beside ${r}`);
@@ -531,24 +619,34 @@ const rich = (seed = 1) => R.initialState(seed, { cash: 1e9, credits: 1e9 });
 const craftOf = (state, rarity, itemId = catalog.parts.find(p => p.rarity === rarity).id) => R.craftItem(catalog, state, { itemId, rarity,
   finishId: Object.values(FINISHES).find(f => !f.editionOnly && f.rarities.includes(rarity)).id });
 
-test('prefixes shift no outcome: items, finishes, serials, pity and visuals match the release before prefixes', () => {
-  const results = machineIds.map(id => {
-    const { drops, state } = R.spinBatch(catalog, id, R.initialState(4242), 400);
+// rarity.js on its own, as a page that forgot modifiers.js would load it.
+function bareRarity() {
+  const box = vm.createContext({});
+  vm.runInContext(fs.readFileSync(require.resolve('./rarity.js'), 'utf8'), box);
+  return box.CinderRarity;
+}
+test('prefixes shift no outcome: items, finishes, serials, pity and visuals are the same with and without modifiers.js', () => {
+  const run = A => machineIds.map(id => {
+    const { drops, state } = A.spinBatch(catalog, id, A.initialState(4242), 400);
     return [drops.map(d => [d.roll, d.rarity, d.item.itemId, d.item.finishId, d.item.edition, d.reels.matchCount,
       d.tape.map(c => c.itemId + c.finishId), d.reels.strips.map(s => s.map(x => x.value + x.tier))]),
     state.rngState, state.sinceRare, state.sinceEpic, state.sinceLegendary, state.credits, state.editions, state.discoveredIds];
   });
-  assert.equal(digest(results), '2fe5cea5bae7cb12'); // Recorded from commit a4090ae.
+  assert.equal(digest(run(bareRarity())), digest(run(R)));
+  assert.equal(digest(run(R)), 'c6653dcf8a8b8a8d'); // Recorded when the three unified crates replaced the six machines.
 });
 
-test('every drop, owned instance and craft carries a prefix from its own band', () => {
+test('every drop, owned instance and craft carries a prefix from a band its rarity can roll', () => {
   const defaults = R.initialState();
   assert.deepEqual([defaults.cash, defaults.reforges, defaults.gradeUps, R.initialState(1, { cash: 0 }).cash], [10000, 0, 0, 0]);
   for (const id of machineIds) {
     const { drops, state } = R.spinBatch(catalog, id, R.initialState(8), 300, { visuals: false }), seen = new Set();
     drops.forEach(({ item, rarity }, i) => {
-      assert.ok(poolIds(item).includes(item.modifier.id), item.itemId + ' ' + item.modifier.id);
-      assert.equal(item.modifier.band, rarity === 'mythic' ? 'legendary' : rarity);
+      const { band, upRolled, upRollSteps } = item.modifier;
+      assert.ok(poolIds(item, upRolled ? band : rarity).includes(item.modifier.id), item.itemId + ' ' + item.modifier.id);
+      assert.ok(band in M.UPROLL_ODDS[rarity]);
+      assert.equal(upRollSteps, rarity === 'mythic' ? 0 : RARITIES[band].rank - RARITIES[rarity].rank);
+      assert.equal(upRolled, upRollSteps > 0);
       assert.equal(item.reforgeCount, 0);
       assert.deepEqual([state.owned[i].modifier, state.owned[i].reforgeCount], [item.modifier, 0]);
       assert.deepEqual(item.spec, findEntry(item)); // The prefix is never baked into the spec.
@@ -565,17 +663,19 @@ test('every drop, owned instance and craft carries a prefix from its own band', 
   assert.equal(b.state.rngState, a.state.rngState);
 });
 
-test('initial prefixes are uniform over the published pool', () => {
+test('initial prefixes are uniform over the published pool of the rolled band', () => {
   const item = catalog.parts.find(p => p.subcategory === 'single_turbo' && p.rarity === 'common'), counts = {};
-  let s = rich();
+  let s = rich(), sleepers = 0;
   for (let i = 0; i < 4000; i++) {
     const made = craftOf({ ...s, owned: [] }, 'common', item.id);
-    counts[made.item.modifier.id] = (counts[made.item.modifier.id] || 0) + 1;
+    if (made.item.modifier.upRolled) sleepers++;
+    else counts[made.item.modifier.id] = (counts[made.item.modifier.id] || 0) + 1;
     s = made.state;
   }
   const pool = M.modifiersFor(item, 'parts', 'common');
   assert.equal(Object.keys(counts).length, pool.length);
-  for (const n of Object.values(counts)) assert.ok(Math.abs(n / 4000 - 1 / pool.length) < 0.03);
+  for (const n of Object.values(counts)) assert.ok(Math.abs(n / (4000 - sleepers) - 1 / pool.length) < 0.03);
+  assert.ok(Math.abs(sleepers / 4000 - 0.05) < 0.014, 'crafts up-roll at the same odds, got ' + sleepers / 4000);
 });
 
 test('Mythic drops roll only top Legendary prefixes and never exceed the Legendary ceiling', () => {
@@ -602,7 +702,9 @@ test('reforgeItem charges cash or credits, always changes the prefix and leaves 
     const other = paid === 'cash' ? 'credits' : 'cash';
     assert.equal(r.state[other], s[other]);
     assert.notEqual(r.item.modifier.id, was.modifier.id);
-    assert.ok(poolIds(was).includes(r.item.modifier.id));
+    assert.ok(r.item.modifier.band in M.UPROLL_ODDS[was.rarity]);
+    assert.ok(poolIds(was, r.item.modifier.upRolled ? r.item.modifier.band : was.rarity).includes(r.item.modifier.id));
+    assert.equal(r.downgradedUpRoll, was.modifier.upRolled && r.item.modifier.upRollSteps < was.modifier.upRollSteps);
     assert.deepEqual(r.previousModifier, was.modifier);
     assert.equal(r.prestigeGained, 0);
     const now = r.state.owned.find(i => i.instanceId === instanceId);
@@ -639,8 +741,8 @@ test('gradeUpItem climbs common to legendary at the published cost, then refuses
     const r = R.gradeUpItem(catalog, s, instanceId);
     assert.deepEqual([r.from, r.to, r.cost, r.prestigeGained], [from, to, { cash, credits }, 0]);
     assert.deepEqual([s.cash - r.state.cash, s.credits - r.state.credits, r.state.gradeUps - s.gradeUps], [cash, credits, 1]);
-    assert.equal(r.item.modifier.band, to);
-    assert.ok(poolIds(r.item).includes(r.item.modifier.id));
+    if (!r.keptUpRoll) assert.ok(r.item.modifier.band in M.UPROLL_ODDS[to]);
+    assert.ok(poolIds(r.item, r.item.modifier.band).includes(r.item.modifier.id));
     assert.deepEqual([r.item.rarity, r.item.catalogRarity, r.item.finishId, r.item.statMult], [to, 'common', item.finishId, 1]);
     assert.deepEqual(r.item.spec, findEntry(item));
     assert.ok(credits > RARITIES[to].salvageCredits - RARITIES[from].salvageCredits, 'grading up then salvaging must lose credits');
@@ -664,6 +766,104 @@ test('serialized editions can be reforged but never graded up, at any rarity', (
     assert.throws(() => R.gradeUpItem(catalog, state, i.instanceId), code('EDITION_LOCKED'));
     assert.deepEqual(R.reforgeItem(catalog, state, i.instanceId).item.edition, i.edition);
   }
+});
+
+test('sleeper up-rolls drop at the published odds and never reach Legendary from below', () => {
+  const seen = {};
+  for (const id of machineIds) for (let seed = 1; seed <= 24; seed++) {
+    for (const { rarity, item } of R.spinBatch(catalog, id, R.initialState(seed * 7919), 1000, { visuals: false, pity: false }).drops) {
+      const row = seen[rarity] ||= { n: 0 };
+      row.n++;
+      row[item.modifier.band] = (row[item.modifier.band] || 0) + 1;
+    }
+  }
+  for (const r of RARITY_ORDER) {
+    const { n, ...bands } = seen[r], odds = M.UPROLL_ODDS[r];
+    assert.deepEqual(Object.keys(bands).sort(), Object.keys(odds).sort(), r);
+    for (const [band, p] of Object.entries(odds)) assert.ok(Math.abs(bands[band] / n - p) <= 4 * Math.sqrt(p * (1 - p) / n), `${r} to ${band}: ${bands[band]} of ${n}`);
+    console.log(`     ${r.padEnd(10)} ${Object.keys(odds).map(b => `${b} ${(bands[b] / n * 100).toFixed(2)}%`).join(', ')} of ${n}`);
+  }
+});
+
+/** An owned item of this rarity holding the first prefix of a band its part supports. */
+function owning(rarity, band, seed = 1, itemId = catalog.parts.find(p => p.subcategory === 'single_turbo' && p.rarity === rarity).id) {
+  const { state } = craftOf(rich(seed), rarity, itemId), item = state.owned[0];
+  item.modifier = M.markUpRoll(M.modifiersFor(findEntry(item), 'parts', band)[0], rarity);
+  return { state, id: item.instanceId, item };
+}
+
+test('gradeUpItem never downgrades a sleeper prefix and restates its steps', () => {
+  for (const [rarity, band, to, steps] of [['common', 'uncommon', 'uncommon', 0], ['common', 'rare', 'uncommon', 1], ['uncommon', 'rare', 'rare', 0],
+    ['uncommon', 'epic', 'rare', 1], ['rare', 'epic', 'epic', 0]]) {
+    const { state, id, item } = owning(rarity, band), r = R.gradeUpItem(catalog, state, id);
+    assert.deepEqual([r.keptUpRoll, r.to], [true, to]);
+    assert.deepEqual(r.item.modifier, { ...item.modifier, upRolled: steps > 0, upRollSteps: steps });
+    assert.deepEqual(r.state.owned[0].modifier, r.item.modifier);
+  }
+  // Below the new band the item rolls fresh, with a sleeper chance of its own.
+  let sleepers = 0;
+  for (let seed = 1; seed <= 2000; seed++) {
+    const { state, id } = owning('common', 'common', seed), r = R.gradeUpItem(catalog, state, id);
+    assert.equal(r.keptUpRoll, false);
+    assert.ok(r.item.modifier.band in M.UPROLL_ODDS.uncommon);
+    if (r.item.modifier.upRolled) sleepers++;
+  }
+  assert.ok(Math.abs(sleepers / 2000 - 0.05) < 0.02, sleepers / 2000);
+  // Prefixes saved before up-rolls existed have no flags and still work.
+  const old = owning('common', 'common');
+  delete old.item.modifier.upRolled;
+  delete old.item.modifier.upRollSteps;
+  assert.equal(R.gradeUpItem(catalog, old.state, old.id).keptUpRoll, false);
+});
+
+test('reforgeItem uses UPROLL_ODDS, reports a lost sleeper and never repeats a prefix', () => {
+  const bands = { uncommon: 0, rare: 0, epic: 0 };
+  for (let seed = 1; seed <= 3000; seed++) {
+    const { state, id, item } = owning('uncommon', 'rare', seed), r = R.reforgeItem(catalog, state, id), { band } = r.item.modifier;
+    bands[band]++;
+    assert.notEqual(r.item.modifier.id, item.modifier.id);
+    assert.equal(r.downgradedUpRoll, band === 'uncommon');
+  }
+  for (const [band, p] of Object.entries(M.UPROLL_ODDS.uncommon)) assert.ok(Math.abs(bands[band] / 3000 - p) <= 4 * Math.sqrt(p * (1 - p) / 3000), band);
+  const plain = owning('uncommon', 'uncommon');
+  assert.equal(R.reforgeItem(catalog, plain.state, plain.id).downgradedUpRoll, false);
+  for (const rarity of ['rare', 'epic']) for (let seed = 1; seed <= 500; seed++) {
+    const { state, id } = owning(rarity, rarity, seed);
+    assert.notEqual(R.reforgeItem(catalog, state, id).item.modifier.band, 'legendary');
+  }
+});
+
+test('auto-salvage and salvageDuplicates never lose a sleeper to a plain duplicate', () => {
+  let sleepers = 0, salvaged = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const { drops, state } = R.spinBatch(catalog, 'street_crate', R.initialState(seed), 2500, { visuals: false, autoSalvageDuplicates: true });
+    const owned = new Set(state.owned.map(i => i.instanceId));
+    for (const d of drops) {
+      if (d.autoSalvaged) salvaged++;
+      if (!d.item.modifier.upRolled) continue;
+      sleepers++;
+      assert.ok(!d.autoSalvaged && owned.has(d.item.instanceId));
+    }
+    // After a cleanup every item and finish still has a copy in its best band.
+    const best = list => list.reduce((map, i) => {
+      const key = i.itemId + '::' + i.finishId;
+      map[key] = Math.max(map[key] || 0, RARITIES[i.rarity].rank, RARITIES[i.modifier.band].rank);
+      return map;
+    }, {});
+    assert.deepEqual(best(R.salvageDuplicates(state).state.owned), best(state.owned));
+  }
+  assert.ok(sleepers > 300 && salvaged > 3000);
+
+  const turbo = catalog.parts.find(p => p.subcategory === 'single_turbo'), pool = band => M.modifiersFor(turbo, 'parts', band).sort((a, b) => M.scoreModifier(a) - M.scoreModifier(b));
+  const make = (n, rarity, modifier, edition = null) => ({ instanceId: 'x' + n, itemId: 'a', finishId: 'satin_matte', rarity, edition, modifier: M.markUpRoll(modifier, rarity), reforgeCount: 0 });
+  const kept = (...owned) => R.salvageDuplicates(with_({ owned })).state.owned.map(i => i.instanceId);
+  const sleeper = make(1, 'common', pool('rare')[0]); // The weakest Rare prefix.
+  assert.deepEqual(kept(sleeper, make(2, 'common', pool('common').at(-1))), ['x1']);
+  assert.deepEqual(kept(make(2, 'common', pool('common').at(-1)), sleeper), ['x1']);
+  assert.deepEqual(kept(sleeper, make(2, 'uncommon', pool('uncommon').at(-1))), ['x1']);
+  assert.deepEqual(kept(sleeper, make(2, 'rare', pool('rare').at(-1))), ['x2']); // Same band, better prefix.
+  assert.deepEqual(kept(sleeper, make(2, 'rare', pool('rare')[0])), ['x2']); // Same prefix, higher rarity.
+  assert.deepEqual(kept(sleeper, make(2, 'common', pool('common')[0], { editionId: 'e', serial: 1, cap: 1 })), ['x2']);
 });
 
 test('09-04 reforge, grade-up, salvage and re-craft loops earn no prestige and no credits', () => {
@@ -726,13 +926,14 @@ test('shop calls return plain JSON and never mutate the state or the catalog', (
 });
 
 test('without modifiers.js drops still work, carry no prefix and the shop explains why it is closed', () => {
-  const box = vm.createContext({});
-  vm.runInContext(fs.readFileSync(require.resolve('./rarity.js'), 'utf8'), box);
-  const V = box.CinderRarity, batch = V.spinBatch(catalog, 'vault_crate', V.initialState(3), 200, { autoSalvageDuplicates: true });
+  const V = bareRarity(), batch = V.spinBatch(catalog, 'vault_crate', V.initialState(3), 200, { autoSalvageDuplicates: true });
   assert.ok(batch.drops.every(d => d.item.modifier === null && d.item.reforgeCount === 0));
   const withPrefixes = R.spinBatch(catalog, 'vault_crate', R.initialState(3), 200);
   const ids = b => b.drops.map(d => d.item.itemId).join();
   assert.equal(ids(batch), ids(withPrefixes));
+  // Its built-in copy of the body panel rule matches modifiers.js.
+  for (const p of panels) assert.throws(() => V.craftItem(catalog, batch.state, { itemId: p.id, finishId: 'satin_matte' }), error => error.code === 'EXCLUDED_FROM_RARITY');
+  assert.deepEqual(panels.map(p => p.id), catalog.parts.filter(p => !M.isDropEligible(p, 'parts')).map(p => p.id));
   V.salvageDuplicates(batch.state);
   const id = batch.state.owned[0].instanceId;
   for (const call of [V.reforgeItem, V.gradeUpItem]) assert.throws(() => call(catalog, batch.state, id), error => error.code === 'MODIFIERS_UNAVAILABLE');

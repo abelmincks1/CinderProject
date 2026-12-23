@@ -5,6 +5,7 @@
    Every outcome comes from effectiveOdds() plus the seeded generator held in state.rngState. Tape and reel
    visuals use a forked generator, so drawing or skipping them never changes a result.
    Prefixes also use a forked generator, so rolling, reforging or grading up never changes a later drop.
+   Every crate drops parts and swap engines together. Body panels are cash-shop items and never drop or craft.
    In a browser, load modifiers.js first. Without it items carry modifier: null and the machine shop is closed.
    Serial numbers are unique within one state. A global production cap needs one server-owned state.
    Machines have no price. The caller charges for a spin unless drop.usedRespinToken is true. */
@@ -61,26 +62,21 @@ const openFinishes = freeze(Object.fromEntries(RARITY_ORDER.map(r =>
 
 // Every published weight is a whole number of thousandths, so a 1000-stop reel states the odds exactly.
 const REEL_STOPS = 1000;
-function machine(id, name, kind, description, odds) {
+// Share of each tier's unserialized drops that are Crate Motors. The rarity roll comes first, so this never changes rarity odds.
+const MOTOR_WEIGHT = freeze({ street_crate: 0.08, pro_crate: 0.10, vault_crate: 0.12 });
+function machine(id, name, description, odds) {
   const stops = Object.fromEntries(Object.entries(odds).map(([r, p]) => [r, Math.round(p * REEL_STOPS)]));
   const oneIn = Object.fromEntries(Object.entries(odds).map(([r, p]) => [r, Math.round(100 / p) / 100]));
-  return [id, { id, name, kind, description, pityEnabled: kind === 'parts', odds,
+  return [id, { id, name, kind: 'unified', description, pityEnabled: true, motorWeight: MOTOR_WEIGHT[id], odds,
     virtualReel: { totalStops: REEL_STOPS, stops, oneIn } }];
 }
 const MACHINES = freeze(Object.fromEntries([
-  machine('street_crate', 'Street Crate', 'parts', 'Every tier, weighted toward everyday parts.',
+  machine('street_crate', 'Street Crate', 'Every tier, weighted toward everyday parts. 8% Crate Motors.',
     { common: 0.58, uncommon: 0.27, rare: 0.105, epic: 0.035, legendary: 0.009, mythic: 0.001 }),
-  machine('pro_crate', 'Pro Crate', 'parts', 'No Common parts. Better odds from Rare up.',
+  machine('pro_crate', 'Pro Crate', 'No Common items. Better odds from Rare up. 10% Crate Motors.',
     { uncommon: 0.42, rare: 0.35, epic: 0.16, legendary: 0.062, mythic: 0.008 }),
-  machine('vault_crate', 'Vault Crate', 'parts', 'Rare or better on every spin.',
-    { rare: 0.44, epic: 0.36, legendary: 0.165, mythic: 0.035 }),
-  // Engine odds copy engine_swaps.json engine_crate_tiers. The tests compare them with that file.
-  machine('junkyard_engine', 'Junkyard Crate', 'engines', 'Budget swap engines.',
-    { common: 0.70, uncommon: 0.25, rare: 0.05 }),
-  machine('builder_engine', 'Builder Crate', 'engines', 'Solid swap engines for a serious build.',
-    { uncommon: 0.45, rare: 0.40, epic: 0.15 }),
-  machine('legend_engine', 'Legend Crate', 'engines', 'Rare or better swap engines.',
-    { rare: 0.45, epic: 0.40, legendary: 0.15 })
+  machine('vault_crate', 'Vault Crate', 'Rare or better on every spin. 12% Crate Motors.',
+    { rare: 0.44, epic: 0.36, legendary: 0.165, mythic: 0.035 })
 ]));
 
 // Counters hold dry spins so far. softFrom adds softStep (probability points) to the tier-or-better chance,
@@ -145,7 +141,7 @@ function mulberry32(seed) {
     state: () => a
   };
 }
-// One separate draw per item and shop visit. It reads the seed but never moves rngState, so drop odds cannot shift.
+// Separate { uPick, uBand } draws per item and shop visit. They read the seed but never move rngState, so drop odds cannot shift.
 function modifierDraw(s, instanceNum, visit) {
   let h = 0x43494E44;
   for (const part of [s.seed >>> 0, instanceNum, visit]) {
@@ -153,7 +149,8 @@ function modifierDraw(s, instanceNum, visit) {
     h = Math.imul(h ^ (h >>> 13), 0xC2B2AE35);
     h ^= h >>> 16;
   }
-  return mulberry32(h).next();
+  const rng = mulberry32(h);
+  return { uPick: rng.next(), uBand: rng.next() };
 }
 const at = (list, u) => list[Math.floor(u * list.length)];
 function pickWeighted(weights, u) {
@@ -169,7 +166,8 @@ function pickWeighted(weights, u) {
 
 // ---- Catalog access ----
 
-const categoryOf = (entry, kind) => kind === 'engines' ? entry.layout : entry.category;
+const CRATE_MOTOR = 'crate_motor';
+const categoryOf = (entry, kind) => kind === 'engines' ? CRATE_MOTOR : entry.category;
 const nameOf = (entry, kind) => kind === 'engines' ? entry.game_name : entry.name;
 function categoryLabel(category) {
   if (category === 'ecu') return 'ECU';
@@ -177,42 +175,52 @@ function categoryLabel(category) {
 }
 const kindOf = kind => ({ part: 'parts', parts: 'parts', engine: 'engines', engines: 'engines' })[kind]
   || fail('UNKNOWN_KIND', 'Unknown item kind ' + kind);
+// The same rule as modifiers.js, kept here so body panels stay out even when that file is not loaded. The tests compare the two.
+const BODY_SLOTS = ['hood', 'trunk', 'doors', 'bumpers', 'windows', 'interior', 'scoop'];
+const isEligible = Mods ? Mods.isDropEligible
+  : (entry, kind) => kind === 'engines' || !(entry.subcategory === 'weight_reduction' && BODY_SLOTS.includes(entry.slot));
 // The catalogs stop at Legendary, so Mythic is an edition grade over Legendary items until native ones exist.
 function poolsOf(catalog, kind) {
   const pools = Object.fromEntries(RARITY_ORDER.map(r => [r, []]));
   for (const entry of Object.values((catalog && catalog[kind]) || {})) {
-    if (own(pools, entry.rarity)) pools[entry.rarity].push(entry);
+    if (own(pools, entry.rarity) && isEligible(entry, kind)) pools[entry.rarity].push(entry);
   }
   if (!pools.mythic.length) pools.mythic = pools.legendary;
   return pools;
 }
+const KINDS = ['parts', 'engines'];
+const cratePools = catalog => ({ parts: poolsOf(catalog, 'parts'), engines: poolsOf(catalog, 'engines') });
 function machineOf(id) {
   return own(MACHINES, id) ? MACHINES[id] : fail('UNKNOWN_MACHINE', 'Unknown machine ' + id);
 }
 
 // ---- Odds ----
 
-// What each tier can currently pay. The roll, the visuals and the published odds all read this.
+/* What each tier can currently pay. The roll, the visuals and the published odds all read this.
+   items holds the parts and the engines separately. motorWeight is the engine share of a drop that is not an edition:
+   the crate's own weight, or 0 or 1 when only one kind is available. */
 function tiersOf(m, editions, opts, pools) {
   return Object.fromEntries(Object.keys(m.odds).map(rarity => {
-    const all = editions.filter(e => e.kind === m.kind && e.rarity === rarity);
-    const itemOf = e => pools && pools[rarity].find(p => p.id === e.itemId);
-    let items = pools ? pools[rarity] : [];
+    const all = editions.filter(e => KINDS.includes(e.kind) && e.rarity === rarity);
+    const itemOf = e => pools && pools[e.kind][rarity].find(p => p.id === e.itemId);
+    let items = { parts: pools ? pools.parts[rarity] : [], engines: pools ? pools.engines[rarity] : [] };
+    const isEmpty = lists => !lists.parts.length && !lists.engines.length;
     let open = all.filter(e => e.issued < e.cap && (!pools || itemOf(e)));
     const editionRequired = !!opts.requireEdition && all.length > 0;
-    const reason = pools && !items.length ? 'empty_pool'
+    const reason = pools && isEmpty(items) ? 'empty_pool'
       : editionRequired && !open.length ? 'editions_exhausted' : null;
     let categoryFallback = false;
     if (opts.category && pools) {
-      const matches = p => categoryOf(p, m.kind) === opts.category;
-      const openMatches = open.filter(e => matches(itemOf(e)));
-      categoryFallback = !(editionRequired ? openMatches : items.filter(matches)).length;
+      const openMatches = open.filter(e => categoryOf(itemOf(e), e.kind) === opts.category);
+      const matches = Object.fromEntries(KINDS.map(k => [k, items[k].filter(p => categoryOf(p, k) === opts.category)]));
+      categoryFallback = editionRequired ? !openMatches.length : isEmpty(matches);
       if (!categoryFallback) {
-        items = items.filter(matches);
+        items = matches;
         open = openMatches;
       }
     }
-    return [rarity, { items, open, reason, categoryFallback,
+    const motorWeight = !pools || items.parts.length && items.engines.length ? m.motorWeight : items.engines.length ? 1 : 0;
+    return [rarity, { items, open, reason, categoryFallback, motorWeight,
       editionChance: !open.length ? 0 : editionRequired ? 1 : EDITION_CHANCE[rarity] }];
   }));
 }
@@ -256,8 +264,15 @@ function oddsFor(m, state, tiers, opts) {
     }
   }
 
+  // Chance that a drop of each tier is a Crate Motor, numbered editions included.
+  const motorByRarity = Object.fromEntries(tierIds.map(r => {
+    const { open, editionChance, motorWeight, reason } = tiers[r];
+    const editionShare = open.length ? open.filter(e => e.kind === 'engines').length / open.length : 0;
+    return [r, reason ? 0 : editionChance * editionShare + (1 - editionChance) * motorWeight];
+  }));
   return { odds, baseOdds, total: 1, pityTriggered, softPity, exhausted, pityUnavailable,
-    editionChance: Object.fromEntries(tierIds.map(r => [r, tiers[r].editionChance])) };
+    editionChance: Object.fromEntries(tierIds.map(r => [r, tiers[r].editionChance])),
+    motorChance: { total: sum(tierIds.map(r => odds[r] * motorByRarity[r])), byRarity: motorByRarity } };
 }
 
 // Chance that all three reel tiers match: rarity roll, category badge and finish.
@@ -271,10 +286,11 @@ function jackpotChanceOf(m, tiers, odds) {
 
 /* The exact odds of the next spin. Pass opts.catalog to also detect empty tiers and category-limited editions.
    opts.requireEdition: a tier with editions drops only numbered copies and closes once they are all issued.
-   Tiers that never had an edition are unaffected. */
+   Tiers that never had an edition are unaffected.
+   motorChance.total is the chance of a Crate Motor on this spin. motorChance.byRarity is that chance once the tier is known. */
 function effectiveOdds(machineId, state, editions, opts = {}) {
   const m = machineOf(machineId), s = state || {};
-  const tiers = tiersOf(m, editions || s.editions || [], opts, opts.catalog ? poolsOf(opts.catalog, m.kind) : null);
+  const tiers = tiersOf(m, editions || s.editions || [], opts, opts.catalog ? cratePools(opts.catalog) : null);
   const result = oddsFor(m, s, tiers, opts);
   return { ...result, jackpotChance: jackpotChanceOf(m, tiers, result.odds) };
 }
@@ -283,14 +299,15 @@ function effectiveOdds(machineId, state, editions, opts = {}) {
 
 const keyOf = (itemId, finishId) => itemId + '::' + finishId;
 
-function pickPrize(tier, rarity, pools, uEdition, uItem, uFinish) {
+function pickPrize(tier, rarity, pools, uEdition, uMotor, uItem, uFinish) {
   if (uEdition < tier.editionChance) {
     const edition = at(tier.open, uItem);
-    return { entry: pools[rarity].find(p => p.id === edition.itemId), finishId: edition.finishId, edition };
+    return { kind: edition.kind, entry: pools[edition.kind][rarity].find(p => p.id === edition.itemId), finishId: edition.finishId, edition };
   }
-  return { entry: at(tier.items, uItem), finishId: at(openFinishes[rarity], uFinish), edition: null };
+  const kind = uMotor < tier.motorWeight ? 'engines' : 'parts';
+  return { kind, entry: at(tier.items[kind], uItem), finishId: at(openFinishes[rarity], uFinish), edition: null };
 }
-function makeCard(kind, rarity, { entry, finishId }, edition) {
+function makeCard(rarity, { kind, entry, finishId }, edition) {
   return { itemId: entry.id, kind, name: nameOf(entry, kind), category: categoryOf(entry, kind), rarity, finishId,
     finishLabel: FINISHES[finishId].label, color: RARITIES[rarity].color, tag: RARITIES[rarity].tag, edition };
 }
@@ -298,18 +315,20 @@ const categoryStop = (category, tier) => ({ kind: 'category', value: category, l
 const rarityStop = r => ({ kind: 'rarity', value: r, label: RARITIES[r].label, tier: r });
 const finishStop = id => ({ kind: 'finish', value: id, label: FINISHES[id].label, tier: FINISHES[id].homeRarity });
 
-// Neighbors are fresh honest draws. Only an adjacent repeat of the same item is redrawn, inside its own tier.
+// Neighbors are fresh honest draws. Only an adjacent repeat of the same item is redrawn. The redraw keeps the tier and the
+// part, motor or edition result, so the tape shows Crate Motors exactly as often as they drop.
 function buildVisuals(m, pools, tiers, winnerCard, reels, rng) {
   const weights = reelWeights(m, tiers);
   const neighbor = (previous, next) => {
     const rarity = pickWeighted(weights, rng.next());
+    const uEdition = rng.next(), uMotor = rng.next();
     let prize;
     for (let tries = 0; tries < 6; tries++) {
-      prize = pickPrize(tiers[rarity], rarity, pools, rng.next(), rng.next(), rng.next());
+      prize = pickPrize(tiers[rarity], rarity, pools, uEdition, uMotor, rng.next(), rng.next());
       if (prize.entry.id !== previous && prize.entry.id !== next) break;
     }
     const e = prize.edition;
-    return makeCard(m.kind, rarity, prize, e && { editionId: e.id, serial: null, cap: e.cap });
+    return makeCard(rarity, prize, e && { editionId: e.id, serial: null, cap: e.cap });
   };
   const tape = [];
   for (let i = 0; i < TAPE_LENGTH; i++) {
@@ -341,26 +360,33 @@ function creditSalvage(s, items, duplicates) {
 }
 const sameKey = (a, b) => a.itemId === b.itemId && a.finishId === b.finishId;
 const scoreOf = item => Mods ? Mods.scoreModifier(item.modifier) : 0;
-const firstModifier = (s, entry, kind, rarity, instanceNum) =>
-  Mods ? Mods.rollModifier(entry, kind, rarity, modifierDraw(s, instanceNum, 0)) : null;
+const bandRank = band => own(RARITIES, band) ? rankOf(band) : 0;
+const bandRankOf = item => item.modifier ? bandRank(item.modifier.band) : 0;
+// A sleeper counts as the tier of its prefix, so a plain copy never replaces it.
+const keepRankOf = item => Math.max(rankOf(item.rarity), bandRankOf(item));
+function firstModifier(s, entry, kind, rarity, instanceNum) {
+  if (!Mods) return null;
+  const { uPick, uBand } = modifierDraw(s, instanceNum, 0);
+  return Mods.rollModifier(entry, kind, rarity, uPick, uBand);
+}
 
 const catalogFields = entry => ({ catalogRarity: entry.rarity, statMult: 1, spec: clone(entry) });
 
-// Decides an outcome using exactly five draws. Changes only the generator, pity counters and edition counts.
+// Decides an outcome using exactly six draws. Changes only the generator, pity counters and edition counts.
 function rollOutcome(s, m, pools, opts) {
   const tiers = tiersOf(m, s.editions, opts, pools), odds = oddsFor(m, s, tiers, opts);
-  const rng = mulberry32(s.rngState), u = [rng.next(), rng.next(), rng.next(), rng.next(), rng.next()];
+  const rng = mulberry32(s.rngState), u = Array.from({ length: 6 }, () => rng.next());
   s.rngState = rng.state();
   s.totalSpins++;
   const rarity = pickWeighted(odds.odds, u[0]);
-  const prize = pickPrize(tiers[rarity], rarity, pools, u[1], u[2], u[3]);
+  const prize = pickPrize(tiers[rarity], rarity, pools, u[1], u[2], u[3], u[4]);
   let serial = null;
   if (prize.edition) serial = { editionId: prize.edition.id, serial: ++prize.edition.issued, cap: prize.edition.cap };
-  // Pity counts only spins that pity can affect, so engine crates neither build nor spend it.
+  // Pity counts only spins that pity can affect. All three crates share the counters.
   if (m.pityEnabled && opts.pity !== false) for (const [r, rule] of Object.entries(PITY_RULES)) {
     s[rule.counter] = rankOf(rarity) >= rankOf(r) ? 0 : s[rule.counter] + 1;
   }
-  return { tiers, odds, rarity, prize, serial, roll: u[0], uBadge: u[4] };
+  return { tiers, odds, rarity, prize, serial, roll: u[0], uBadge: u[5] };
 }
 
 function spinInto(s, m, pools, opts) {
@@ -372,10 +398,10 @@ function spinInto(s, m, pools, opts) {
   // Visuals need the tiers as they stood before this spin issued a serial.
   const before = opts.visuals === false ? null : tiersOf(m, clone(s.editions), opts, pools);
   const { tiers, odds, rarity, prize, serial, roll, uBadge } = rollOutcome(s, m, pools, opts);
-  const instanceNum = s.nextInstanceNum++, modifier = firstModifier(s, prize.entry, m.kind, rarity, instanceNum);
+  const instanceNum = s.nextInstanceNum++, modifier = firstModifier(s, prize.entry, prize.kind, rarity, instanceNum);
   // Only the winning card names a prefix. Tape neighbors have none because they were never rolled.
-  const card = { ...makeCard(m.kind, rarity, prize, serial), modifier, reforgeCount: 0 };
-  const instance = { instanceId: 'item-' + instanceNum, itemId: card.itemId, kind: m.kind, name: card.name,
+  const card = { ...makeCard(rarity, prize, serial), modifier, reforgeCount: 0 };
+  const instance = { instanceId: 'item-' + instanceNum, itemId: card.itemId, kind: card.kind, name: card.name,
     category: card.category, rarity, finishId: card.finishId, edition: serial && { ...serial }, source: m.id,
     modifier: clone(modifier), reforgeCount: 0 };
 
@@ -390,8 +416,9 @@ function spinInto(s, m, pools, opts) {
   }
 
   const isNewDiscovery = discover(s, card.itemId, card.finishId, rarity);
-  // A better prefix is not a duplicate, so auto-salvage never destroys the best roll.
-  const duplicate = s.owned.some(i => sameKey(i, instance) && rankOf(i.rarity) >= rankOf(rarity)
+  // A better prefix is not a duplicate, so auto-salvage never destroys the best roll. It never takes a sleeper at all.
+  const sleeper = !!modifier && modifier.upRolled;
+  const duplicate = !sleeper && s.owned.some(i => sameKey(i, instance) && keepRankOf(i) >= rankOf(rarity)
     && (i.edition || rankOf(i.rarity) > rankOf(rarity) || scoreOf(i) >= scoreOf(instance)));
   let autoSalvaged = null;
   if (opts.autoSalvageDuplicates && duplicate && !serial) autoSalvaged = { credits: creditSalvage(s, [instance], 1) };
@@ -417,7 +444,7 @@ function spinInto(s, m, pools, opts) {
 function spinBatch(catalog, machineId, state, count, opts = {}) {
   const m = machineOf(machineId);
   if (!Number.isInteger(count) || count < 1) fail('BAD_COUNT', 'Spin count must be a positive integer');
-  const pools = poolsOf(catalog, m.kind), next = clone(state), drops = [];
+  const pools = cratePools(catalog), next = clone(state), drops = [];
   for (let i = 0; i < count; i++) drops.push(spinInto(next, m, pools, opts));
   return { drops, state: next };
 }
@@ -437,10 +464,11 @@ function salvageItem(state, instanceId) {
   return { state: next, creditsAwarded, salvaged };
 }
 
-// Keeps every serialized copy. Without one, keeps the highest tier copy, then the best prefix, then the oldest.
+// Keeps every serialized copy. Without one, keeps the copy whose rarity or prefix band is highest, then the best prefix,
+// then the higher rarity, then the oldest.
 function betterCopy(a, b) {
   if (a.edition || b.edition) return !!a.edition - !!b.edition;
-  return rankOf(a.rarity) - rankOf(b.rarity) || scoreOf(a) - scoreOf(b);
+  return keepRankOf(a) - keepRankOf(b) || scoreOf(a) - scoreOf(b) || rankOf(a.rarity) - rankOf(b.rarity);
 }
 function salvageDuplicates(state) {
   const next = clone(state), kept = new Map();
@@ -457,10 +485,11 @@ function salvageDuplicates(state) {
 const entryOf = (catalog, kind, itemId) => Object.values((catalog && catalog[kind]) || {}).find(p => p.id === itemId);
 
 function craftItem(catalog, state, { itemId, finishId, rarity, kind } = {}) {
-  const kinds = kind ? [kindOf(kind)] : ['parts', 'engines'];
+  const kinds = kind ? [kindOf(kind)] : KINDS;
   const found = kinds.map(k => ({ k, entry: entryOf(catalog, k, itemId) })).find(f => f.entry);
   if (!found) fail('UNKNOWN_ITEM', 'Unknown item ' + itemId);
   const { k, entry } = found, tier = rarity || entry.rarity;
+  if (!isEligible(entry, k)) fail('EXCLUDED_FROM_RARITY', itemId + ' is a body panel. Body panels have no rarity and cannot be crafted');
   if (!own(RARITIES, tier) || !poolsOf(catalog, k)[tier].includes(entry)) {
     fail('INVALID_RARITY', itemId + ' cannot be crafted as ' + tier);
   }
@@ -486,6 +515,8 @@ function shopVisit(catalog, state, instanceId) {
   const next = clone(state), item = next.owned.find(i => i.instanceId === instanceId);
   if (!item) fail('UNKNOWN_INSTANCE', 'No owned item ' + instanceId);
   const entry = entryOf(catalog, item.kind, item.itemId) || fail('UNKNOWN_ITEM', 'Unknown item ' + item.itemId);
+  // A panel in an older save can still be salvaged.
+  if (!isEligible(entry, item.kind)) fail('EXCLUDED_FROM_RARITY', item.itemId + ' is a body panel and has no prefix to work on');
   return { next, item, entry, previousModifier: item.modifier || null };
 }
 // Saves from before the machine shop have no cash, so they start at zero here.
@@ -497,7 +528,8 @@ function pay(s, price) {
 }
 const shopDraw = (s, item) => modifierDraw(s, Number(item.instanceId.replace(/\D/g, '')), s.reforges + s.gradeUps);
 
-/* Rolls a different prefix from the item's own band. opts.currency: 'cash' (default) or 'credits'.
+/* Rolls a different prefix with the item's own UPROLL_ODDS. opts.currency: 'cash' (default) or 'credits'.
+   A sleeper prefix is not protected here. downgradedUpRoll is true when the visit replaced one with a lower band.
    Serialized items can be reforged. Rarity, finish, serial and prestige never change. */
 function reforgeItem(catalog, state, instanceId, opts = {}) {
   const currency = opts.currency ?? 'cash';
@@ -507,12 +539,15 @@ function reforgeItem(catalog, state, instanceId, opts = {}) {
   pay(next, cost);
   next.reforges = (next.reforges || 0) + 1;
   next.gradeUps = next.gradeUps || 0;
-  item.modifier = Mods.reforgeModifier(entry, item.kind, item.rarity, previousModifier && previousModifier.id, shopDraw(next, item));
+  const { uPick, uBand } = shopDraw(next, item), previousRank = bandRankOf(item);
+  item.modifier = Mods.reforgeModifier(entry, item.kind, item.rarity, previousModifier && previousModifier.id, uPick, uBand);
+  const downgradedUpRoll = previousRank > rankOf(item.rarity) && bandRankOf(item) < previousRank;
   item.reforgeCount = (item.reforgeCount || 0) + 1;
-  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, cost, previousModifier, prestigeGained: 0 };
+  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, cost, previousModifier, downgradedUpRoll, prestigeGained: 0 };
 }
 
 /* Raises an unserialized item one rarity and rolls a fresh prefix there, up to Legendary. Costs cash and Craft Credits.
+   A sleeper prefix already in the new band or above is kept as it is, and keptUpRoll is true.
    The finish stays, even one the new rarity cannot drop, so the discovery key is unchanged and no prestige is earned.
    Every step costs more Craft Credits than it adds to the salvage value. */
 function gradeUpItem(catalog, state, instanceId) {
@@ -524,8 +559,9 @@ function gradeUpItem(catalog, state, instanceId) {
   next.gradeUps = (next.gradeUps || 0) + 1;
   next.reforges = next.reforges || 0;
   item.rarity = info.to;
-  item.modifier = Mods.rollModifier(entry, item.kind, item.rarity, shopDraw(next, item));
-  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, from, to: info.to, cost, previousModifier, prestigeGained: 0 };
+  const keptUpRoll = bandRankOf(item) >= rankOf(item.rarity), { uPick, uBand } = shopDraw(next, item);
+  item.modifier = keptUpRoll ? Mods.markUpRoll(previousModifier, item.rarity) : Mods.rollModifier(entry, item.kind, item.rarity, uPick, uBand);
+  return { state: next, item: { ...clone(item), ...catalogFields(entry) }, from, to: info.to, cost, previousModifier, keptUpRoll, prestigeGained: 0 };
 }
 
 function prestigeSummary(state) {
@@ -549,33 +585,41 @@ function prestigeSummary(state) {
 
 /* Runs the live outcome code without inventory or visuals. empirical, published and expected are fractions.
    published is the machine's base table. expected averages the odds actually used, so it includes pity.
-   Compare maxErrorPct (percentage points) when pity is off, and maxExpectedErrorPct when it is on. */
+   Compare maxErrorPct (percentage points) when pity is off, and maxExpectedErrorPct when it is on.
+   motorRate is the share of drops that were Crate Motors. expectedMotorRate averages motorChance.total, so it includes editions.
+   motorRateByRarity is null for a tier that never dropped. */
 function runOddsAudit(catalog, machineId, spins = 10000, seed = 1, opts = {}) {
   const m = machineOf(machineId), tierIds = Object.keys(m.odds);
   if (!Number.isInteger(spins) || spins < 1) fail('BAD_COUNT', 'Spin count must be a positive integer');
-  const s = initialState(seed, { editions: opts.editions }), pools = poolsOf(catalog, m.kind);
+  const s = initialState(seed, { editions: opts.editions }), pools = cratePools(catalog);
   const zero = () => Object.fromEntries(tierIds.map(r => [r, 0]));
-  const counts = zero(), expected = zero(), pityTriggers = { rare: 0, epic: 0, legendary: 0 };
+  const counts = zero(), motorCounts = zero(), expected = zero(), pityTriggers = { rare: 0, epic: 0, legendary: 0 };
   const hits = { epic: 0, legendary: 0 }, last = { epic: 0, legendary: 0 };
+  let expectedMotorRate = 0;
   for (let i = 1; i <= spins; i++) {
-    const { rarity, odds } = rollOutcome(s, m, pools, opts);
+    const { rarity, odds, prize } = rollOutcome(s, m, pools, opts);
     counts[rarity]++;
+    if (prize.kind === 'engines') motorCounts[rarity]++;
+    expectedMotorRate += odds.motorChance.total / spins;
     for (const r of tierIds) expected[r] += odds.odds[r] / spins;
     if (odds.pityTriggered) pityTriggers[odds.pityTriggered]++;
     for (const r of ['epic', 'legendary']) if (rankOf(rarity) >= rankOf(r)) { hits[r]++; last[r] = i; }
   }
   const empirical = Object.fromEntries(tierIds.map(r => [r, counts[r] / spins]));
   const worst = target => Math.max(...tierIds.map(r => Math.abs(empirical[r] - target[r]) * 100));
+  const motorRate = sum(Object.values(motorCounts)) / spins;
   const mean = r => hits[r] ? last[r] / hits[r] : null; // Mean gap between tier-or-better hits.
   return {
     machineId, spins, seed, pity: m.pityEnabled && opts.pity !== false, counts, empirical, published: { ...m.odds }, expected,
     maxErrorPct: worst(m.odds), maxExpectedErrorPct: worst(expected), pityTriggers,
+    motorWeight: m.motorWeight, motorRate, expectedMotorRate, motorErrorPct: Math.abs(motorRate - expectedMotorRate) * 100, motorCounts,
+    motorRateByRarity: Object.fromEntries(tierIds.map(r => [r, counts[r] ? motorCounts[r] / counts[r] : null])),
     meanSpinsToEpic: mean('epic'), meanSpinsToLegendary: mean('legendary'),
     totalEmpiricalPct: sum(Object.values(counts)) / spins * 100
   };
 }
 
-return { RARITY_ORDER, RARITIES, FINISHES, MACHINES, PITY_RULES, EDITION_CHANCE, JACKPOTS,
+return { RARITY_ORDER, RARITIES, FINISHES, MOTOR_WEIGHT, MACHINES, PITY_RULES, EDITION_CHANCE, JACKPOTS,
   TAPE_LENGTH, WINNER_INDEX, defaultEditions, initialState, effectiveOdds, spin, spinBatch,
   salvageItem, salvageDuplicates, craftItem, reforgeItem, gradeUpItem, prestigeSummary, runOddsAudit };
 });
