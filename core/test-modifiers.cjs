@@ -9,7 +9,9 @@ const DATA = require('../game/web/sim_lab/data.json'), Fit = require('../game/we
 const Impact = require('../research/04-parts-impact/impact.js'), Race = require('../research/08-racing/race.js');
 const { BANDS, MODIFIERS, DELTA_BOUNDS } = M;
 const RARITIES = [...BANDS, 'mythic'], parts = partsDb.parts, engines = swaps.engines;
-const items = [...parts.map(entry => ({ entry, kind: 'parts' })), ...engines.map(entry => ({ entry, kind: 'engines' }))];
+const everything = [...parts.map(entry => ({ entry, kind: 'parts' })), ...engines.map(entry => ({ entry, kind: 'engines' }))];
+// Items that can carry a prefix. Body panels cannot.
+const items = everything.filter(({ entry, kind }) => M.isDropEligible(entry, kind));
 const part = id => parts.find(p => p.id === id) || assert.fail('No part ' + id);
 const mod = id => MODIFIERS[id] || assert.fail('No modifier ' + id);
 const lowerIsBetter = ['heatPct', 'weightPct', 'shiftMsPct'], good = (k, v) => lowerIsBetter.includes(k) ? v < 0 : v > 0;
@@ -33,17 +35,18 @@ test('empty vm context runs the whole API with no host, clock or Math.random acc
   const V = box.CinderModifiers;
   assert.equal(Object.keys(V).join(), Object.keys(M).join());
   const run = A => JSON.stringify(items.flatMap(({ entry, kind }) => RARITIES.map(r => {
-    const rolled = A.rollModifier(entry, kind, r, .6), again = A.reforgeModifier(entry, kind, r, rolled.id, .6);
-    return [A.groupOf(entry, kind), rolled, again, A.scoreModifier(again), A.formatDeltas(again), A.applyPartModifier(entry, again),
+    const rolled = A.rollModifier(entry, kind, r, .6, .97), again = A.reforgeModifier(entry, kind, r, rolled.id, .6, .5);
+    return [A.groupOf(entry, kind), A.isDropEligible(entry, kind), A.rollBand(r, .999), rolled, again, A.rollModifier(entry, kind, r, .6), A.scoreModifier(again), A.formatDeltas(again), A.applyPartModifier(entry, again),
       A.reforgeCost(entry, r, 110), A.gradeUpInfo(r)];
   })));
   assert.equal(run(V), run(M));
 });
 
 test('tables are frozen and hold exactly the specified bounds and shop prices', () => {
-  assert.deepEqual(Object.keys(M).sort(), ['BANDS', 'DELTA_BOUNDS', 'GRADE_UP_COSTS', 'GROUPS', 'MODIFIERS', 'REFORGE_CONFIG', 'applyPartModifier',
-    'effectiveBand', 'formatDeltas', 'gradeUpInfo', 'groupOf', 'modifiersFor', 'reforgeCost', 'reforgeModifier', 'rollModifier', 'scoreModifier']);
-  for (const table of [M.GROUPS, BANDS, MODIFIERS, M.REFORGE_CONFIG, M.GRADE_UP_COSTS, DELTA_BOUNDS]) assert.ok(deepFrozen(table));
+  assert.deepEqual(Object.keys(M).sort(), ['BANDS', 'DELTA_BOUNDS', 'EXCLUDED_BODY_SLOTS', 'GRADE_UP_COSTS', 'GROUPS', 'MODIFIERS', 'REFORGE_CONFIG', 'UPROLL_ODDS',
+    'applyPartModifier', 'effectiveBand', 'formatDeltas', 'gradeUpInfo', 'groupOf', 'isDropEligible', 'markUpRoll', 'modifiersFor', 'reforgeCost', 'reforgeModifier',
+    'rollBand', 'rollModifier', 'scoreModifier']);
+  for (const table of [M.EXCLUDED_BODY_SLOTS, M.UPROLL_ODDS, M.GROUPS, BANDS, MODIFIERS, M.REFORGE_CONFIG, M.GRADE_UP_COSTS, DELTA_BOUNDS]) assert.ok(deepFrozen(table));
   assert.deepEqual(DELTA_BOUNDS, { flowPct: [-3, 5.5], spoolPct: [-3, 6], boostCapPct: [-2.5, 5], fuelFlowPct: [-3, 5.5], coolingPct: [-3, 6],
     heatPct: [-18, 4], weightPct: [-12, 6], shiftMsPct: [-8, 4], gripPct: [-2, 4], stiffnessPct: [-4, 6], nitrousPct: [-2.5, 5], revDeltaRpm: [-100, 250] });
   assert.deepEqual(M.REFORGE_CONFIG.multipliers, { common: .08, uncommon: .10, rare: .14, epic: .18, legendary: .22, mythic: .22 });
@@ -52,10 +55,11 @@ test('tables are frozen and hold exactly the specified bounds and shop prices', 
     rare: { to: 'epic', cash: 2800, credits: 400 }, epic: { to: 'legendary', cash: 6000, credits: 900 }, legendary: null, mythic: null });
 });
 
-test('all 295 parts in 49 subcategories and all 31 engines map to one of 7 groups', () => {
-  assert.deepEqual([parts.length, engines.length], [295, 31]);
-  assert.deepEqual(Object.keys(M.GROUPS), ['induction', 'exhaust', 'engine', 'fuel_cooling', 'electronics', 'drivetrain', 'chassis_grip']);
-  const listed = Object.values(M.GROUPS).flatMap(g => g.subcategories);
+test('all 286 eligible parts and all 31 engines map to one of 9 groups', () => {
+  assert.deepEqual([parts.length, engines.length, items.length], [295, 31, 286 + 31]);
+  assert.deepEqual(Object.keys(M.GROUPS), ['induction', 'exhaust', 'engine', 'fuel_cooling', 'electronics', 'drivetrain', 'suspension', 'cage_chassis', 'wheels_tires']);
+  // weight_reduction is the one subcategory grouped by slot.
+  const listed = [...Object.values(M.GROUPS).flatMap(g => g.subcategories), 'weight_reduction'];
   assert.equal(listed.length, 49);
   assert.deepEqual([...new Set(listed)].sort(), [...new Set(parts.map(p => p.subcategory))].sort());
   assert.deepEqual([...listed].sort(), Object.keys(SUBCATEGORY_ORDER).sort());
@@ -68,7 +72,40 @@ test('all 295 parts in 49 subcategories and all 31 engines map to one of 7 group
     assert.equal(M.groupOf(entry), group);
   }
   assert.throws(() => M.groupOf({ subcategory: 'flux_capacitor' }, 'parts'), code('UNMAPPED_SUBCATEGORY'));
+  assert.throws(() => M.groupOf({ subcategory: 'weight_reduction', slot: 'sunroof' }, 'parts'), code('UNMAPPED_SLOT'));
   assert.throws(() => M.groupOf(null, 'parts'), code('UNKNOWN_ITEM'));
+});
+
+test('body panels are excluded, map to body_aero without throwing, and carbon intakes and every engine stay eligible', () => {
+  assert.deepEqual(M.EXCLUDED_BODY_SLOTS, ['hood', 'trunk', 'doors', 'bumpers', 'windows', 'interior', 'scoop']);
+  const panels = everything.filter(({ entry, kind }) => !M.isDropEligible(entry, kind)).map(i => i.entry);
+  assert.deepEqual(panels.map(p => p.id).sort(), ['chassis_back_seat_delete', 'chassis_carbon_doors', 'chassis_carbon_trunk', 'chassis_fiberglass_bumpers',
+    'chassis_fiberglass_cowl_hood', 'chassis_lexan_windows', 'supercharger_scoop_hat_drag_kit', 'weight_reduction_carbon_fiber_hood', 'weight_reduction_strip_interior_race_gutted']);
+  for (const p of panels) {
+    assert.equal(M.groupOf(p, 'parts'), 'body_aero');
+    for (const r of RARITIES) assert.deepEqual(M.modifiersFor(p, 'parts', r), []);
+    assert.throws(() => M.rollModifier(p, 'parts', 'rare', .5), code('EXCLUDED_FROM_RARITY'));
+    assert.throws(() => M.reforgeModifier(p, 'parts', 'rare', null, .5, .5), code('EXCLUDED_FROM_RARITY'));
+  }
+  for (const slot of M.EXCLUDED_BODY_SLOTS) assert.equal(M.isDropEligible({ subcategory: 'weight_reduction', slot }, 'parts'), false);
+  for (const id of ['intake_carbon_cold_air', 'intake_carbon_twin_intake', 'intake_carbon_v8_manifold', 'intake_carbon_plenum', 'intake_carbon_ram_air_box']) {
+    assert.equal(M.isDropEligible(part(id), 'parts'), true);
+    assert.equal(M.groupOf(part(id), 'parts'), 'induction');
+  }
+  assert.ok(engines.every(e => M.isDropEligible(e, 'engines') === true));
+});
+
+test('suspension, cage_chassis and wheels_tires split 13 / 6 / 17, and only wheels and tires roll grip', () => {
+  const inGroup = g => parts.filter(p => M.isDropEligible(p, 'parts') && M.groupOf(p, 'parts') === g);
+  assert.deepEqual(['suspension', 'cage_chassis', 'wheels_tires'].map(g => inGroup(g).length), [13, 6, 17]);
+  assert.deepEqual(inGroup('cage_chassis').map(p => p.id).sort(), ['chassis_10_point_chromoly_cage', 'chassis_battery_relocation', 'chassis_chromoly_back_half',
+    'chassis_half_cage', 'chassis_subframe_connectors', 'weight_reduction_full_roll_cage']);
+  for (const id of ['suspension_wheelie_bars', 'chassis_traction_bars', 'chassis_ladder_bars', 'chassis_4_link_conversion', 'chassis_pro_4_link']) {
+    assert.equal(M.groupOf(part(id), 'parts'), 'suspension');
+  }
+  const keys = g => [...new Set(Object.values(MODIFIERS).filter(m => m.group === g).flatMap(m => Object.keys(m.deltas)))].sort();
+  assert.deepEqual(['suspension', 'cage_chassis', 'wheels_tires'].map(keys), [['stiffnessPct', 'weightPct'], ['stiffnessPct', 'weightPct'], ['gripPct', 'weightPct']]);
+  assert.ok(Object.values(MODIFIERS).every(m => m.group !== 'chassis_grip'));
 });
 
 // ---- 2. Prefix rules ----
@@ -107,10 +144,10 @@ test('each band keeps its character: rough commons, clean uncommons, rare trade-
   const rare = (group, name) => mod(group + '_rare_' + name).deltas;
   assert.deepEqual(rare('induction', 'quick_spool'), { spoolPct: 5, flowPct: -2 });
   assert.deepEqual(rare('exhaust', 'port_matched'), { flowPct: 4, spoolPct: -2 });
-  assert.deepEqual(rare('chassis_grip', 'featherweight'), { weightPct: -10 });
+  assert.deepEqual(rare('suspension', 'featherweight'), { weightPct: -10 });
   assert.deepEqual(rare('exhaust', 'thermal_wrap'), { heatPct: -12 });
   assert.deepEqual(rare('drivetrain', 'snap_shift'), { shiftMsPct: -6, weightPct: 1 });
-  assert.deepEqual(rare('chassis_grip', 'soft_bite'), { gripPct: 2.5, weightPct: 2 });
+  assert.deepEqual(rare('wheels_tires', 'soft_bite'), { gripPct: 2.5, weightPct: 2 });
 });
 
 test('every item has at least two distinct prefixes per band, and each step up is better on average', () => {
@@ -161,11 +198,50 @@ test('rollModifier is uniform, deterministic and returns fresh plain objects', (
   assert.deepEqual(Object.values(hits), pool.map(() => 100));
   const a = M.rollModifier(entry, 'part', 'rare', .2), b = M.rollModifier(entry, 'parts', 'rare', .2);
   assert.deepEqual(a, b);
-  assert.deepEqual(Object.keys(a), ['id', 'label', 'band', 'group', 'deltas']);
+  assert.deepEqual(Object.keys(a), ['id', 'label', 'band', 'group', 'deltas', 'upRolled', 'upRollSteps']);
+  assert.deepEqual([a.band, a.upRolled, a.upRollSteps], ['rare', false, 0]);
   a.deltas.flowPct = 50; // Not a handle on the table.
   assert.deepEqual(M.rollModifier(entry, 'parts', 'rare', .2), b);
   assert.ok(M.rollModifier(entry, 'parts', 'rare', 1).id);
   for (const u of [-.1, 1.1, NaN, undefined]) assert.throws(() => M.rollModifier(entry, 'parts', 'rare', u), code('BAD_DRAW'));
+});
+
+test('UPROLL_ODDS sum to 1, cap Rare at Epic and keep Legendary prefixes for Legendary and Mythic', () => {
+  assert.deepEqual(M.UPROLL_ODDS, { common: { common: .95, uncommon: .042, rare: .008 }, uncommon: { uncommon: .95, rare: .044, epic: .006 },
+    rare: { rare: .965, epic: .035 }, epic: { epic: 1 }, legendary: { legendary: 1 }, mythic: { legendary: 1 } });
+  for (const r of RARITIES) {
+    const odds = M.UPROLL_ODDS[r], n = 100000, hits = {};
+    near(Object.values(odds).reduce((a, b) => a + b, 0), 1, 1e-12);
+    if (!['legendary', 'mythic'].includes(r)) assert.ok(!('legendary' in odds), r);
+    for (let i = 0; i < n; i++) { const b = M.rollBand(r, (i + .5) / n); hits[b] = (hits[b] || 0) + 1; }
+    assert.deepEqual(Object.keys(hits).sort(), Object.keys(odds).sort());
+    for (const b of Object.keys(odds)) near(hits[b] / n, odds[b], 2e-5);
+    assert.equal(M.rollBand(r, 0), M.effectiveBand(r));
+    assert.equal(M.rollBand(r, 1), Object.keys(odds).at(-1));
+    for (const u of [-.1, 1.1, NaN, undefined]) assert.throws(() => M.rollBand(r, u), code('BAD_DRAW'));
+  }
+  assert.throws(() => M.rollBand('divine', .5), code('UNKNOWN_RARITY'));
+});
+
+test('uBand picks the band for every item, flags sleepers, and leaving it out stays in the own band', () => {
+  const steps = { common: [0, 1, 2], uncommon: [0, 1, 2], rare: [0, 1], epic: [0], legendary: [0], mythic: [0] };
+  for (const { entry, kind } of items) for (const r of RARITIES) {
+    const seen = new Set();
+    for (const uBand of [0, .5, .94, .96, .97, .993, .999, 1]) for (const u of [0, .5, 1]) for (const m of [M.rollModifier(entry, kind, r, u, uBand), M.reforgeModifier(entry, kind, r, null, u, uBand)]) {
+      assert.equal(m.band, M.rollBand(r, uBand));
+      assert.equal(m.upRollSteps, BANDS.indexOf(m.band) - BANDS.indexOf(M.effectiveBand(r)));
+      assert.equal(m.upRolled, m.upRollSteps > 0);
+      assert.ok(M.modifiersFor(entry, kind, r === 'mythic' ? r : m.band).some(p => p.id === m.id));
+      if (!['legendary', 'mythic'].includes(r)) assert.notEqual(m.band, 'legendary');
+      seen.add(m.upRollSteps);
+    }
+    assert.deepEqual([...seen].sort(), steps[r]);
+    const { upRolled, upRollSteps, ...own } = M.rollModifier(entry, kind, r, .4);
+    assert.deepEqual([upRolled, upRollSteps, own.band], [false, 0, M.effectiveBand(r)]);
+  }
+  const sleeper = freezeAll(M.rollModifier(part('turbo_kt_25_street'), 'parts', 'common', .5, .999));
+  assert.deepEqual([sleeper.band, sleeper.upRolled, sleeper.upRollSteps], ['rare', true, 2]);
+  assert.deepEqual([M.markUpRoll(sleeper, 'uncommon').upRollSteps, M.markUpRoll(sleeper, 'rare').upRolled, M.markUpRoll(sleeper, 'epic').upRollSteps], [1, false, 0]);
 });
 
 test('reforgeModifier never repeats the current prefix and can reach every other one', () => {
@@ -230,6 +306,9 @@ test('applyPartModifier moves the named stats by the stated amount, with the rig
   near(apply('internals_forged_pistons', { revDeltaRpm: 200 }).stats.redline_delta_rpm, 200);
   near(apply('ecu_full_standalone_ecu', { revDeltaRpm: 200 }).stats.max_rpm_unlock, was('ecu_full_standalone_ecu').max_rpm_unlock + 200);
   near(apply('chassis_10_point_chromoly_cage', { stiffnessPct: 5 }).stats.chassis_stiffness, 12.6);
+  near(apply('suspension_pro_drag_coilover_kit', { stiffnessPct: 5 }).stats.weight_transfer, was('suspension_pro_drag_coilover_kit').weight_transfer * 1.05);
+  near(apply('chassis_pro_4_link', { stiffnessPct: 5 }).stats.launch_pct, was('chassis_pro_4_link').launch_pct * 1.05);
+  near(apply('chassis_battery_relocation', { stiffnessPct: 5 }).stats.launch_pct, 1.05);
   near(apply('methanol_stage_2_water_methanol_kit', { coolingPct: 5 }).stats.charge_temp_delta_f, -63);
   const inj = apply('fuel_1200cc_injector_set', { fuelFlowPct: 5 });
   near(inj.stats.flow_cc_min, 1260);
@@ -318,7 +397,7 @@ test('swap engines: output follows the prefix within its bounds', () => {
 
 test('quarter mile: a flow-limited turbo and a whole car both order Rough-Cast, stock, Blueprinted with small gaps', () => {
   const pickBy = (band, best) => Object.fromEntries(parts.map(p => {
-    const pool = M.modifiersFor(p, 'parts', band).sort((a, b) => M.scoreModifier(a) - M.scoreModifier(b));
+    const pool = M.modifiersFor(p, 'parts', band).sort((a, b) => M.scoreModifier(a) - M.scoreModifier(b)); // Empty for body panels.
     return [p.id, best ? pool.at(-1) : pool[0]];
   }));
   const small = 'turbo_kt_30_ball_bearing', one = name => ({ [small]: mod('induction_' + name) });
@@ -336,16 +415,24 @@ test('quarter mile: a flow-limited turbo and a whole car both order Rough-Cast, 
 });
 
 test('Spec Class: a car full of Legendary prefixes with ignoreModifiers runs the baseline bit for bit', () => {
-  const all = Object.fromEntries(parts.map(p => [p.id, M.rollModifier(p, 'parts', 'legendary', .5)])), config = turboBuild('turbo_kt_55_pro_mod_lite');
+  const all = Object.fromEntries(items.filter(i => i.kind === 'parts').map(({ entry: p }) => [p.id, M.rollModifier(p, 'parts', 'legendary', .5)])), config = turboBuild('turbo_kt_55_pro_mod_lite');
   assert.deepEqual(quarter(lab(all, { ignoreModifiers: true }), config), quarter(plain, config));
   assert.notDeepEqual(quarter(lab(all), config), quarter(plain, config));
 });
 
 test('suspension: stiffness and grip prefixes reach the rig', () => {
   const rig = mods => S.buildRig({ massKg: 1500, drive: 'RWD' }, ['chassis_10_point_chromoly_cage', 'tires_drag_radial_275'].map(id => M.applyPartModifier(part(id), mods[id])));
-  const stock = rig({}), built = rig({ chassis_10_point_chromoly_cage: mod('chassis_grip_legendary_strip_matched'), tires_drag_radial_275: mod('chassis_grip_legendary_blueprinted') });
+  const stock = rig({}), built = rig({ chassis_10_point_chromoly_cage: mod('cage_chassis_legendary_strip_matched'), tires_drag_radial_275: mod('wheels_tires_legendary_blueprinted') });
   near(built.chassisStiffness, stock.chassisStiffness * 1.06);
   near(built.tireGrip, stock.tireGrip * 1.04);
+});
+
+test('race lab: suspension stiffness prefixes move the launch bonus the race model reads', () => {
+  const ids = ['suspension_pro_drag_coilover_kit', 'chassis_pro_4_link'], config = turboBuild('turbo_kt_55_pro_mod_lite');
+  const run = name => lab(Object.fromEntries(ids.map(id => [id, mod('suspension_' + name)]))).race.setup(config).launchBonus;
+  const soft = run('common_rough_cast'), stock = run('common_stock_spec'), stiff = run('legendary_strip_matched');
+  console.log('     launch bonus ' + [soft, stock, stiff].map(v => v.toFixed(4)).join(' < '));
+  assert.ok(soft < stock && stock < stiff);
 });
 
 console.log(`\n${count}/${count} modifier tests passed`);
