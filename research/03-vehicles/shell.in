@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CINDER · Vehicle swap, chassis and identity lab</title>
+<style>
+@font-face{font-family:Barlow;font-weight:700;src:url(data:font/ttf;base64,__FONT__) format("truetype")}
+:root{color-scheme:dark;--ink:#f3f1ee;--sub:#b1aca6;--line:#3a3835;--hot:#ff8142;--mint:#7fdcb4;--amber:#f0bf6e;--coral:#ff9088;--panel:#1c1b1a;--field:#121211;--key:#2b2927}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:#111110;font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:1280px;margin:auto;padding:16px 20px 48px}
+header,.row{display:flex;align-items:center;gap:6px 12px;justify-content:space-between;flex-wrap:wrap}
+header{padding-bottom:12px;border-bottom:2px solid var(--hot);margin-bottom:16px}
+.logo,h1,h2,.serial,.price,.tiles dd,.wallet b{font:700 24px/1.05 Barlow,system-ui,sans-serif;margin:0}
+.logo{letter-spacing:2px}.logo i{display:inline-block;width:7px;height:17px;background:var(--hot);transform:skew(-18deg);margin-right:4px}
+h1{font-size:30px}h3{font-size:15px;margin:16px 0 6px}
+p{margin:6px 0}small,.sub{color:var(--sub);font-size:13px}small{display:block;font-weight:400}.strong{font-weight:650}
+.kicker{font:700 12px/1.5 system-ui;color:var(--hot)}
+.layout{display:grid;grid-template-columns:350px minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 18px;align-items:start}
+#carBox{grid-area:1/1}#stage{grid-area:1/2/3/3}#garage{grid-area:2/1}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;color:var(--sub);font-size:13px;margin-top:10px}
+select,input,textarea,button,.btn{width:100%;min-height:46px;font:inherit;font-size:16px;border-radius:8px;border:1px solid #57524c;color:var(--ink);background:var(--field);padding:8px 10px}
+select,input,textarea{margin-top:4px;text-overflow:ellipsis}textarea{font:12px/1.4 ui-monospace,Consolas,monospace;resize:vertical}
+button,.btn{cursor:pointer;font-weight:650;font-size:14px;line-height:1.25;background:var(--key);touch-action:manipulation}
+button:hover:not(:disabled),.btn[href]:hover{border-color:var(--hot)}
+button:disabled,.btn:not([href]){cursor:not-allowed;color:var(--sub);background:#171615;border-style:dashed}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
+.primary:not(:disabled){background:var(--hot);color:#1f0e04;border-color:transparent}
+button[aria-pressed=true]:not(:disabled){background:#40240f;border-color:var(--hot);color:#ffc39f;box-shadow:inset 0 0 0 1px var(--hot)}
+summary{min-height:46px;font-weight:700;cursor:pointer;padding:12px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end;margin-bottom:10px}
+#presets{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick{text-align:left}.pick b{display:block}.pick:last-child{grid-column:1/-1}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.tags:empty{display:none}
+.tag{display:inline-block;font:700 12px/1.3 ui-monospace,Consolas,monospace;border:1px solid currentColor;border-radius:5px;padding:2px 6px;color:var(--amber)}
+.tag.ok{color:var(--mint)}.tag.bad{color:var(--coral)}.tag.hot{color:#ffab7f}.tag.mute{color:var(--sub);font-family:inherit;font-weight:600}
+.wallet{display:grid;grid-template-columns:repeat(4,auto);gap:6px;margin:12px 0}.wallet dt{font-size:12px;color:var(--sub)}.wallet dd{margin:0}.wallet div{border-left:2px solid var(--line);padding-left:6px}
+#labLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#tabs{position:sticky;top:0;z-index:2;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#111110;padding:6px 0 8px;margin-top:-6px}
+#tabs button{padding:6px 2px}#tabs button[aria-selected=true]{background:var(--hot);color:#1f0e04;border-color:transparent}
+.alert{border:1px solid var(--amber);border-left-width:5px;border-radius:8px;background:#2a2317;padding:10px 12px;margin:0 0 14px;scroll-margin:64px 0 12px}
+.alert.bad{border-color:var(--coral);background:#2e1a18}.alert ul{margin:6px 0;padding-left:18px}
+#notice:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:0 12px;align-items:center}#notice ul{grid-column:1}#notice button{width:auto;grid-column:2;grid-row:1/span 2}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.filters button{width:auto;flex:1 1 auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin:12px 0}.cards h3{grid-column:1/-1;margin:0}
+.card{display:block;text-align:left;font-weight:400;padding:12px;background:#232120}.card>span{display:block}.card .top{display:flex;justify-content:space-between;gap:10px;align-items:start}.card .top b{font-size:16px;line-height:1.25}
+.card .line{font-size:13px;color:var(--sub);margin-top:4px}.card .strong{color:var(--ink)}.card .tags{display:flex;margin-bottom:0}
+.price{flex:none;color:#ffab7f;text-align:right;white-space:nowrap}.price small{font:400 12px/1.2 system-ui}
+.owned>button:last-child{margin-top:6px}
+.list{list-style:none;margin:8px 0;padding:0;display:grid;gap:8px}.list>li{border:1px solid var(--line);border-radius:8px;background:#161514;padding:10px}
+.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(130px,auto);gap:10px;align-items:center}.part button{max-width:220px}
+.mod>p{margin-top:0}.mod .part{background:#201e1d}
+table{border-collapse:collapse;width:100%;margin-top:10px;font-size:14px}caption{text-align:left;font-weight:700;padding:4px 0}
+td,th{overflow-wrap:break-word;border-bottom:1px solid var(--line);text-align:right;padding:8px 4px;font-weight:500;vertical-align:top}tr>:first-child{text-align:left}thead th{color:var(--sub);font-size:13px}
+.sum>*{font-weight:800;font-size:17px;border-top:2px solid var(--hot)}.money td{white-space:nowrap}.records td b{font-size:16px}
+.balance{margin:10px 0}.split{display:flex;height:30px;margin:4px 0;border-radius:6px;overflow:hidden;font:700 13px/30px system-ui}.split i,.split u{font-style:normal;text-decoration:none;padding:0 8px;white-space:nowrap}.split i{background:var(--hot);color:#1f0e04}.split u{background:#4a4540;text-align:right}
+.meter{position:relative;height:18px;border-radius:5px;background:#33302d;margin:8px 0}.meter i{display:block;height:100%;border-radius:5px;background:var(--mint)}.meter.warn i{background:var(--amber)}.meter.critical i{background:repeating-linear-gradient(135deg,var(--coral) 0 8px,#b9564f 8px 14px)}.meter u{position:absolute;inset:-4px auto -4px 0;border-right:3px solid var(--ink)}
+.ladder{list-style:none;margin:0;padding:0}.ladder li{display:grid;grid-template-columns:56px 1fr 40px 74px;gap:8px;align-items:center;padding:3px 0}.ladder li>span{font-size:13px;color:var(--sub)}.ladder small{text-align:right}.bar{background:#2a2826;border-radius:4px}.bar i{display:block;height:14px;border-radius:4px;background:var(--hot)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:10px 0}.tiles div{border-left:2px solid var(--hot);padding-left:9px}.tiles dt{font-size:13px;color:var(--sub)}.tiles dd{font-size:26px}
+.plate{border-color:var(--hot)}.serial{font-size:32px;color:#ffab7f}.facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:12px 0 0}.facts dt{font-size:12px;color:var(--sub)}.facts dd{margin:0;font-weight:650}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:10px 0}.swatches button{display:flex;align-items:center;gap:9px;text-align:left}.swatches i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--ink);background:repeating-linear-gradient(45deg,#777 0 4px,#444 4px 8px)}.swatches i[style]{background-image:none}
+.timeline{margin:8px 0;padding-left:22px}.timeline li{padding:5px 0}
+form button,#mint,#restorePaint,#logRun{margin-top:8px}
+dialog{width:min(720px,100%);max-width:none;max-height:min(92vh,900px);margin:auto;padding:0;color:var(--ink);background:var(--panel);border:1px solid var(--hot);border-radius:14px}
+dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba(0,0,0,.72)}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)}.head button{width:auto;flex:none}
+#sheetBody{overflow-y:auto;overscroll-behavior:contain;padding:12px 14px}.foot{border-top:1px solid var(--line);padding:8px 14px 12px}.foot p{margin:0 0 6px}.short{color:var(--coral)}
+footer{color:var(--sub);font-size:13px}
+@media(max-width:860px){main{padding:12px}.layout{display:block}.box{padding:13px}dialog{margin:auto auto 0;border-radius:14px 14px 0 0;max-height:94vh}}
+@media(max-width:560px){.cards{grid-template-columns:1fr}.tiles{grid-template-columns:1fr 1fr}.part{grid-template-columns:1fr}.part button{max-width:none}}
+@media(max-width:350px){.box{padding:10px}table{font-size:13px}td,th{padding:7px 2px}.wallet{grid-template-columns:1fr 1fr 1fr}.wallet div:first-child{grid-column:1/-1}}
+@media(max-height:430px) and (orientation:landscape){.head{padding:5px 14px}.foot{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;padding:6px 14px}.foot p{margin:0}}
+</style></head>
+<body><main>
+<header><div class="logo"><i></i><i></i><i></i> CINDER</div><span class="kicker">03 · Vehicle swap, chassis and identity lab</span><span class="sub">Offline research bench · Diagnostic only</span></header>
+<div class="layout">
+
+<section id="carBox" class="box" aria-labelledby="carTitle">
+<span id="carKicker" class="kicker"></span><h1 id="carTitle"></h1>
+<p id="buildLabel" class="strong"></p><div id="carTags" class="tags"></div>
+<dl class="wallet"><div><dt>Cash</dt><dd><b id="cash"></b></dd></div><div><dt>Engines</dt><dd><b id="nEngines"></b></dd></div><div><dt>Gearboxes</dt><dd><b id="nGearboxes"></b></dd></div><div><dt>Parts</dt><dd><b id="nParts"></b></dd></div></dl>
+<div class="pair"><button id="addCash" type="button">+$50,000</button><button id="resetLab" type="button">Reset Lab</button></div>
+<h3>Quick picks</h3><div id="presets"></div>
+<label>Search all cars<input id="search" type="search" autocomplete="off" placeholder="Make, model, engine or chassis code"></label>
+<label><span id="carCount"></span><select id="carSelect" aria-label="Car"></select></label>
+<details id="linksBox"><summary>Open this build in another lab</summary><div id="labLinks"></div><div id="linkNotes"></div></details>
+</section>
+
+<div id="stage">
+<div id="tabs" role="tablist" aria-label="Lab sections">
+<button id="tab-engines" type="button" role="tab" aria-controls="panel-engines">Engines</button><button id="tab-gearbox" type="button" role="tab" aria-controls="panel-gearbox">Gearbox</button>
+<button id="tab-chassis" type="button" role="tab" aria-controls="panel-chassis">Chassis</button><button id="tab-identity" type="button" role="tab" aria-controls="panel-identity">Identity</button></div>
+<div id="notice" class="alert" role="status" hidden></div>
+<div id="panel-engines" role="tabpanel" aria-labelledby="tab-engines"></div>
+<div id="panel-gearbox" role="tabpanel" aria-labelledby="tab-gearbox" hidden></div>
+<div id="panel-chassis" role="tabpanel" aria-labelledby="tab-chassis" hidden></div>
+<div id="panel-identity" role="tabpanel" aria-labelledby="tab-identity" hidden></div>
+</div>
+
+<section id="garage" class="box" aria-labelledby="garageTitle"><h2 id="garageTitle">Garage</h2><p class="sub">Shared by every car in the lab. Pulled engines are in the Engines tab and gearboxes in the Gearbox tab.</p><div id="garageBody"></div></section>
+</div>
+
+<footer>Reloading the page starts over. Use Export in the Identity tab to keep a car. Values marked [PROPOSED] are estimates for owner review.</footer>
+</main>
+<dialog id="sheet" aria-labelledby="sheetTitle"><div class="head"><h2 id="sheetTitle"></h2><button id="sheetClose" type="button" data-k="sheet-close">Close</button></div><div id="sheetBody"></div><div class="foot"><p id="sheetMsg" class="sub" role="status"></p><button id="confirm" type="button" class="primary" data-k="confirm"></button></div></dialog>
+__SCRIPTS__
+</body></html>
