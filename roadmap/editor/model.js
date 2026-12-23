@@ -35,7 +35,8 @@
     'Prototype',
     'In review',
     'Owner direction',
-    'Open decision'
+    'Open decision',
+    'Future (post-1.0 release)'
   ];
 
   var DEFAULT_PROGRESS = ['not_started', 'in_progress', 'done'];

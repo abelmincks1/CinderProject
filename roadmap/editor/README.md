@@ -86,6 +86,10 @@ Before committing an edited `project.json`, run `build.py` so the embedded copy 
 - **Code & Docs Links**: Inspect/add/edit/reorder/delete `code` and `docs` arrays verbatim, plus orphan-key cleanup.
 - **Import / Export / Diff**: Autosave status, linked file and Auto-Snapshots (see above), full Undo/Redo (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`), Reset to the repo baseline or loaded file, file-picker or paste JSON import with schema validation, live baseline diff view, Copy/Download JSON, and Markdown summary export.
 
+### Future features
+
+Set a feature's **Design state** to `Future (post-1.0 release)` to park it until after 1.0. Filter by it on the Features tab, or colour the map by **Design** to see these bubbles in pink. The state does not change a feature's phase or progress, so future features still count in the totals.
+
 ## Files
 
 - `model.js` — Pure UMD/CJS state, CRUD, validation, cycle detection, diff, history & Markdown export module

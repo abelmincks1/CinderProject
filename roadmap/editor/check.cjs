@@ -508,6 +508,17 @@ test('Bubble map keeps every title crown clear at every stage shape', () => {
   }
 });
 
+test('Future (post-1.0 release) is a built-in design state with its own colour, filter and export', () => {
+  const future = 'Future (post-1.0 release)';
+  assert.ok(M.getAllStates(baseline).includes(future));
+  const d = M.updateFeature(baseline, '05-02', { state: future });
+  assert.equal(M.validate(d).errors.length, 0);
+  assert.deepStrictEqual(M.filterFeatures(d, { state: future }).map((r) => r.feature.id), ['05-02']);
+  assert.ok(M.exportMarkdown(d, { includeFull: true }).includes(future));
+  const rims = B.STATES.map((s) => B.paintFor('feature', 'state', s).stroke);
+  assert.equal(rims.filter((c) => c === B.paintFor('feature', 'state', future).stroke).length, 1, 'colour is not its own');
+});
+
 test('Bubble text passes WCAG AA on every fill in all three colour modes', () => {
   const lum = (hex) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -1162,6 +1173,19 @@ async function autosave({ part, P, run, rest, tap, check, shot, sleep, load, siz
     assert.equal(feature(await draft(), '05-02').owner, undefined, size + ' a redraw wrote undone text back');
     await run(`const n=q('[data-k="owner"]');n.value='Autofilled';n.dispatchEvent(new Event('change',{bubbles:true}))`);
     assert.equal(feature(await draft(), '05-02').owner, 'Autofilled');
+
+    // A feature parked until after 1.0.
+    const future = 'Future (post-1.0 release)';
+    await run(`const s=q('[data-k="state"]');s.value=args[0];s.dispatchEvent(new Event('change',{bubbles:true}))`, future); await rest();
+    assert.equal(feature(await draft(), '05-02').state, future);
+    await click('[data-seg="color"] [data-v="state"]'); await rest();
+    assert.ok((await run(`return q('.bm-legend').textContent`)).includes(future));
+    await check('future state'); await shot('future');
+    await click('[data-tab="features"]'); await run(`const s=q('#fltState');s.value=args[0];s.dispatchEvent(new Event('change',{bubbles:true}))`, future);
+    assert.deepStrictEqual(await run(`return all('#view-features [data-edit-feature]').map(n=>n.dataset.editFeature)`), ['05-02']);
+    await check('future filter'); await shot('future-filter');
+    await run(`const s=q('#fltState');s.value='all';s.dispatchEvent(new Event('change',{bubbles:true}))`);
+    await click('[data-tab="map"]'); await click('[data-seg="color"] [data-v="progress"]'); await rest();
 
     // 4. The small "+ Idea" boxes.
     await run(`q('.bm-crumbs [data-crumb="b:05"]').click()`); await rest();

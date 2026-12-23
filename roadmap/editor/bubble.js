@@ -279,7 +279,8 @@
   var STATE_COLORS = {
     'Proposed': '#8ea4b7', 'Owner direction': '#ffbe5c', 'Documented': '#60cdfa', 'Established': '#70e6c3',
     'Prototype': '#b48cff', 'In review': '#ff9973', 'Open decision': '#ff6b6b', 'Approved': '#3fd28b',
-    'Revise': '#ffd166', 'Deferred': '#7f93a5', 'Rejected': '#d46a6a'
+    'Revise': '#ffd166', 'Deferred': '#7f93a5', 'Rejected': '#d46a6a',
+    'Future (post-1.0 release)': '#ff6bb5'
   };
   var PHASE_COLORS = ['#ff8053', '#ffbe5c', '#70e6c3', '#60cdfa', '#b48cff', '#ff6bb5', '#9cb0c1', '#3fd28b'];
   var SLATE = { fill: '#16232e', stroke: '#4c667c' };
