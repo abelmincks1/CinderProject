@@ -55,8 +55,11 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 #drop{display:grid;gap:10px;grid-template-areas:"pick" "stage" "pity" "opts" "recent"}#drop .box{margin:0}
 #pick{grid-area:pick;padding:10px}#stageBox{grid-area:stage;padding:10px}#pityBox{grid-area:pity;padding:10px 12px}#optBox{grid-area:opts;padding:10px}#recentBox{grid-area:recent}
 #machines{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-#machines button{min-height:50px;padding:4px;font-size:13.5px}#machines small{display:block;font-weight:500;font-size:12px;color:var(--sub)}#machines button[aria-pressed=true] small{color:#ffc9ad}
-.under{margin-top:8px}.under label{display:flex;align-items:center;gap:10px}.under select{margin:0;flex:1}
+#machines button{min-height:66px;padding:4px;font-size:13.5px}#machines small{display:block;font-weight:500;font-size:12px;color:var(--sub)}#machines button[aria-pressed=true] small{color:#ffc9ad}
+#machines .motors{display:table;margin:3px auto 0;padding:2px 6px;border:1px solid #5a6873;border-radius:5px;background:#0b0e11;color:var(--ink);font-weight:650;white-space:nowrap}#machines button[aria-pressed=true] .motors{border-color:var(--ember)}
+/* category pills: a sideways row with a faded edge on phones, wrapped on wide screens */
+.pills{position:relative;display:flex;gap:6px;margin-top:8px;padding:3px 30px 3px 3px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#46545f transparent;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 30px),transparent)}
+.pills button{flex:none;width:auto;min-width:48px;padding:5px 12px;font-size:13.5px;white-space:nowrap;border-radius:22px}
 #views{margin-bottom:8px}
 #stage{position:relative;height:212px;border-radius:10px;overflow:hidden;border:2px solid #59656f;border-top-color:#8b97a1;border-bottom-color:#2a3238;background:linear-gradient(#050708,#12171b 22%,#12171b 78%,#050708);box-shadow:inset 0 0 26px #000}
 #tapeWin{position:absolute;inset:0;overflow:hidden}
@@ -64,7 +67,7 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 #tape{position:absolute;left:0;top:18px;display:flex;gap:8px;will-change:transform}
 .card{flex:none;width:112px;height:172px;border-radius:8px;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;overflow:hidden;background:radial-gradient(circle at 50% 32%,color-mix(in srgb,var(--r) 42%,#12171b),#12171b 72%);box-shadow:inset 0 -3px 0 var(--r)}
 .card .px{width:72px;height:72px}.card .nm{font-size:12px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;flex:1}
-.card .base{display:flex;align-items:center;gap:5px}.card .big{font:700 30px/1 var(--head);margin:auto 0}
+.card .motor{font:700 12px/1 var(--head);letter-spacing:.4px;text-transform:uppercase;color:var(--amber)}.card .base{display:flex;align-items:center;gap:5px}.card .big{font:700 30px/1 var(--head);margin:auto 0}
 .card.win{box-shadow:0 0 22px var(--r),inset 0 0 18px color-mix(in srgb,var(--r) 50%,transparent)}
 #needle{position:absolute;z-index:2;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:linear-gradient(#ffb27d,#ff8a4d 14%,rgba(255,138,77,.28) 24% 76%,#ff8a4d 86%,#ffb27d);pointer-events:none}
 #needle:before,#needle:after{content:"";position:absolute;left:50%;margin-left:-11px;border:11px solid transparent}#needle:before{top:0;border-top:14px solid #ffb27d;border-bottom:0}#needle:after{bottom:0;border-bottom:14px solid #ffb27d;border-top:0}
@@ -80,13 +83,25 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 #stage.jackpot #payline{border-color:var(--gold);box-shadow:0 0 22px var(--gold),inset 0 0 18px rgba(255,207,92,.5)}
 #stage.list{height:auto}#batch{position:relative;z-index:3;display:grid;gap:5px;padding:6px;background:#0c1013}
 #batch button{padding:6px 8px;border-radius:8px;display:flex;align-items:center;gap:9px;text-align:left;background:radial-gradient(circle at 24px 50%,color-mix(in srgb,var(--r) 45%,#12171b),#12171b 60%);color:var(--ink)}
-#batch .px{width:44px;height:44px;flex:none}#batch .txt{flex:1}#batch .nm{display:block;font-size:13.5px}#batch .end{flex:none;display:grid;gap:4px;justify-items:end}#batch em{font-style:normal;font-size:12px;font-weight:700}
-/* craftsmanship prefix: sign, mark and border style all repeat what the color says */
-.traits{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin-top:4px;font-weight:500}.badges .traits{margin:0;width:100%;gap:6px}
-.prefix{font:700 15px/1.1 var(--head);letter-spacing:.3px;color:#fff;background:#2c363e;border-left:3px solid var(--r);border-radius:4px;padding:3px 7px}.prefix.flat{border-left-style:dotted;color:var(--sub)}.badges .prefix{font-size:19px;padding:5px 9px}
-.purity{font-size:12px;color:var(--sub)}.badges .purity{font-size:13px;color:var(--mint)}
-.pill{display:inline-block;font-size:12px;line-height:1.25;font-weight:650;border-radius:5px;padding:1px 6px;border:1px solid currentColor}.badges .pill{font-size:13.5px;padding:3px 8px}
-.pill.good{color:var(--mint);background:rgba(112,230,195,.1)}.pill.good:before{content:"✓ "}.pill.bad{color:var(--coral);border-style:dashed}.pill.bad:before{content:"✕ "}.pill.flat{color:var(--sub);border-style:dotted}
+#batch .px{width:44px;height:44px;flex:none}#batch .end{flex:none;display:grid;gap:4px;justify-items:end}#batch em{font-style:normal;font-size:12px;font-weight:700}
+/* item face: badges, prefix headline, numbers, finish. Text, arrows and border styles repeat what the color says */
+.axes{display:flex;flex-wrap:wrap;gap:5px}
+.axis{font:700 15px/1.1 var(--head);letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;border:1px solid #6b7882;border-radius:5px;padding:4px 8px;background:#0b0e11;color:var(--ink)}
+.axis[data-axis=rarity]{border:2px solid var(--r);padding:3px 7px;background:color-mix(in srgb,var(--r) 32%,#0b0e11);color:#fff}
+.axis[data-axis=band]{border-color:var(--b);border-left-width:6px;background:color-mix(in srgb,var(--b) 14%,#0b0e11);color:#fff;color:color-mix(in srgb,var(--b) 55%,#fff)}
+.sleeper{display:block;font:700 21px/1.1 var(--head);letter-spacing:.6px;text-transform:uppercase;color:#1d1200;background:linear-gradient(#ffe69c,#ffc02e);border-radius:7px;padding:6px 10px;box-shadow:0 0 20px rgba(255,207,92,.75)}
+.headline{font-family:var(--head);font-weight:700;color:var(--ink)}
+.prefix{font-family:var(--head);font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#fff;color:color-mix(in srgb,var(--b) 72%,#fff)}
+.buffs{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.buff{position:relative;display:inline-block;font:700 23px/1.1 var(--head);letter-spacing:.2px;border:2px solid currentColor;border-radius:8px;padding:6px 10px;white-space:nowrap}.buff i{font-style:normal;margin-right:6px}
+.buff.good{color:var(--mint);background:#10332a}.buff.bad{color:#ffb0b0;background:#3a1a1d;border-style:dashed}.buff.flat{color:var(--sub);background:#12181c;border-style:dotted}
+.key{color:var(--sub);font-size:12.5px}
+.finish{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-weight:500;font-size:12.5px;line-height:1.3;color:var(--sub)}.finish .fin{margin-right:6px;vertical-align:-2px}
+/* the same face inside a Spin 5× card or an inventory row */
+.face{flex:1;display:grid;gap:5px;justify-items:start}.face .axes{gap:4px}.face .axis{font-size:12.5px;padding:2px 5px}.face .axis[data-axis=rarity]{padding:1px 4px}.face .axis[data-axis=band]{border-left-width:4px}
+.face .sleeper{font-size:15px;padding:3px 8px;box-shadow:0 0 12px rgba(255,207,92,.6)}.face .headline{font-size:18.5px;line-height:1.1}.face .buffs{gap:4px}.face .buff{font-size:15.5px;padding:3px 7px;border-width:1px;border-radius:6px}.face .buff i{margin-right:4px}.face .finish{font-size:12px}
+.pill{display:inline-block;font-size:12px;line-height:1.25;font-weight:650;border-radius:5px;padding:1px 6px;border:1px solid currentColor}
+.pill.good{color:var(--mint);background:rgba(112,230,195,.1)}.pill.good:before{content:"▲ "}.pill.bad{color:var(--coral);border-style:dashed}.pill.bad:before{content:"▼ "}.pill.flat{color:var(--sub);border-style:dotted}
 .pop{animation:pop .32s cubic-bezier(.2,1.5,.5,1) backwards}
 #stageNote{min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.3;color:var(--sub);padding:3px 0}#stageNote.gold{color:var(--gold);font-weight:700}
 .spins{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.spins button{min-height:52px;font:700 21px/1 var(--head);letter-spacing:.3px}#skipBtn{grid-column:1/-1}
@@ -103,9 +118,9 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 .items{display:grid;gap:6px}
 .item{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:stretch}
 .open{display:flex;align-items:center;gap:10px;text-align:left;background:#12181c;padding:6px 8px;border-color:#34414b;border-left:4px solid var(--r)}
-.open .px{width:44px;height:44px;flex:none}.open .txt{flex:1}.open .nm{display:block;font-size:14px}.open .meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font-weight:500;font-size:12.5px;color:var(--sub);margin-top:3px}
-.side{display:grid;gap:4px}.item .act{width:92px;height:100%;font-size:13px;padding:4px}
-table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid #2b363f}th:first-child,td:first-child{text-align:left}td{white-space:nowrap}thead th{color:var(--sub);font-size:12.5px;line-height:1.2;vertical-align:bottom}tfoot td,tfoot th{font-weight:700;border-bottom:0;color:var(--mint)}tr.zero td{color:var(--sub)}
+.open .px{width:44px;height:44px;flex:none}.open .txt{flex:1}.open .txt .nm{display:block;font-size:14px}.open .meta{display:flex;align-items:center;flex-wrap:wrap;gap:3px 7px;font-weight:500;font-size:12.5px;color:var(--sub);margin-top:3px}
+.open>.new{flex:none;align-self:start;font-size:13px}.side{display:grid;gap:4px}.item .act{width:92px;height:100%;font-size:13px;padding:4px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{padding:7px 4px;text-align:right;border-bottom:1px solid #2b363f}th:first-child,td:first-child{text-align:left}td{white-space:nowrap}thead th{color:var(--sub);font-size:12.5px;line-height:1.2;vertical-align:bottom}tfoot td,tfoot th{font-weight:700;border-bottom:0;color:var(--mint)}tr.zero td,td.none{color:var(--sub)}#uprollTable th,#uprollTable td{padding:7px 2px}
 .up{color:var(--gold)}.lines{display:grid;gap:5px;margin-top:8px;font-size:13.5px}
 #editions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:8px;margin:10px 0}
 .ed{border-radius:9px;padding:9px 10px;background:#101519;display:flex;gap:10px;align-items:center}.ed .px{width:48px;height:48px;flex:none}.ed>div{flex:1}.ed b{display:block;line-height:1.2}
@@ -117,35 +132,36 @@ table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}th,td{pa
 dialog{border:0;padding:0;margin:auto;color:var(--ink);background:none;width:min(540px,calc(100vw - 20px));max-width:none;max-height:calc(100dvh - 16px);overflow:visible}
 dialog::backdrop{background:rgba(4,6,8,.8)}
 #sheetIn{position:relative;border-radius:14px;background:#151b20;max-height:calc(100dvh - 16px);overflow:hidden auto;overscroll-behavior:contain;box-shadow:0 0 46px color-mix(in srgb,var(--r) 48%,transparent)}
-.hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:16px 14px;background:radial-gradient(circle at 74px 50%,color-mix(in srgb,var(--r) 55%,#151b20),#151b20 78%)}
-.hero .art{position:relative;flex:none;width:108px;height:108px}.hero .px{position:relative;width:108px;height:108px}.hero h2{margin:4px 0 6px}
-.rays{position:absolute;left:-130px;top:-130px;width:368px;height:368px;border-radius:50%;opacity:.5;background:repeating-conic-gradient(var(--r) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(#000 12%,transparent 66%);mask:radial-gradient(#000 12%,transparent 66%);animation:rays 14s linear infinite,burst .45s ease-out}
+.hero{position:relative;overflow:hidden;display:grid;gap:10px;padding:14px;background:radial-gradient(circle at 66px 50%,color-mix(in srgb,var(--r) 48%,#151b20),#151b20 82%)}.hero>*{position:relative}
+.lead{display:flex;align-items:center;gap:12px}.hero .art{position:relative;flex:none;width:92px;height:92px}.hero .px{position:relative;width:92px;height:92px}.hero .headline{flex:1;font-size:31px;line-height:1.02}
+.rays{position:absolute;left:-138px;top:-138px;width:368px;height:368px;border-radius:50%;opacity:.5;background:repeating-conic-gradient(var(--r) 0 9deg,transparent 9deg 24deg);-webkit-mask:radial-gradient(#000 12%,transparent 66%);mask:radial-gradient(#000 12%,transparent 66%);animation:rays 14s linear infinite,burst .45s ease-out}
 .body{padding:12px 14px}.badges{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.finline{display:flex;align-items:center;gap:7px;font-size:14px}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}.specs div{background:#0f1418;border-radius:7px;padding:5px 8px}.specs dt{font-size:12px;color:var(--sub)}.specs dd{font-size:14px;font-weight:650;line-height:1.25}
 .jack{border:1px solid var(--gold);background:#2d2510;color:var(--gold);border-radius:9px;padding:9px 12px;margin-bottom:10px;font:700 19px/1.2 var(--head)}.jack span{display:block;font:500 12.5px/1.3 system-ui,sans-serif;color:var(--ink)}
 .acts{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 14px 14px;background:linear-gradient(transparent,#151b20 16%)}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 10px}.choices button{display:flex;align-items:center;gap:8px;text-align:left;font-size:13px;padding:5px 8px}.choices small{display:block;font-weight:500;color:var(--sub);font-size:12px}
 .till{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}.till p{font-weight:650;font-size:14px}
 .shop{background:#0f1418;border:1px solid #2b363f;border-radius:10px;padding:10px;margin-top:10px;display:grid;gap:7px}.shop small{display:block;font-weight:500;font-size:12px;color:var(--amber)}.shop .two{align-items:stretch}
-.result{border:1px solid var(--gold);border-radius:8px;padding:8px 10px;display:grid;gap:3px}.result b{font:700 18px/1.15 var(--head)}
+.result{border:1px solid var(--gold);border-radius:8px;padding:8px 10px;display:grid;gap:3px}.result b{font:700 18px/1.15 var(--head)}.shop .buff,.pool .buff{font-size:14.5px;padding:2px 7px;border-width:1px;border-radius:5px}.shop .buff i,.pool .buff i{margin-right:4px}.shop .sleeper{font-size:16px}
+.warn{border:2px solid var(--amber);border-radius:8px;background:#33260f;color:#ffdca3;padding:8px 10px;font-size:14px;font-weight:650;line-height:1.35}.warn:before{content:"★ "}.lost{color:var(--amber);font-size:13.5px;font-weight:650}
 summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:650;font-size:14px;color:#ffc9ad;list-style:none;touch-action:manipulation}summary::-webkit-details-marker{display:none}summary:before{content:"▸"}details[open]>summary:before{content:"▾"}
-.pool{display:grid;gap:5px;margin-top:6px}.pool li{margin:0;padding-top:5px;border-top:1px solid #222b32}
+.pool{display:grid;gap:5px;margin-top:4px}.pool li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding-top:5px;border-top:1px solid #222b32}.pool .prefix{font-size:16px}
+.share{margin-top:10px;font-size:13px;border-left:4px solid var(--b);padding-left:7px}
 .compare{display:grid;gap:5px}.compare div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding-top:5px;border-top:1px solid #222b32}.compare dt{font-size:13px;color:var(--sub)}.compare dd{font-weight:650;font-size:14px;text-align:right}.compare .was{text-align:left;font-weight:500;font-size:12.5px;color:var(--sub)}.compare .pill{justify-self:end;font-size:12px}
 #toast{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(520px,calc(100vw - 24px));z-index:9;background:#2b2118;border:1px solid var(--ember);border-radius:10px;padding:10px 14px;font-size:14px;pointer-events:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @keyframes pulse{to{box-shadow:0 0 0 3px #fff0b8,0 0 42px var(--gold)}}@keyframes pop{from{transform:scale(.4);opacity:0}}@keyframes rays{to{transform:rotate(360deg)}}@keyframes burst{from{opacity:0;scale:.2}}@keyframes rise{from{transform:scale(.82);opacity:0}}
-dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
-@media(max-width:379px){.kind{display:none}#machines button{font-size:13px}#pick{padding:8px}#batch .px,.open .px{width:36px;height:36px}#batch button,.open{gap:7px;padding:6px}.item .act{width:78px}.hero{gap:10px;padding:12px}.hero .art,.hero .px{width:84px;height:84px}.card{width:100px}}
+dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}dialog.reveal .sleeper{animation:pop .4s .12s cubic-bezier(.2,1.5,.5,1) backwards}
+@media(max-width:379px){#machines button{font-size:13px;padding:4px 1px}#machines .motors{padding:2px 3px}#pick{padding:8px}#batch .px,.open .px{width:36px;height:36px}#batch button,.open{gap:7px;padding:6px}.item .act{width:78px}.hero{gap:8px;padding:11px}.lead{gap:9px}.hero .art,.hero .px{width:72px;height:72px}.hero .headline{font-size:26px}.axis{font-size:14px;padding:4px 6px}.buff{font-size:21px;padding:5px 9px}.card{width:100px}}
 @media(max-width:999px){#tokenWord{font-size:0}#tokenWord:after{content:"↻";font-size:14px}}
-@media(max-width:479px){main{padding-top:6px}.bar{flex-wrap:wrap;height:auto;gap:0 8px;padding-top:2px}.wallet{order:1;width:100%;padding:2px 0 3px}.chip{flex:1;text-align:center;padding:3px 6px}}
+@media(max-width:479px){.own{grid-template-columns:1fr}.own .side{grid-auto-flow:column;grid-auto-columns:1fr}.own .act{width:100%}main{padding-top:6px}.bar{flex-wrap:wrap;height:auto;gap:0 8px;padding-top:2px}.wallet{order:1;width:100%;padding:2px 0 3px}.chip{flex:1;text-align:center;padding:3px 6px}}
 @media(min-width:760px){
  #drop{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"stage pick" "stage pity" "stage opts" "recent recent";grid-template-rows:auto auto 1fr;align-items:start}
  .top{display:flex;gap:20px;justify-content:center}.bar{flex:none}nav{flex:1;max-width:600px;height:50px}nav button{min-height:50px;font-size:14px}
  .cols{grid-template-columns:1fr 1fr;align-items:start}.cols>.box{margin:0}#coll .box:nth-child(2){grid-row:span 2}.items{grid-template-columns:1fr 1fr}#stageBox{position:sticky;top:60px}
 }
-@media(min-width:900px){#machines button{min-height:58px;font-size:15px}#stage{height:262px}#tape{top:24px}.card{width:140px;height:210px}.card .px{width:96px;height:96px}.card .nm{font-size:13.5px}.stop{height:80px}.stop .px{position:relative;left:auto;top:auto;margin:0;width:38px;height:38px;opacity:1}.stop .nm{font-size:14px;max-height:32px}.stop .big{font-size:26px}#payline{height:82px;margin-top:-41px}#batch .nm{font-size:15px}nav button{font-size:15px}}
-@media(max-height:480px) and (min-width:700px){main{padding-top:6px}#stageBox{top:52px;padding:7px}#views{margin-bottom:5px}#stage{height:172px}#tape{top:7px}.card{height:154px;padding-top:4px;gap:2px}.card .px{width:60px;height:60px}.stop{height:50px;gap:1px}#payline{height:52px;margin-top:-26px}#stageNote{min-height:34px}.spins button{min-height:46px}.stop .px{width:48px;height:48px;margin:-24px}#sheetIn .hero{padding:8px 14px}#stageBox:has(#stage.list){position:static}.acts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));padding:8px 14px}.hero .art,.hero .px{width:72px;height:72px}}
+@media(min-width:900px){.pills{flex-wrap:wrap;padding-right:3px;-webkit-mask:none;mask:none}#machines button{min-height:74px;font-size:15px}#stage{height:262px}#tape{top:24px}.card{width:140px;height:210px}.card .px{width:96px;height:96px}.card .nm{font-size:13.5px}.stop{height:80px}.stop .px{position:relative;left:auto;top:auto;margin:0;width:38px;height:38px;opacity:1}.stop .nm{font-size:14px;max-height:32px}.stop .big{font-size:26px}#payline{height:82px;margin-top:-41px}nav button{font-size:15px}}
+@media(max-height:480px) and (min-width:700px){main{padding-top:6px}#stageBox{top:52px;padding:7px}#views{margin-bottom:5px}#stage{height:172px}#tape{top:7px}.card{height:154px;padding-top:4px;gap:2px}.card .px{width:60px;height:60px}.stop{height:50px;gap:1px}#payline{height:52px;margin-top:-26px}#stageNote{min-height:34px}.spins button{min-height:46px}.stop .px{width:48px;height:48px;margin:-24px}#sheetIn .hero{padding:8px 14px;gap:7px}#stageBox:has(#stage.list){position:static}.acts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));padding:8px 14px}.hero .art,.hero .px{width:72px;height:72px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style></head><body>
 <header class="top">
@@ -163,7 +179,7 @@ dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
  <div class="box" id="pick">
   <div id="machines" role="group" aria-label="Crate"></div>
   <p class="note mt" id="machineNote"></p>
-  <div class="under" id="categoryRow"><label>Category<select id="category"></select></label></div>
+  <div class="pills" id="category" role="group" aria-label="Category"></div>
  </div>
  <div class="box" id="stageBox">
   <div class="seg" id="views" role="group" aria-label="Drop view"><button id="viewPcr" type="button">PCR Crate Reel</button><button id="viewSlot" type="button">3-Reel Slot</button></div>
@@ -188,8 +204,9 @@ dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
  <div class="box">
   <div class="seg" role="group" aria-label="Inventory or craft"><button id="modeOwned" type="button">Owned</button><button id="modeCraft" type="button">Direct Craft</button></div>
   <div class="filters"><label>Search<input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Name or type"></label><label>Rarity<select id="rarity"></select></label></div>
-  <div id="ownedTools"><button id="dupesBtn" type="button"></button><p class="note mt">Keeps the best copy of each item and finish: highest rarity, then best prefix. Every numbered edition stays.</p></div>
-  <div id="craftTools" hidden><p class="note">Pick an item, then its finish. The item, finish and cost are fixed. Only the prefix is rolled, and the Machine Shop can change it.</p><p class="note mt" id="craftRates"></p></div>
+  <div class="pills" id="invCategory" role="group" aria-label="Category" style="margin:0 0 10px"></div>
+  <div id="ownedTools"><button id="dupesBtn" type="button"></button><p class="note mt">Keeps the best copy of each item and finish. A sleeper counts as the tier of its prefix, so a plain copy never replaces it. Every numbered edition stays.</p></div>
+  <div id="craftTools" hidden><p class="note">Pick a part or Crate Motor, then its finish. The item, finish and cost are fixed. Only the prefix is rolled, and the Machine Shop can change it.</p><p class="note mt" id="craftRates"></p></div>
   <div class="two mt"><button id="grantBtn" type="button">Add 5,000 Test CC</button><button id="cashBtn" type="button">Add $10,000 Test Cash</button></div>
  </div>
  <p class="note" id="listNote"></p><div id="list"></div><button id="moreBtn" class="mt" type="button" hidden>Show More</button>
@@ -197,8 +214,10 @@ dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
 <section id="odds" role="tabpanel" aria-labelledby="tabOdds" hidden>
  <div class="cols">
   <div class="box"><label>Crate<select id="oddsMachine"></select></label><table id="oddsTable"></table><div class="lines" id="oddsLines"></div></div>
+  <div class="box"><h2>Crate Motor Chance</h2><table id="motorTable"></table><p class="note mt" id="motorNote"></p></div>
+  <div class="box"><h2>Sleeper Up-Roll Odds</h2><table id="uprollTable"></table><p class="note mt">Option A, Legendary Protected. The chance of each prefix band for each item rarity. Gold marks a sleeper. Only Legendary and Mythic items can hold a Legendary prefix. Drops, crafts and reforges all use this table.</p></div>
   <div class="box"><h2>How Pity Works</h2><ul class="lines" id="pityRules"></ul></div>
-  <div class="box"><h2>Limited Editions Stock</h2><div id="editions"></div>
+  <div class="box"><h2>Limited Editions Stock</h2><p class="note mt">All four drop from the three unified crates. Founders V10 is a Crate Motor.</p><div id="editions"></div>
    <button class="tog" id="editionOnlyBtn" type="button"><span>Numbered copies only</span><b></b></button>
    <p class="note mt">When on, a tier that has numbered editions drops only those. Once they sell out, the tier closes and its odds go to the open tiers.</p>
    <div class="two mt"><button id="sellBtn" type="button">Simulate Sell-Out</button><button id="restockBtn" type="button">Reset Editions</button></div><p class="note mt" id="stockNote"></p></div>
@@ -208,7 +227,7 @@ dialog.reveal #sheetIn{animation:rise .28s cubic-bezier(.2,1.4,.5,1)}
 <section id="coll" role="tabpanel" aria-labelledby="tabColl" hidden>
  <div class="cols">
   <div class="box"><h2>Lifetime Collector Prestige</h2><dl class="stats" id="stats"></dl><p class="note">Prestige counts each item and finish once, the first time you find or craft it. Salvaging never lowers it. Finding the same one again adds nothing. It is cosmetic and gives no power.</p></div>
-  <div class="box"><h2>Completion By Rarity</h2><div class="bars" id="bars"></div><p class="note mt">Counts item and finish pairs. A Legendary item in Prismatic Carbon belongs to both Legendary and Mythic, so it fills both bars.</p></div>
+  <div class="box"><h2>Completion By Rarity</h2><div class="bars" id="bars"></div><p class="note mt">Counts item and finish pairs. A Legendary item in Prismatic Carbon belongs to both Legendary and Mythic, so it fills both bars.</p><p class="note mt" id="bodyNote"></p></div>
   <div class="box"><h2>Seed And Save</h2><div class="two mt"><label>Seed<input id="seed" inputmode="numeric" autocomplete="off"></label><button id="seedBtn" type="button">Apply Seed</button></div>
    <p class="note mt" id="seedNote"></p><p class="note mt" id="saveNote"></p>
    <div class="two mt"><button id="exportBtn" type="button">Export JSON</button><button id="resetBtn" type="button">Reset Lab</button></div></div>

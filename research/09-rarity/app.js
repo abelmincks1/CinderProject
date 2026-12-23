@@ -6,8 +6,8 @@
 'use strict';
 const M = CinderModifiers, R = CinderRarity, C = CinderCatalogOrder;
 const $ = id => document.getElementById(id);
-// The storage key predates save version 2 and stays, so older labs are found and moved forward.
-const STORE = 'cinder.rarity.v1', SAVE_VERSION = 2, DEFAULT_SEED = 9, MAX_SEED = 4294967295, AUDIT_SPINS = 10000, TEST_CREDITS = 5000, TEST_CASH = 10000, PAGE = 40, RECENT = 12;
+// The storage key predates later save versions and stays, so older labs are found and moved forward.
+const STORE = 'cinder.rarity.v1', SAVE_VERSION = 3, DEFAULT_SEED = 9, MAX_SEED = 4294967295, AUDIT_SPINS = 10000, TEST_CREDITS = 5000, TEST_CASH = 10000, PAGE = 40, RECENT = 12;
 const calm = globalThis.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ---------- small helpers ----------
@@ -18,6 +18,8 @@ const num = x => x.toLocaleString('en-US');
 const count = (n, one, many = one + 's') => num(n) + ' ' + (n === 1 ? one : many);
 const money = x => '$' + num(x);
 const pct = x => (x * 100).toFixed(2) + '%';
+/** A published rate without trailing zeros, such as 4.2%. */
+const share = x => +(x * 100).toFixed(2) + '%';
 /** Element builder. Text always goes through textContent, so catalog names are never parsed as HTML. */
 function el(tag, props = {}, ...kids) {
   const n = document.createElement(tag);
@@ -28,6 +30,7 @@ function el(tag, props = {}, ...kids) {
     else if (k === 'class') n.className = v;
     else if (k === 'data') Object.assign(n.dataset, v);
     else if (k === 'r') { n.dataset.r = v; n.style.setProperty('--r', R.RARITIES[v].color); }
+    else if (k === 'band') { n.dataset.band = v; n.style.setProperty('--b', R.RARITIES[v].color); }
     else if (k.startsWith('aria-') || k === 'role' || k === 'scope') n.setAttribute(k, v);
     else n[k] = v;
   }
@@ -43,22 +46,30 @@ function percents(odds) {
 }
 
 // ---------- catalog ----------
-/* The page groups parts by the shop's ten categories, so the core receives the catalog with those ids as `category`.
+/* The page groups items by its own twelve categories, so the core receives the catalog with those ids as `category`.
+   They are the shop's, with Suspension & Chassis split in two and Crate Motors added. The core files engines under crate_motor itself.
    Order, ids and rarities stay as they are, so no outcome moves. Reveal cards read the raw records. */
-const catalog = { parts: DATA.parts.map(p => ({ ...p, category: C.SUBCATEGORY_ORDER[p.subcategory].categoryId })), engines: DATA.engines };
+const shopCategory = p => { const id = C.SUBCATEGORY_ORDER[p.subcategory].categoryId; return id === 'chassis' ? M.groupOf(p, 'parts') : id; };
+const catalog = { parts: DATA.parts.map(p => ({ ...p, category: shopCategory(p) })), engines: DATA.engines };
 const byId = { parts: new Map(DATA.parts.map(p => [p.id, p])), engines: new Map(DATA.engines.map(e => [e.id, e])) };
-const itemCount = DATA.parts.length + DATA.engines.length;
-const categoryName = Object.fromEntries(C.CATEGORIES.map(c => [c.id, c.label]));
-const labelOf = (kind, category) => kind === 'engines' ? category : categoryName[category];
+const CATEGORIES = C.CATEGORIES.flatMap(c => c.id === 'chassis' ? [{ id: 'suspension', label: 'Suspension & Links' }, { id: 'cage_chassis', label: 'Cage & Chassis Fab' }] : [{ id: c.id, label: c.label }])
+  .concat({ id: 'crate_motor', label: 'Crate Motors' });
+// Body panels stay in the cash shop. This heading only shows for panels kept from an older save.
+const categoryName = { ...Object.fromEntries(CATEGORIES.map(c => [c.id, c.label])), body_aero: 'Body Panels' };
+const categoryOf = (entry, kind) => kind === 'engines' ? 'crate_motor' : shopCategory(entry);
+const kindOf = itemId => byId.parts.has(itemId) ? 'parts' : 'engines';
+const tierName = r => R.RARITIES[r].label;
 const nameOf = (entry, kind) => kind === 'engines' ? entry.game_name : entry.name;
 const typeOf = (entry, kind) => kind === 'engines' ? entry.engine_type : entry.type_label;
 const rank = r => R.RARITIES[r].rank;
 const keyOf = i => i.itemId + '::' + i.finishId;
 const serialText = e => '#' + String(e.serial).padStart(3, '0') + '/' + e.cap;
-const sortedParts = C.groupCatalogParts(DATA.parts), sortedEngines = DATA.engines.slice().sort((a, b) =>
+const sortedParts = C.groupCatalogParts(DATA.parts).flatMap(g => g.parts), sortedEngines = DATA.engines.slice().sort((a, b) =>
   a.tier - b.tier || a.price - b.price || (a.game_name < b.game_name ? -1 : 1));
-/** Shop order for both kinds, with a heading for each group. */
-const SHOP = sortedParts.map(g => ({ label: g.label, kind: 'parts', items: g.parts })).concat({ label: 'Swap Engines', kind: 'engines', items: sortedEngines });
+/** Shop order for both kinds, with a heading for each group. Only the last group holds items that cannot drop or be crafted. */
+const SHOP = Object.keys(categoryName).map(id => ({ id, label: categoryName[id], kind: id === 'crate_motor' ? 'engines' : 'parts',
+  items: id === 'crate_motor' ? sortedEngines : sortedParts.filter(p => shopCategory(p) === id) }));
+const droppable = (entry, kind) => M.isDropEligible(entry, kind);
 
 // ---------- saved lab ----------
 const DEFAULTS = { machineId: 'street_crate', view: 'pcr', category: '', pity: true, auto: false, fast: false, editionOnly: false };
@@ -67,6 +78,28 @@ function freshLab(seed) { return { state: R.initialState(seed), prefs: { ...DEFA
 
 /** The prefix that changes nothing. Items saved before prefixes existed get it, because their stats were exactly 1.00x. */
 const stockModifier = (entry, kind) => M.modifiersFor(entry, kind, 'common').find(m => !Object.keys(m.deltas).length);
+// Engine crates were folded into the three unified crates. Anything saved under one now belongs to the Street Crate.
+const RETIRED_CRATES = ['junkyard_engine', 'builder_engine', 'legend_engine'];
+/** Finds a saved prefix in the core's own table and marks it as a sleeper or not. Only the id is trusted.
+    Version 2 kept suspension, cage and tire prefixes in one chassis_grip group. They move to the same name in the new group, or
+    to the closest score in the same band when the new group has no such name. Body panels have no prefix. */
+function readModifier(saved, entry, kind, rarity, version) {
+  if (!droppable(entry, kind)) return null;
+  const stock = stockModifier(entry, kind), own = M.effectiveBand(rarity), pool = band => M.modifiersFor(entry, kind, band === own ? rarity : band);
+  const find = () => {
+    if (version === 1 || saved == null) return stock;
+    const known = [stock, ...Object.keys(M.UPROLL_ODDS[rarity]).flatMap(pool)].find(m => m.id === saved.id);
+    if (known || version !== 2) return known;
+    const [, band, name] = /^chassis_grip_([a-z]+)_(\w+)$/.exec(saved.id) || [];
+    if (band === 'common' && name === 'stock_spec') return stock;
+    if (band !== own || !plain(saved.deltas)) return undefined;
+    const off = m => Math.abs(M.scoreModifier(m) - M.scoreModifier(saved));
+    return pool(own).find(m => m.id === [m.group, band, name].join('_')) || pool(own).reduce((a, b) => off(b) < off(a) ? b : a);
+  };
+  const mod = find();
+  if (!mod) throw new Error('bad save');
+  return M.markUpRoll(mod, rarity);
+}
 /** Rebuilds a saved lab from checked values only. Returns null when anything looks wrong.
     Version 1 saves have no cash, prefixes or shop counts. They keep the starting values from initialState. */
 function readLab(raw) {
@@ -74,8 +107,8 @@ function readLab(raw) {
   const need = ok => { if (!ok) throw new Error('bad save'); };
   try {
     const saved = JSON.parse(raw), s = saved.state;
-    need(plain(saved) && (saved.v === 1 || saved.v === SAVE_VERSION) && plain(s) && plain(saved.prefs));
-    const old = saved.v === 1;
+    need(plain(saved) && [1, 2, SAVE_VERSION].includes(saved.v) && plain(s) && plain(saved.prefs));
+    const old = saved.v === 1, crateOf = id => saved.v < 3 && RETIRED_CRATES.includes(id) ? 'street_crate' : id;
     need(whole(s.seed, MAX_SEED) && whole(s.rngState, MAX_SEED) && Array.isArray(s.owned) && Array.isArray(s.discoveredIds) && plain(s.discoveredRarity) && Array.isArray(s.history));
     const next = R.initialState(s.seed);
     next.rngState = s.rngState;
@@ -83,15 +116,6 @@ function readLab(raw) {
       need(whole(s[k])); next[k] = s[k];
     }
     if (!old) for (const k of ['cash', 'reforges', 'gradeUps']) { need(whole(s[k])); next[k] = s[k]; }
-    // Only the id is read from the save. The label and deltas come from the core's own table.
-    const modifier = (i, entry) => {
-      const stock = stockModifier(entry, i.kind);
-      if (old || i.modifier == null) return stock;
-      need(plain(i.modifier));
-      const mod = [stock, ...M.modifiersFor(entry, i.kind, i.rarity)].find(m => m.id === i.modifier.id);
-      need(mod);
-      return mod;
-    };
     const caps = new Map(next.editions.map(e => [e.id, e.cap]));
     const issued = list => { need(plain(list)); return Object.fromEntries(next.editions.map(e => { need(whole(list[e.id], e.cap)); return [e.id, list[e.id]]; })); };
     const now = issued(Object.fromEntries(s.editions.map(e => [e.id, e.issued])));
@@ -105,13 +129,14 @@ function readLab(raw) {
     const seen = new Set();
     next.owned = s.owned.map(i => {
       known(i); need(has(byId, i.kind) && byId[i.kind].has(i.itemId) && /^item-\d+$/.test(i.instanceId) && !seen.has(i.instanceId));
-      need(Number(i.instanceId.slice(5)) < s.nextInstanceNum && (i.source === 'craft' || has(R.MACHINES, i.source)));
+      need(Number(i.instanceId.slice(5)) < s.nextInstanceNum && (i.source === 'craft' || has(R.MACHINES, crateOf(i.source))));
       seen.add(i.instanceId);
       const reforgeCount = old ? 0 : i.reforgeCount ?? 0;
       need(whole(reforgeCount));
       const entry = byId[i.kind].get(i.itemId);
-      return { instanceId: i.instanceId, itemId: i.itemId, kind: i.kind, name: nameOf(entry, i.kind), category: i.kind === 'engines' ? entry.layout : C.SUBCATEGORY_ORDER[entry.subcategory].categoryId,
-        rarity: i.rarity, finishId: i.finishId, edition: edition(i.edition), source: i.source, modifier: modifier(i, entry), reforgeCount };
+      return { instanceId: i.instanceId, itemId: i.itemId, kind: i.kind, name: nameOf(entry, i.kind), category: categoryOf(entry, i.kind),
+        rarity: i.rarity, finishId: i.finishId, edition: edition(i.edition), source: crateOf(i.source),
+          modifier: readModifier(i.modifier, entry, i.kind, i.rarity, saved.v), reforgeCount };
     });
     for (const key of new Set(s.discoveredIds)) {
       const [itemId, finishId, more] = String(key).split('::');
@@ -119,17 +144,17 @@ function readLab(raw) {
       next.discoveredIds.push(key); next.discoveredRarity[key] = s.discoveredRarity[key];
     }
     next.history = s.history.slice(-50).map(h => {
-      known(h); need(has(R.MACHINES, h.machineId) && byId[R.MACHINES[h.machineId].kind].has(h.itemId) && whole(h.spin));
+      known(h); need(has(R.MACHINES, crateOf(h.machineId)) && byId[kindOf(h.itemId)].has(h.itemId) && whole(h.spin));
       need(h.pityTriggered === null || has(R.PITY_RULES, h.pityTriggered));
-      return { spin: h.spin, machineId: h.machineId, itemId: h.itemId, finishId: h.finishId, rarity: h.rarity, edition: edition(h.edition), pityTriggered: h.pityTriggered };
+      return { spin: h.spin, machineId: crateOf(h.machineId), itemId: h.itemId, finishId: h.finishId, rarity: h.rarity, edition: edition(h.edition), pityTriggered: h.pityTriggered };
     });
     const p = saved.prefs, prefs = { ...DEFAULTS };
-    if (has(R.MACHINES, p.machineId)) prefs.machineId = p.machineId;
+    if (has(R.MACHINES, crateOf(p.machineId))) prefs.machineId = crateOf(p.machineId);
     if (p.view === 'slot') prefs.view = 'slot';
-    if (has(categoryName, p.category)) prefs.category = p.category;
+    if (CATEGORIES.some(c => c.id === p.category)) prefs.category = p.category;
     for (const k of ['pity', 'auto', 'fast', 'editionOnly']) if (typeof p[k] === 'boolean') prefs[k] = p[k];
     const before = saved.before == null ? null : { issued: issued(saved.before.issued), editionOnly: saved.before.editionOnly === true };
-    return { state: next, prefs, before, old };
+    return { state: next, prefs, before, old: saved.v !== SAVE_VERSION };
   } catch { return null; }
 }
 function load() {
@@ -158,8 +183,8 @@ function commit(state) {
 
 const machine = () => R.MACHINES[lab.prefs.machineId];
 /** The same options go to spins, odds and audits, so all three always describe the same rules. */
-const options = () => ({ pity: lab.prefs.pity, requireEdition: lab.prefs.editionOnly, category: machine().kind === 'parts' && lab.prefs.category || undefined });
-const oddsNow = () => R.effectiveOdds(lab.prefs.machineId, lab.state, lab.state.editions, { ...options(), catalog });
+const options = () => ({ pity: lab.prefs.pity, requireEdition: lab.prefs.editionOnly, category: lab.prefs.category || undefined });
+const oddsFor = machineId => R.effectiveOdds(machineId, lab.state, lab.state.editions, { ...options(), catalog }), oddsNow = () => oddsFor(lab.prefs.machineId);
 const chanceOf = (odds, tier) => sum(Object.keys(odds).filter(r => rank(r) >= rank(tier)).map(r => odds[r]));
 
 // ---------- pixel icons ----------
@@ -230,9 +255,15 @@ const PARTS = {
   transmission: p => p.box(2, 5, 6, 15, 'a').box(8, 7, 8, 11, 'a').box(16, 9, 5, 7, 's').box(21, 11, 2, 3, 'd').box(10, 7, 1, 11, 'd').box(13, 7, 1, 11, 'd').box(11, 3, 2, 4, 's').disc(12, 2, 1.4, 'e').box(8, 18, 8, 2, 'd'),
   suspension: p => { p.box(10, 2, 4, 20, 's').box(6, 2, 12, 2, 'd').box(9, 15, 6, 5, 'd'); for (const y of [5, 8, 11, 14]) p.line(6, y, 17, y + 1, 2, 'a'); p.disc(11.5, 21, 1.6, 's'); },
   weight_reduction: p => p.box(3, 4, 18, 16, 'a').box(5, 6, 14, 5, 'k').disc(8, 15, 1.8, 'k').disc(12, 15, 1.8, 'k').disc(16, 15, 1.8, 'k').box(16, 12, 3, 1, 's'),
+  slot_battery: p => p.box(3, 8, 18, 12, 'a').box(3, 8, 18, 3, 'r').box(5, 4, 4, 4, 'y').box(15, 4, 4, 4, 's').box(6, 14, 4, 1, 'w').box(14, 14, 4, 1, 'w').box(15, 13, 1, 3, 'w').box(16, 13, 1, 3, 'w'),
+  slot_connectors: p => p.box(3, 2, 4, 20, 'a').box(17, 2, 4, 20, 'a').box(7, 5, 10, 3, 's').box(7, 16, 10, 3, 's').box(4, 4, 2, 2, 'k').box(18, 4, 2, 2, 'k').box(4, 18, 2, 2, 'k').box(18, 18, 2, 2, 'k'),
+  slot_cage: p => p.line(3, 21, 6, 4, 2, 'a').line(20, 21, 17, 4, 2, 'a').line(6, 4, 17, 4, 2, 'a').line(4, 15, 19, 15, 2, 's').line(6, 5, 18, 20, 2, 's').line(17, 5, 5, 20, 2, 's').box(1, 20, 6, 2, 'd').box(17, 20, 6, 2, 'd'),
+  slot_rear_link: p => p.line(5, 7, 18, 5, 3, 'a').line(5, 18, 18, 16, 3, 'a').disc(4, 7, 3, 's').disc(4, 7, 1.2, 'k').disc(19, 5, 3, 's').disc(19, 5, 1.2, 'k').disc(4, 18, 3, 's').disc(4, 18, 1.2, 'k').disc(19, 16, 3, 's').disc(19, 16, 1.2, 'k'),
   tire: p => { p.disc(11.5, 11.5, 10.5, 'r').spin(11.5, 11.5, 9.6, 18, (x, y) => p.box(x, y, 1, 1, 'k')).disc(11.5, 11.5, 6, 'a').disc(11.5, 11.5, 4.4, 'k').spin(11.5, 11.5, 4, 5, (x, y) => p.line(11.5, 11.5, x, y, 1, 's')); },
   wheel: p => { p.disc(11.5, 11.5, 10.4, 'a').disc(11.5, 11.5, 8.4, 'k').spin(11.5, 11.5, 8, 5, (x, y) => p.line(11.5, 11.5, x, y, 3, 'a'), -.05).disc(11.5, 11.5, 2.6, 's').disc(11.5, 11.5, 1, 'k'); }
 };
+PARTS.slot_back_half = PARTS.slot_cage; PARTS.slot_wheelie_bars = PARTS.slot_rear_link;
+const shapeOf = entry => has(PARTS, 'slot_' + entry.slot) ? 'slot_' + entry.slot : entry.subcategory;
 function rotor(p, cx, cy, rad) {
   for (let y = 0; y < GRID; y++) for (let x = 0; x < GRID; x++) {
     const a = Math.atan2(y - cy, x - cx), d = Math.hypot(x - cx, y - cy);
@@ -286,10 +317,10 @@ function finishColor(id, x, y) {
 }
 const iconCache = new Map();
 function iconUrl(entry, kind, finishId) {
-  const key = (kind === 'engines' ? entry.id : entry.subcategory) + '|' + finishId;
+  const key = (kind === 'engines' ? entry.id : shapeOf(entry)) + '|' + finishId;
   if (iconCache.has(key)) return iconCache.get(key);
   const p = pen();
-  if (kind === 'engines') engineIcon(p, entry); else PARTS[entry.subcategory](p);
+  if (kind === 'engines') engineIcon(p, entry); else PARTS[shapeOf(entry)](p);
   const hue = [...String(entry.family || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   const c = document.createElement('canvas');
   c.width = c.height = GRID;
@@ -319,16 +350,34 @@ function swatch(id) {
   return n;
 }
 const badge = (text, tone = '') => el('span', { class: 'badge ' + tone, text });
-/** One pill per delta, in the core's own words. Each states its sign, and a mark plus a border style repeat the color. */
-const pills = mod => M.formatDeltas(mod).map(d => el('span', { class: 'pill ' + (d.good ? 'good' : 'bad'), data: { delta: d.key }, text: d.text }));
-const prefix = mod => { const flat = !M.formatDeltas(mod).length; return el('b', { class: 'prefix' + (flat ? ' flat' : ''), data: { prefix: mod.id }, text: mod.label + (flat ? ' · 0%' : '') }); };
-const prefixText = mod => mod.label + ' ' + (M.formatDeltas(mod).map(d => d.text).join(', ') || '0%');
-/** Prefix and rarity side by side: the prefix has every number, the rarity and finish have none.
-    Never used on tape cards, since a prefix there would give the drop away. */
-function traits(item) {
-  const mult = R.FINISHES[item.finishId].statMult * R.RARITIES[item.rarity].statMult;
-  return el('span', { class: 'traits' }, item.modifier ? prefix(item.modifier) : null, el('span', { class: 'purity', text: 'Rarity Finish: ' + mult.toFixed(2) + '×' }), item.modifier ? pills(item.modifier) : null,
-    item.rarity === 'mythic' ? badge('Capped at Legendary Spec · Zero P2W', 'honest') : null);
+/* The item face: badges, headline, numbers, then the finish. The sheet, Spin 5× cards and inventory rows all use it.
+   Never used on tape cards, since a prefix there would give the drop away. */
+const flat = mod => !M.formatDeltas(mod).length;
+const prefix = mod => el('b', { class: 'prefix', band: mod.band, data: { prefix: mod.id }, text: mod.label });
+const prefixText = mod => (mod.upRolled ? 'Sleeper up-roll, ' : '') + mod.label + ' ' + (M.formatDeltas(mod).map(d => (d.good ? '▲ ' : '▼ ') + d.text).join(', ') || '0%');
+/** One chip per delta, in the core's own words. ▲ helps and ▼ hurts, so -12% heat is ▲. A solid or dashed border repeats it. */
+const chip = (tone, mark, text, spoken, key) => el('span', { class: 'buff ' + tone, data: key && { delta: key } }, el('i', { 'aria-hidden': 'true', text: mark }), el('span', { text }), spoken ? el('span', { class: 'sr', text: spoken }) : null);
+const chips = mod => flat(mod) ? [chip('flat', '—', 'Stock tolerance (0%)')] : M.formatDeltas(mod).map(d => chip(d.good ? 'good' : 'bad', d.good ? '▲' : '▼', d.text, d.good ? ', better' : ', worse', d.key));
+function axes(item) {
+  const entry = byId[item.kind].get(item.itemId), mod = item.modifier, axis = (name, text, more) => el('span', { class: 'axis', data: { axis: name }, text, ...more });
+  return el('span', { class: 'axes' }, axis('rarity', R.RARITIES[item.rarity].tag + ' ' + tierName(item.rarity), { r: item.rarity }), axis('tier', (item.kind === 'engines' ? 'Crate Motor · T' : 'Tier T') + entry.tier),
+    mod ? axis('band', 'Prefix: ' + tierName(mod.band) + ' band', { band: mod.band }) : droppable(entry, item.kind) ? null : axis('panel', 'Body panel'));
+}
+const sleeper = mod => mod && mod.upRolled ? el('b', { class: 'sleeper', data: { steps: mod.upRollSteps }, text: '★ Sleeper Up-Roll (+' + mod.upRollSteps + ')' }) : null;
+const headline = (item, node, props) => el(node, { class: 'headline', ...props }, item.modifier ? [prefix(item.modifier), ' '] : null, el('span', { class: 'nm', text: nameOf(byId[item.kind].get(item.itemId), item.kind) }));
+/** The only place that states the finish. Rarity and finish multiply to 1.00×, read from the core rather than assumed. */
+const finishLine = item => el('span', { class: 'finish' }, el('span', {}, swatch(item.finishId), 'Finish: ' + R.FINISHES[item.finishId].label + ' · ' + (R.FINISHES[item.finishId].statMult * R.RARITIES[item.rarity].statMult).toFixed(2) + '× Cosmetic Only'),
+  item.rarity === 'mythic' ? el('span', { class: 'honest', text: 'Capped at Legendary Spec · Zero P2W' }) : null);
+const face = item => el('span', { class: 'face' }, axes(item), sleeper(item.modifier), headline(item, 'span'), item.modifier ? el('span', { class: 'buffs' }, chips(item.modifier)) : null, finishLine(item));
+/** Category pills. A row that scrolls sideways on phones and wraps on wide screens. Crate Motors comes first, so it shows without scrolling. */
+function categoryPills(id, pick) {
+  $(id).replaceChildren(...[{ id: '', label: 'All' }, ...CATEGORIES.slice(-1), ...CATEGORIES.slice(0, -1)].map(c => el('button', { data: { category: c.id }, text: c.label, onclick: () => pick(c.id) })));
+}
+function markPills(id, value) {
+  const row = $(id);
+  for (const b of row.children) pressed(b, b.dataset.category === value);
+  const on = row.querySelector('[aria-pressed=true]'), end = on.offsetLeft + on.offsetWidth;
+  if (on.offsetLeft < row.scrollLeft || end > row.scrollLeft + row.clientWidth - 28) row.scrollLeft = on.offsetLeft - 24;
 }
 const pressed = (n, on) => n.setAttribute('aria-pressed', String(!!on));
 const toggle = (id, on) => { pressed($(id), on); $(id).querySelector('b').textContent = on ? 'ON' : 'OFF'; };
@@ -338,14 +387,14 @@ function toast(text) {
   $('toast').textContent = text; $('toast').hidden = false;
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3200);
 }
-/** First tap asks, second tap within four seconds does it. */
-function twoTap(button, ask, act) {
-  let timer = 0, label = '';
+/** First tap asks, second tap within `wait` does it. A second tap sooner than `hold` is an accidental double tap, so it is ignored. */
+function twoTap(button, ask, act, { hold = 0, wait = 4000 } = {}) {
+  let timer = 0, label = '', armedAt = 0;
   const rest = () => { clearTimeout(timer); timer = 0; button.textContent = label; button.classList.remove('armed'); };
   button.addEventListener('click', () => {
-    if (timer) { rest(); act(); return; }
+    if (timer) { if (Date.now() - armedAt >= hold) { rest(); act(); } return; }
     label = button.textContent; button.textContent = ask; button.classList.add('armed');
-    timer = setTimeout(rest, 4000);
+    armedAt = Date.now(); timer = setTimeout(rest, wait);
   });
 }
 
@@ -392,8 +441,8 @@ let batchOpen = false;
 
 function fillCard(card) {
   const n = el('div', { class: 'card edge', r: card.rarity, data: { item: card.itemId } });
-  n.append(icon(card.itemId, card.kind, card.finishId), el('span', { class: 'nm', text: card.name }),
-    el('span', { class: 'base' }, el('span', { class: 'tag', text: card.tag }), swatch(card.finishId)));
+  n.append(...[icon(card.itemId, card.kind, card.finishId), el('span', { class: 'nm', text: card.name }), card.kind === 'engines' ? el('span', { class: 'motor', text: 'Crate Motor' }) : null,
+    el('span', { class: 'base' }, el('span', { class: 'tag', text: card.tag }), swatch(card.finishId))].filter(Boolean));
   return n;
 }
 function buildTape(drop) {
@@ -404,9 +453,8 @@ function buildTape(drop) {
 }
 /** A plain factory-finish picture for the category reel. It names the category, not the prize. */
 function crest(category) {
-  const kind = machine().kind, group = kind === 'parts' && C.CATEGORIES.find(c => c.id === category);
-  const entry = DATA[kind].find(e => group ? e.subcategory === group.subcategories[0] : e.layout === category);
-  return icon(entry.id, kind, 'factory_cast');
+  const group = SHOP.find(g => g.id === category);
+  return icon(group.items[0].id, group.kind, 'factory_cast');
 }
 function buildReels(drop) {
   const idle = () => { const tiers = Object.keys(machine().odds); return [0, 1, 2].map(i => ({ kind: 'rarity', value: tiers[Math.min(i, tiers.length - 1)], tier: tiers[Math.min(i, tiers.length - 1)] })); };
@@ -415,7 +463,7 @@ function buildReels(drop) {
     reel.className = 'reel';
     reel.firstElementChild.replaceChildren(...strips[i].map(stop => {
       const n = el('div', { class: 'stop', r: stop.tier, data: { value: stop.value } });
-      const line = stop.kind === 'rarity' ? el('span', { class: 'big tag', text: R.RARITIES[stop.value].tag }) : el('span', { class: 'nm', text: stop.kind === 'category' ? labelOf(machine().kind, stop.value) : stop.label });
+      const line = stop.kind === 'rarity' ? el('span', { class: 'big tag', text: R.RARITIES[stop.value].tag }) : el('span', { class: 'nm', text: stop.kind === 'category' ? categoryName[stop.value] : stop.label });
       if (stop.kind === 'category') n.append(crest(stop.value));
       n.append(...(stop.kind === 'finish' ? [swatch(stop.value)] : []), line, stop.kind === 'rarity' ? el('span', { class: 'nm', text: R.RARITIES[stop.value].label }) : tag(stop.tier));
       return n;
@@ -504,7 +552,7 @@ function playReels(drop, done) {
 function setBusy(on) {
   $('spin1').hidden = $('spin5').hidden = on;
   $('skipBtn').hidden = !on;
-  for (const n of document.querySelectorAll('#machines button,#views button,#category,#optBox button,#tokenBtn')) n.disabled = on;
+  for (const n of document.querySelectorAll('#machines button,#views button,#category button,#optBox button,#tokenBtn')) n.disabled = on;
 }
 function spinNow(spins, useRespinToken = false) {
   if (running) return;
@@ -541,7 +589,7 @@ function land(spins) {
   restStage(); restNote(); renderAll();
   sounds.chime(drop.rarity);
   if (drops.some(d => d.reels.jackpot)) sounds.jackpot();
-  $('live').textContent = drops.map(d => R.RARITIES[d.rarity].label + ': ' + d.item.name + ', ' + prefixText(d.item.modifier) + ', ' + d.item.finishLabel + (d.reels.jackpot ? ', jackpot ' + d.reels.jackpot.label : '')).join('. ');
+  $('live').textContent = drops.map(d => tierName(d.rarity) + ': ' + d.item.name + ', ' + prefixText(d.item.modifier) + ', ' + d.item.finishLabel + (d.reels.jackpot ? ', jackpot ' + d.reels.jackpot.label : '')).join('. ');
   if (spins === 1) {
     const mine = shown;
     // A short look at the landed card before the reveal covers it.
@@ -560,8 +608,8 @@ function buildBatch() {
   $('batch').replaceChildren(...shown.drops.map((d, i) => {
     const [text, tone, short] = fate(i);
     const tier = R.RARITIES[d.item.rarity], b = el('button', { class: 'edge pop', r: d.item.rarity, 'aria-label': [tier.label, d.item.name, prefixText(d.item.modifier), d.item.finishLabel, text, d.reels.jackpot && 'Jackpot ' + d.reels.jackpot.label].filter(Boolean).join(', '), onclick: () => openReveal(i) },
-      icon(d.item.itemId, d.item.kind, d.item.finishId), el('span', { class: 'txt' }, el('span', { class: 'nm', text: d.item.name }), traits(d.item)),
-      el('span', { class: 'end' }, el('span', { class: 'tag', text: tier.tag }), el('em', { class: tone, text: d.item.edition ? '#' + d.item.edition.serial : short }), d.reels.jackpot ? el('em', { class: 'new', text: '3 MATCH' }) : null));
+      icon(d.item.itemId, d.item.kind, d.item.finishId), face(d.item),
+      el('span', { class: 'end' }, el('em', { class: tone, text: d.item.edition ? '#' + d.item.edition.serial : short }), d.reels.jackpot ? el('em', { class: 'new', text: '3 MATCH' }) : null));
     b.style.animationDelay = i * 70 + 'ms';
     return b;
   }));
@@ -574,16 +622,17 @@ function specRows(entry, kind) {
     ['Redline', num(entry.redline_rpm) + ' rpm'], ['Weight', num(entry.weight_lb) + ' lb'], ...common];
   return [['Type', entry.type_label], entry.rating && entry.rating.label ? ['Rating', entry.rating.label] : null, entry.weight_lb > 0 ? ['Weight', num(entry.weight_lb) + ' lb'] : null, ...common];
 }
-/** Header, badges and specs shared by the reveal, the Machine Shop and the craft sheet. `middle` goes above the factory specs. */
+/** Hero card, badges and specs shared by the reveal, the Machine Shop and the craft sheet. `middle` goes above the factory specs. */
 function sheetParts(item, badges, burst, ...middle) {
-  const entry = byId[item.kind].get(item.itemId), tier = R.RARITIES[item.rarity], finish = R.FINISHES[item.finishId];
-  const hero = el('div', { class: 'hero' }, el('div', { class: 'art' }, burst ? el('div', { class: 'rays' }) : null, icon(item.itemId, item.kind, item.finishId)),
-    el('div', {}, el('span', { class: 'tag', text: tier.tag + ' ' + tier.label }), el('h2', { id: 'sheetTitle', text: nameOf(entry, item.kind) }), el('p', { class: 'finline' }, swatch(item.finishId), el('span', { text: finish.label }))));
+  const entry = byId[item.kind].get(item.itemId), mod = item.modifier;
+  const numbers = mod ? [...chips(mod), flat(mod) ? null : el('small', { class: 'key', 'aria-hidden': 'true', text: '▲ helps · ▼ hurts' })] : droppable(entry, item.kind) ? [chip('flat', '?', 'Prefix rolls when you craft it')] : [chip('flat', '—', 'No prefix')];
+  const hero = el('div', { class: 'hero' }, axes(item), sleeper(mod), el('div', { class: 'lead' }, el('div', { class: 'art' }, burst ? el('div', { class: 'rays' }) : null, icon(item.itemId, item.kind, item.finishId)), headline(item, 'h2', { id: 'sheetTitle' })),
+    el('div', { class: 'buffs' }, numbers), finishLine(item));
   const edition = item.edition && lab.state.editions.find(e => e.id === item.edition.editionId);
   const body = el('div', { class: 'body' },
-    el('div', { class: 'badges' }, item.edition ? el('span', { class: 'badge serial', text: serialText(item.edition) }) : null, traits(item), ...badges),
+    el('div', { class: 'badges' }, item.edition ? el('span', { class: 'badge serial', text: serialText(item.edition) }) : null, ...badges),
     edition ? el('p', { class: 'note mt', text: edition.name + '. ' + edition.cap + ' will ever exist.' }) : null,
-    item.rarity !== entry.rarity ? el('p', { class: 'note mt', text: 'The catalog lists this item as ' + R.RARITIES[entry.rarity].tag + ' ' + R.RARITIES[entry.rarity].label + '. This copy is ' + tier.label + ', which only sets its finish and prefix band.' }) : null,
+    item.rarity !== entry.rarity ? el('p', { class: 'note mt', text: 'The catalog lists this item as ' + R.RARITIES[entry.rarity].tag + ' ' + tierName(entry.rarity) + '. This copy is ' + tierName(item.rarity) + ', which only sets its finish and prefix band.' }) : null,
     ...middle, el('h3', { class: 'mt', text: 'Factory Specs' }), el('dl', { class: 'specs' }, pairs(specRows(entry, item.kind))));
   return { hero, body };
 }
@@ -616,13 +665,14 @@ function salvageButton(item, done = () => {}) {
 function openReveal(i) {
   const d = shown.drops[i], [text, tone] = fate(i), jackpot = d.reels.jackpot, here = ownedNow(d.item.instanceId);
   const extra = [badge(text, tone), d.odds.pityTriggered ? badge(R.RARITIES[d.odds.pityTriggered].label + '+ pity', 'new') : null, d.usedRespinToken ? badge('Respin token used') : null,
-    d.categoryFallback ? badge('No ' + R.RARITIES[d.rarity].label + ' in this category, so any category') : null];
+    d.categoryFallback ? badge('No ' + tierName(d.rarity) + ' in this category, so any category') : null];
   const { hero, body } = sheetParts(d.item, extra, true);
   if (jackpot) body.prepend(el('p', { class: 'jack' }, '3-Match Jackpot: ' + jackpot.label, el('span', { text: 'Already added to your balance. It pays no stats.' })));
   const acts = el('div', { class: 'acts' }, el('button', { class: 'primary', data: { act: 'keep' }, text: here ? 'Keep' : 'Continue', onclick: closeSheet }), here ? el('button', { data: { act: 'shop' }, text: 'Machine Shop', onclick: () => openOwned(d.item.instanceId) }) : null, here ? salvageButton(d.item, closeSheet) : null,
     shown.drops.length === 1 ? el('button', { data: { act: 'again' }, text: here ? 'Keep And Spin Again' : 'Spin Again', onclick: () => { closeSheet(); spinNow(1); } }) : null);
   openSheet(d.item.rarity, true, hero, body, acts);
 }
+
 // ---------- machine shop: inspect, reforge, grade up and Spec-Class ----------
 /* Every rating a prefix can move: label, unit, and 1 when lower is better. Paths read a catalog record.
    The numbers always come from applyPartModifier. A test checks that no changed rating is missing here. */
@@ -673,20 +723,25 @@ function payButton(act, label, price, run) {
   const s = lab.state, missing = Object.fromEntries(Object.entries(price).filter(([k, v]) => v > s[k]).map(([k, v]) => [k, v - s[k]])), poor = Object.keys(missing).length > 0;
   return el('button', { data: { act }, disabled: poor, onclick: run }, label + ' (' + priceText(price) + ')', poor ? el('small', { text: 'Need ' + priceText(missing) + ' more' }) : null);
 }
-/** The exact prefixes an item can roll at a rarity. */
+/** Every prefix an item can roll at a rarity, by band, with the core's chance for each band. */
 function poolList(key, heading, entry, kind, rarity, currentId) {
-  const pool = M.modifiersFor(entry, kind, rarity);
-  return el('details', { open: shop.open[key], data: { pool: key }, ontoggle: e => { shop.open[key] = e.target.open; } }, el('summary', { text: heading + ' (' + pool.length + ')' }),
-    el('p', { class: 'note', text: 'Each is equally likely.' + (currentId ? ' A reforge never repeats the one you have.' : '') }),
-    el('ul', { class: 'pool' }, pool.map(m => el('li', { class: 'traits', data: { mod: m.id } }, prefix(m), pills(m), m.id === currentId ? el('span', { class: 'purity', text: 'Fitted now' }) : null))));
+  const bands = Object.entries(M.UPROLL_ODDS[rarity]).map(([band, chance]) => ({ band, chance, pool: M.modifiersFor(entry, kind, band === M.effectiveBand(rarity) ? rarity : band) }));
+  return el('details', { open: shop.open[key], data: { pool: key }, ontoggle: e => { shop.open[key] = e.target.open; } }, el('summary', { text: heading + ' (' + sum(bands.map(b => b.pool.length)) + ')' }),
+    el('p', { class: 'note', text: 'Within a band, each is equally likely.' + (currentId ? ' A reforge never repeats the one you have.' : '') }),
+    bands.map(({ band, chance, pool }) => [el('p', { class: 'share', band }, el('b', { text: share(chance) }), ' ' + tierName(band) + ' band' + (band === M.effectiveBand(rarity) ? '' : ', sleeper')),
+      el('ul', { class: 'pool' }, pool.map(m => el('li', { data: { mod: m.id } }, prefix(m), chips(m), m.id === currentId ? el('span', { class: 'note', text: 'Fitted now' }) : null)))]).flat());
 }
 /** What the last visit changed. Scores only rank prefixes on the same catalog item, so this names a direction and no number. */
 function shopResult(act) {
   const d = shop.done;
   if (!d || d.act !== act) return null;
   const before = d.previousModifier, now = d.item.modifier, step = M.scoreModifier(now) - M.scoreModifier(before);
-  return el('div', { class: 'result', role: 'status' }, d.from ? el('p', {}, tag(d.from), ' → ', tag(d.to)) : null, el('p', {}, el('b', { text: (before ? before.label : 'No prefix') + ' → ' + now.label }), ' ' + (step > 0 ? 'Better roll' : step < 0 ? 'Weaker roll' : 'Even roll')),
-    el('p', { class: 'traits' }, pills(now)), el('p', { class: 'note', text: 'Paid ' + priceText(d.cost) + '. +' + d.prestigeGained + ' Prestige.' }));
+  return el('div', { class: 'result', role: 'status' }, d.from ? el('p', {}, tag(d.from), ' → ', tag(d.to)) : null,
+    d.keptUpRoll ? el('p', { data: { kept: now.id } }, el('b', { text: 'Upgraded to ' + tierName(d.to) + ' — kept superior ' + now.label + ' sleeper roll!' }))
+      : el('p', {}, el('b', { text: (before ? before.label : 'No prefix') + ' → ' + now.label }), ' ' + (step > 0 ? 'Better roll' : step < 0 ? 'Weaker roll' : 'Even roll')),
+    d.downgradedUpRoll ? el('p', { class: 'lost', text: 'Sleeper lost: ' + tierName(before.band) + ' prefix down to ' + tierName(now.band) + '.' }) : null,
+    now.upRolled && !d.keptUpRoll ? sleeper(now) : null,
+    el('p', { class: 'buffs' }, chips(now)), el('p', { class: 'note', text: 'Paid ' + priceText(d.cost) + '. +' + d.prestigeGained + ' Prestige.' }));
 }
 let shop = null; // The item on the bench: { id, ignore, open, done }.
 function visitShop(act, work) {
@@ -697,24 +752,37 @@ function visitShop(act, work) {
   if (batchOpen) buildBatch();
   renderAll(); drawShop(act);
 }
+const CLOSED = 'Excluded from Machine Shop';
+const closedPanel = (id, title, act) => el('section', { class: 'shop', data: { shop: id } }, el('h3', { text: title }), el('button', { data: { act }, disabled: true, text: CLOSED }));
 function reforgePanel(item, entry) {
-  const cost = M.reforgeCost(entry, item.rarity, R.RARITIES[item.rarity].salvageCredits);
-  const button = (act, currency) => payButton(act, 'Reforge', { [currency]: cost[currency] }, () => visitShop(act, (s, id) => R.reforgeItem(catalog, s, id, { currency })));
+  if (!droppable(entry, item.kind)) return closedPanel('reforge', 'Reforge Prefix', 'reforge-cash');
+  const cost = M.reforgeCost(entry, item.rarity, R.RARITIES[item.rarity].salvageCredits), lucky = item.modifier.upRolled;
+  const button = (act, currency) => {
+    const price = { [currency]: cost[currency] }, run = () => visitShop(act, (s, id) => R.reforgeItem(catalog, s, id, { currency }));
+    const b = payButton(act, 'Reforge', price, lucky ? null : run);
+    if (lucky && !b.disabled) twoTap(b, 'Confirm Reforge (' + priceText(price) + ')', run, { hold: 400, wait: 8000 });
+    return b;
+  };
   return el('section', { class: 'shop', data: { shop: 'reforge' } }, el('h3', { text: 'Reforge Prefix' }), el('p', { class: 'note', text: 'Rolls another prefix. Rarity, finish and any serial stay. +0 Prestige.' }), shopResult('reforge'),
+    lucky ? el('p', { class: 'warn', text: 'Lucky Sleeper Roll! Reforging rolls at ' + tierName(item.rarity) + ' odds and may downgrade this ' + tierName(item.modifier.band) + ' prefix.' }) : null,
     el('div', { class: 'two' }, button('reforge-cash', 'cash'), button('reforge-cc', 'credits')), el('p', { class: 'note', data: { count: item.reforgeCount }, text: 'Reforge count: ' + num(item.reforgeCount) }),
     poolList('pool', 'What it can roll', entry, item.kind, item.rarity, item.modifier.id));
 }
 function gradePanel(item, entry) {
+  if (!droppable(entry, item.kind)) return closedPanel('grade', 'Blueprint Grade-Up', 'grade-up');
   // Same order as the core: a serial locks the item first, then the top grade does.
   const info = item.edition ? null : M.gradeUpInfo(item.rarity), stop = item.edition ? 'Edition Locked — Serial Preserved' : 'Max Grade — Capped at Legendary';
+  // The core keeps a sleeper prefix through a grade-up, because its band is always at least the next rarity.
+  const kept = item.modifier.upRolled;
   return el('section', { class: 'shop', data: { shop: 'grade' } }, el('h3', { text: 'Blueprint Grade-Up' }), shopResult('grade-up'),
-    info ? [el('p', {}, tag(item.rarity), ' ' + R.RARITIES[item.rarity].label + ' → ', tag(info.to), ' ' + R.RARITIES[info.to].label), el('p', { class: 'note', text: 'Rolls a fresh ' + R.RARITIES[info.to].label + ' prefix. The finish stays. +0 Prestige.' }),
-      payButton('grade-up', 'Grade Up', { cash: info.cash, credits: info.credits }, () => visitShop('grade-up', (s, id) => R.gradeUpItem(catalog, s, id))), poolList('next', 'What ' + R.RARITIES[info.to].label + ' can roll', entry, item.kind, info.to)]
+    info ? [el('p', {}, tag(item.rarity), ' ' + tierName(item.rarity) + ' → ', tag(info.to), ' ' + tierName(info.to)),
+      el('p', { class: 'note', text: (kept ? 'Keeps your ' + item.modifier.label + ' sleeper prefix.' : 'Rolls a fresh ' + tierName(info.to) + ' prefix.') + ' The finish stays. +0 Prestige.' }),
+      payButton('grade-up', 'Grade Up', { cash: info.cash, credits: info.credits }, () => visitShop('grade-up', (s, id) => R.gradeUpItem(catalog, s, id))), kept ? null : poolList('next', 'What ' + tierName(info.to) + ' can roll', entry, item.kind, info.to)]
       : el('button', { data: { act: 'grade-up' }, disabled: true, text: stop }));
 }
 function openOwned(instanceId) {
   if (!ownedNow(instanceId)) return;
-  shop = { id: instanceId, ignore: false, open: { pool: true, next: false }, done: null };
+  shop = { id: instanceId, ignore: false, open: { pool: false, next: false }, done: null };
   drawShop();
 }
 /** Redraws the sheet. After a shop action the same control keeps its place and focus, so it can be used again. */
@@ -723,7 +791,8 @@ function drawShop(act) {
   const top = act && find().getBoundingClientRect().top, scroll = inner.scrollTop;
   const copies = lab.state.owned.filter(i => keyOf(i) === keyOf(item)).length;
   const { hero, body } = sheetParts(item, [badge(copies > 1 ? copies + ' copies held' : 'Only copy', 'dupe'), badge(item.source === 'craft' ? 'Crafted' : R.MACHINES[item.source].name, 'dupe')], false,
-    el('div', { class: 'row till' }, el('h2', { text: 'Machine Shop' }), el('p', { text: 'You have ' + money(lab.state.cash) + ' and ' + num(lab.state.credits) + ' CC' })), reforgePanel(item, entry), gradePanel(item, entry), specClass(entry, item.modifier));
+    el('div', { class: 'row till' }, el('h2', { text: 'Machine Shop' }), el('p', { text: 'You have ' + money(lab.state.cash) + ' and ' + num(lab.state.credits) + ' CC' })),
+    droppable(entry, item.kind) ? null : el('p', { class: 'note mt', text: 'Body panels now sell in the cash shop only. You can keep or salvage this one.' }), reforgePanel(item, entry), gradePanel(item, entry), item.modifier ? specClass(entry, item.modifier) : null);
   openSheet(item.rarity, false, hero, body, el('div', { class: 'acts' }, el('button', { class: 'primary', data: { act: 'keep' }, text: 'Keep', onclick: closeSheet }), salvageButton(item, closeSheet)));
   if (!act) return;
   inner.scrollTop = scroll;
@@ -753,7 +822,7 @@ function openCraft(itemId, kind, pick) {
   const chosen = pick || choices.find(c => c.ok), cost = R.RARITIES[chosen.rarity].craftCost, short = cost - lab.state.credits;
   if (!pick) shop = { open: { craft: false } };
   const { hero, body } = sheetParts({ itemId, kind, rarity: chosen.rarity, finishId: chosen.finish.id, edition: null }, [badge(lab.state.discoveredIds.includes(itemId + '::' + chosen.finish.id) ? 'Already discovered' : 'New Discovery +' + num(R.RARITIES[chosen.rarity].prestige) + ' prestige', 'new')], false,
-    poolList('craft', 'Rolls one ' + R.RARITIES[chosen.rarity].label + ' prefix', entry, kind, chosen.rarity));
+    poolList('craft', 'What it can roll', entry, kind, chosen.rarity));
   const grid = el('div', { class: 'choices', role: 'group', 'aria-label': 'Finish' }, choices.map(c => {
     const on = c.rarity === chosen.rarity && c.finish.id === chosen.finish.id;
     return el('button', { disabled: !c.ok, 'aria-pressed': c.ok ? String(on) : null, data: { finish: c.finish.id, tier: c.rarity }, onclick: () => openCraft(itemId, kind, c) }, swatch(c.finish.id),
@@ -770,11 +839,12 @@ function openCraft(itemId, kind, pick) {
 }
 
 // ---------- inventory tab ----------
-let mode = 'owned', limit = PAGE;
-const matches = (entry, kind, words) => { const text = [nameOf(entry, kind), typeOf(entry, kind), entry.layout, kind === 'parts' ? categoryName[C.SUBCATEGORY_ORDER[entry.subcategory].categoryId] : 'engine'].join(' ').toLowerCase(); return words.every(w => text.includes(w)); };
-function itemRow(open, act) { return el('div', { class: 'item' }, open, act); }
+let mode = 'owned', limit = PAGE, only = '';
+const matches = (entry, kind, words) => { const text = [nameOf(entry, kind), typeOf(entry, kind), entry.layout, categoryName[categoryOf(entry, kind)], kind === 'engines' ? 'engine' : ''].join(' ').toLowerCase(); return words.every(w => text.includes(w)); };
+function itemRow(open, act, more = '') { return el('div', { class: 'item ' + more }, open, act); }
 function renderInventory() {
   const owned = mode === 'owned', words = $('search').value.toLowerCase().split(/\s+/).filter(Boolean), tier = $('rarity').value;
+  markPills('invCategory', only);
   pressed($('modeOwned'), owned); pressed($('modeCraft'), !owned);
   $('ownedTools').hidden = !owned; $('craftTools').hidden = owned;
   const dupes = R.salvageDuplicates(lab.state);
@@ -785,9 +855,10 @@ function renderInventory() {
   let total = 0, room = limit;
   const out = [];
   for (const group of SHOP) {
+    if (only && group.id !== only) continue;
     const rows = [];
     for (const entry of group.items) {
-      if (!matches(entry, group.kind, words)) continue;
+      if (!owned && !droppable(entry, group.kind) || !matches(entry, group.kind, words)) continue;
       if (owned) {
         const copies = (held.get(entry.id) || []).sort((a, b) => rank(a.rarity) - rank(b.rarity) || (a.finishId < b.finishId ? -1 : a.finishId > b.finishId ? 1 : 0));
         for (const i of copies) { total++; if (room-- > 0) rows.push(ownedRow(i)); }
@@ -801,41 +872,45 @@ function renderInventory() {
 }
 function ownedRow(i) {
   const open = el('button', { class: 'open', r: i.rarity, data: { instance: i.instanceId }, onclick: () => openOwned(i.instanceId) }, icon(i.itemId, i.kind, i.finishId),
-    el('span', { class: 'txt' }, el('span', { class: 'nm', text: i.name }), el('span', { class: 'meta' }, el('span', { class: 'tag', text: R.RARITIES[i.rarity].tag }), swatch(i.finishId), el('span', { text: R.FINISHES[i.finishId].label }), i.edition ? el('b', { class: 'new', text: serialText(i.edition) }) : null), traits(i)));
+    face(i), i.edition ? el('b', { class: 'new', text: serialText(i.edition) }) : null);
   const shopButton = el('button', { class: 'act', 'aria-label': 'Machine Shop for ' + i.name, text: 'Machine Shop', onclick: () => openOwned(i.instanceId) });
   // Numbered copies are salvaged from the sheet, which asks twice.
   const act = el('div', { class: 'side' }, shopButton, i.edition ? null : el('button', { class: 'act', 'aria-label': 'Salvage ' + i.name + ' for ' + R.RARITIES[i.rarity].salvageCredits + ' CC', data: { act: 'salvage' }, text: 'Salvage +' + num(R.RARITIES[i.rarity].salvageCredits), onclick: () => salvageOne(i.instanceId) }));
-  return itemRow(open, act);
+  return itemRow(open, act, 'own');
 }
 function craftRow(entry, kind) {
   const first = Object.values(R.FINISHES).find(f => f.rarities.includes(entry.rarity)), go = () => openCraft(entry.id, kind);
   return itemRow(el('button', { class: 'open', r: entry.rarity, data: { craft: entry.id }, onclick: go }, icon(entry.id, kind, first.id),
-    el('span', { class: 'txt' }, el('span', { class: 'nm', text: nameOf(entry, kind) }), el('span', { class: 'meta' }, tag(entry.rarity), el('span', { text: typeOf(entry, kind) })))),
+    el('span', { class: 'txt' }, el('span', { class: 'nm', text: nameOf(entry, kind) }), el('span', { class: 'meta' }, tag(entry.rarity), el('span', { text: 'T' + entry.tier + ' ' + typeOf(entry, kind) })))),
   el('button', { class: 'act', 'aria-label': 'Craft ' + nameOf(entry, kind), text: num(R.RARITIES[entry.rarity].craftCost) + ' CC', onclick: go }));
 }
 
 // ---------- drop tab panels ----------
+/** A chance as a whole percent. ~ marks a rounded one, so 0% and 100% are always exact. The Odds tab has two decimals. */
+const roughly = x => x < 1e-9 ? '0%' : x > 1 - 1e-9 ? '100%' : '~' + Math.min(99, Math.max(1, Math.round(x * 100))) + '%';
 function renderDrop() {
   const m = machine(), p = lab.prefs, odds = oddsNow();
-  for (const b of $('machines').children) pressed(b, b.dataset.id === p.machineId);
+  for (const b of $('machines').children) {
+    pressed(b, b.dataset.id === p.machineId);
+    b.querySelector('.motors').textContent = roughly(oddsFor(b.dataset.id).motorChance.total) + ' Motors';
+  }
   $('machineNote').textContent = m.description;
-  $('categoryRow').hidden = m.kind !== 'parts';
-  $('category').value = p.category;
+  markPills('category', p.category);
   pressed($('viewPcr'), p.view === 'pcr'); pressed($('viewSlot'), p.view === 'slot');
   toggle('fastBtn', p.fast); toggle('pityBtn', p.pity); toggle('autoBtn', p.auto);
   $('tokenBtn').hidden = !lab.state.respinTokens;
   $('tokenBtn').textContent = 'Use Respin Token (' + lab.state.respinTokens + ')';
   $('meters').replaceChildren(...Object.entries(R.PITY_RULES).map(([r, rule]) => meter(r, rule, m, odds)));
-  $('pityNote').textContent = m.pityEnabled ? (p.pity ? 'All three parts crates share these counters.' : 'Pity is off. Spins use fixed odds and the counters hold.') : 'Engine crates use fixed odds. They never move these counters, which the parts crates share.';
+  $('pityNote').textContent = p.pity ? 'All three crates share these counters.' : 'Pity is off. Spins use fixed odds and the counters hold.';
   const recent = lab.state.history.slice(-RECENT).reverse();
   $('recentNone').hidden = !!recent.length;
   $('recent').replaceChildren(...recent.map(h => {
-    const kind = R.MACHINES[h.machineId].kind, name = nameOf(byId[kind].get(h.itemId), kind);
+    const kind = kindOf(h.itemId), name = nameOf(byId[kind].get(h.itemId), kind);
     return el('li', { class: 'edge', r: h.rarity, title: name }, icon(h.itemId, kind, h.finishId), tag(h.rarity), el('span', { class: 'sr', text: name + ', ' + R.FINISHES[h.finishId].label }));
   }));
 }
 function meter(r, rule, m, odds) {
-  const since = lab.state[rule.counter], cap = rule.hardAt + 1, live = m.pityEnabled && lab.prefs.pity, chance = chanceOf(odds.odds, r);
+  const since = lab.state[rule.counter], cap = rule.hardAt + 1, live = lab.prefs.pity, chance = chanceOf(odds.odds, r);
   const always = chanceOf(m.odds, r) > 1 - 1e-9, sure = chance > 1 - 1e-9, soft = odds.softPity.some(s => s.rarity === r);
   const text = !live ? 'On hold' : always ? 'Every spin here' : odds.pityUnavailable.includes(r) ? 'Tier sold out' : sure ? 'NEXT GUARANTEED' : (soft ? 'Soft pity: ' : 'Next: ') + (chance * 100).toFixed(1) + '%';
   const bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': R.RARITIES[r].label + ' or better pity', 'aria-valuemin': '0', 'aria-valuemax': String(cap), 'aria-valuenow': String(Math.min(since, cap)), 'aria-valuetext': since + ' of ' + cap + '. ' + text }, el('i'), el('u'));
@@ -848,31 +923,34 @@ function meter(r, rule, m, odds) {
 let auditText = null;
 function table(node, heads, rows, foot) {
   node.replaceChildren(el('thead', {}, el('tr', {}, heads.map(h => el('th', { scope: 'col', text: h })))), el('tbody', {}, rows),
-    el('tfoot', {}, el('tr', {}, foot.map((f, i) => el(i ? 'td' : 'th', { text: f })))));
+    ...(foot ? [el('tfoot', {}, el('tr', {}, foot.map((f, i) => el(i ? 'td' : 'th', { text: f }))))] : []));
 }
 function renderOdds() {
   const m = machine(), odds = oddsNow(), base = percents(odds.baseOdds), live = percents(odds.odds), total = o => pct(sum(Object.values(o)));
   $('oddsMachine').value = m.id;
-  table($('oddsTable'), ['Tier', 'Published Base Odds', 'Effective Odds'], Object.keys(m.odds).map(r => {
+  table($('oddsTable'), ['Tier', 'Published', 'Effective'], Object.keys(m.odds).map(r => {
     const change = odds.odds[r] - m.odds[r];
     return el('tr', { r, class: odds.odds[r] ? '' : 'zero' }, el('td', {}, tag(r), ' ' + R.RARITIES[r].label), el('td', { text: base[r] }),
       el('td', { class: change > 1e-9 ? 'up' : '', text: live[r] + (change > 1e-9 ? ' ▲' : change < -1e-9 ? ' ▼' : '') }));
   }), ['Total:', total(odds.baseOdds), total(odds.odds)]);
   const lines = ['Effective Odds are for your very next spin on this crate.'];
-  if (!m.pityEnabled) lines.push('Engine crates have no pity, so the odds stay fixed.');
-  else if (!lab.prefs.pity) lines.push('Pity is off.');
+  if (lab.prefs.category) lines.push('The ' + categoryName[lab.prefs.category] + ' filter is on. It picks the item, not the tier. A tier with none of that category drops from any.');
+  if (!lab.prefs.pity) lines.push('Pity is off.');
   else if (odds.pityTriggered) lines.push('Hard pity: the next spin is ' + R.RARITIES[odds.pityTriggered].label + ' or better.');
   for (const s of odds.softPity) lines.push('Soft pity: ' + R.RARITIES[s.rarity].label + ' or better is up ' + s.bonusPct.toFixed(2) + ' points to ' + pct(s.to) + '.');
   for (const x of odds.exhausted) lines.push(R.RARITIES[x.rarity].label + ' is sold out. Its ' + x.redistributedPct.toFixed(2) + '% went to the open tiers in proportion.');
   for (const r of odds.pityUnavailable) lines.push(R.RARITIES[r].label + '+ pity cannot pay while that tier is sold out.');
   lines.push('3-match jackpot chance: ' + pct(odds.jackpotChance) + '. Jackpots pay Craft Credits or a respin token, never stats.');
   $('oddsLines').replaceChildren(...lines.map(text => el('p', { text })));
+  const { total: motors, byRarity } = odds.motorChance, perSpin = percents(Object.fromEntries(Object.keys(m.odds).map(r => [r, odds.odds[r] * byRarity[r]])));
+  table($('motorTable'), ['Tier', 'Share Of Tier', 'Per Spin'], Object.keys(m.odds).map(r => el('tr', { r, class: byRarity[r] ? '' : 'zero' }, el('td', {}, tag(r), ' ' + tierName(r)), el('td', { text: pct(byRarity[r]) }), el('td', { text: perSpin[r] }))), ['Total:', '', pct(motors)]);
+  $('motorNote').textContent = 'Crate weight: ' + share(R.MOTOR_WEIGHT[m.id]) + ' of drops that are not numbered editions. Editions pay their own item, so the live chance can sit slightly above or below it. The tier is always rolled first.';
   $('pityRules').replaceChildren(...Object.entries(R.PITY_RULES).map(([r, rule]) => el('li', { r }, tag(r), ' ' + R.RARITIES[r].label + ' or better: after ' + rule.softFrom + ' misses the chance rises by ' + +(rule.softStep * 100).toFixed(1) + ' points per miss. Spin ' + (rule.hardAt + 1) + ' is guaranteed.')),
-    el('li', { text: 'A drop at a tier or better resets that counter. All parts crates share the counters. Engine crates never use or move them.' }),
+    el('li', { text: 'A drop at a tier or better resets that counter. All three crates share the counters, and Crate Motors count the same as parts.' }),
     el('li', { text: 'The tape and reels show a result that is already decided. Skipping never changes it.' }));
   $('editions').replaceChildren(...lab.state.editions.map(e => {
     const left = e.cap - e.issued;
-    return el('div', { class: 'ed edge', r: e.rarity, data: { r: e.rarity, edition: e.id } }, icon(e.itemId, e.kind, e.finishId), el('div', {}, el('b', { text: e.name }), el('span', { class: 'note' }, tag(e.rarity), ' ' + nameOf(byId[e.kind].get(e.itemId), e.kind)),
+    return el('div', { class: 'ed edge', r: e.rarity, data: { r: e.rarity, edition: e.id } }, icon(e.itemId, e.kind, e.finishId), el('div', {}, el('b', { text: e.name }), el('span', { class: 'note' }, tag(e.rarity), ' ' + nameOf(byId[e.kind].get(e.itemId), e.kind) + (e.kind === 'engines' ? ' · Crate Motor' : '')),
       el('p', { text: e.issued + ' / ' + e.cap + (left ? ' minted' : ' SOLD OUT') })));
   }));
   toggle('editionOnlyBtn', lab.prefs.editionOnly);
@@ -885,11 +963,13 @@ function runAudit() {
   const t = el('table', { id: 'auditTable' }), hit = percents(a.empirical), want = percents(a.expected), base = percents(a.published);
   table(t, ['Tier', 'Empirical', 'Expected', 'Published'], Object.keys(a.published).map(r => el('tr', { r }, el('td', {}, tag(r)), el('td', { text: hit[r] }), el('td', { text: want[r] }), el('td', { text: base[r] }))),
     ['Total', a.totalEmpiricalPct.toFixed(2) + '%', pct(sum(Object.values(a.expected))), pct(sum(Object.values(a.published)))]);
+  const tiles = el('dl', { class: 'stats', id: 'auditTiles' }, pairs([['Rarity max error, points', a.maxExpectedErrorPct.toFixed(2)], ['Crate Motors, empirical', pct(a.motorRate)], ['Crate Motors, expected', pct(a.expectedMotorRate)]]));
   const lines = [R.MACHINES[id].name + ', ' + num(a.spins) + ' spins, seed ' + a.seed + ', pity ' + (a.pity ? 'on' : 'off') + '.',
     'Max error against Expected: ' + a.maxExpectedErrorPct.toFixed(2) + ' points.', 'Max error against Published: ' + a.maxErrorPct.toFixed(2) + ' points.',
+    'Crate Motors: ' + num(sum(Object.values(a.motorCounts))) + ' of ' + num(a.spins) + ', ' + a.motorErrorPct.toFixed(2) + ' points from Expected. Crate weight ' + share(a.motorWeight) + '.' + (lab.prefs.category ? ' The ' + categoryName[lab.prefs.category] + ' filter is on, which changes this.' : ''),
     a.pity ? 'Expected includes pity, so it is the fair comparison. Pity lifts results above the published table.' : 'With no pity, Expected follows the published table unless a tier sells out.'];
   if (a.pity) lines.push('Hard pity hits: Rare ' + num(a.pityTriggers.rare) + ', Epic ' + num(a.pityTriggers.epic) + ', Legendary ' + num(a.pityTriggers.legendary) + '.');
-  auditText = [t, el('div', { class: 'lines' }, lines.map(text => el('p', { text })))];
+  auditText = [tiles, t, el('div', { class: 'lines' }, lines.map(text => el('p', { text })))];
   $('audit').replaceChildren(...auditText);
 }
 
@@ -900,7 +980,7 @@ let possibleSets = null;
 function possible() {
   if (possibleSets) return possibleSets;
   const out = Object.fromEntries(R.RARITY_ORDER.map(r => [r, new Set()]));
-  for (const kind of ['parts', 'engines']) for (const entry of DATA[kind]) for (const c of craftChoices(entry.id, kind)) if (c.ok) out[c.rarity].add(entry.id + '::' + c.finish.id);
+  for (const kind of ['parts', 'engines']) for (const entry of DATA[kind]) if (droppable(entry, kind)) for (const c of craftChoices(entry.id, kind)) if (c.ok) out[c.rarity].add(entry.id + '::' + c.finish.id);
   for (const e of R.defaultEditions()) out[e.rarity].add(e.itemId + '::' + e.finishId);
   return possibleSets = out;
 }
@@ -909,6 +989,8 @@ function renderCollection() {
   const s = R.prestigeSummary(lab.state);
   $('stats').replaceChildren(...[['Lifetime prestige', s.lifetimePrestige], ['Unique discoveries', s.lifetimeDiscoveries], ['Currently owned, unique', s.ownedUniqueCount], ['Copies held', s.ownedCount], ['Duplicates salvaged', s.duplicatesSalvaged], ['Jackpots', s.jackpots]]
     .map(([k, v]) => { const n = pairs([[k, num(v)]])[0]; n.dataset.stat = k; return n; }));
+  const all = new Set(Object.values(sets).flatMap(set => [...set])), open = kind => DATA[kind].filter(e => droppable(e, kind)).length;
+  $('bodyNote').textContent = 'Found ' + num(lab.state.discoveredIds.filter(k => all.has(k)).length) + ' of ' + num(all.size) + ' pairs, across ' + open('parts') + ' parts and ' + open('engines') + ' Crate Motors. Body panels sell in the cash shop and do not count.';
   $('bars').replaceChildren(...R.RARITY_ORDER.map(r => {
     const found = lab.state.discoveredIds.filter(k => sets[r].has(k)).length, total = sets[r].size;
     const bar = el('div', { class: 'track', role: 'progressbar', 'aria-label': R.RARITIES[r].label + ' completion', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(found) }, el('i'));
@@ -958,11 +1040,13 @@ function exportLab() {
 function start() {
   load();
   $('machines').replaceChildren(...Object.values(R.MACHINES).map(m => {
-    const floor = Object.keys(m.odds)[0];
-    return el('button', { data: { id: m.id }, onclick: () => setMachine(m.id) }, m.name, el('small', {}, R.RARITIES[floor].label + '+', el('span', { class: 'kind', text: m.kind === 'parts' ? ' part' : ' engine' })));
+    return el('button', { data: { id: m.id }, onclick: () => setMachine(m.id) }, m.name, el('small', { text: tierName(Object.keys(m.odds)[0]) + '+' }), el('small', { class: 'motors' }));
   }));
   $('oddsMachine').append(...Object.values(R.MACHINES).map(m => el('option', { value: m.id, text: m.name })));
-  $('category').append(el('option', { value: '', text: 'All categories' }), ...C.CATEGORIES.map(c => el('option', { value: c.id, text: c.label })));
+  categoryPills('category', id => setPref('category', id)); categoryPills('invCategory', id => { only = id; limit = PAGE; renderInventory(); });
+  // One row per item rarity, one column per prefix band. Published once, since it never changes.
+  table($('uprollTable'), ['Item', ...M.BANDS.map(b => R.RARITIES[b].tag)], Object.entries(M.UPROLL_ODDS).map(([r, odds]) => el('tr', { r }, el('td', {}, tag(r)),
+    M.BANDS.map(b => el('td', { class: has(odds, b) ? rank(b) > rank(M.effectiveBand(r)) ? 'up' : '' : 'none', text: has(odds, b) ? share(odds[b]) : '—' })))));
   $('rarity').append(el('option', { value: '', text: 'All tiers' }), ...R.RARITY_ORDER.map(r => el('option', { value: r, text: R.RARITIES[r].tag + ' ' + R.RARITIES[r].label })));
   $('craftRates').textContent = 'Craft cost and salvage in CC: ' + R.RARITY_ORDER.map(r => R.RARITIES[r].tag + ' ' + num(R.RARITIES[r].craftCost) + ' / ' + num(R.RARITIES[r].salvageCredits)).join(', ') + '.';
 
@@ -979,7 +1063,6 @@ function start() {
   on('spin1', () => spinNow(1)); on('spin5', () => spinNow(5)); on('tokenBtn', () => spinNow(1, true));
   on('skipBtn', () => { if (running) running.finish(); });
   for (const [id, view] of [['viewPcr', 'pcr'], ['viewSlot', 'slot']]) on(id, () => { batchOpen = false; setPref('view', view); restStage(); restNote(); });
-  on('category', e => setPref('category', e.target.value), 'change');
   on('fastBtn', () => setPref('fast', !lab.prefs.fast)); on('pityBtn', () => setPref('pity', !lab.prefs.pity)); on('autoBtn', () => setPref('auto', !lab.prefs.auto));
   on('soundBtn', () => setSound(!soundOn));
   on('modeOwned', () => { mode = 'owned'; limit = PAGE; renderInventory(); }); on('modeCraft', () => { mode = 'craft'; limit = PAGE; renderInventory(); });
