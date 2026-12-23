@@ -13,6 +13,17 @@
 
   var STORAGE_KEY = 'cinder_roadmap_editor_draft_v1';
   var STORAGE_META_KEY = 'cinder_roadmap_editor_meta_v1';
+  var COMPOSER_KEY = 'cinder_roadmap_composer_v1';
+  var DB_NAME = 'cinder_roadmap_autosave_v1';
+  var MAX_SNAPSHOTS = 15;
+  var OPEN_WAIT = 1500;      // ms the start-up waits for IndexedDB before it looks for the disk
+  var SNAPSHOT_GAP = 30000;  // ms between automatic snapshots
+  var TYPE_WAIT = 350;       // ms of quiet before typed text is saved
+  var TYPE_MAX = 1500;       // ms of non-stop typing before it is saved anyway
+  var TYPE_STEP = 4000;      // a longer pause starts a new undo step
+  var DISK_WAIT = 600;
+  var DISK_MAX = 3000;
+  var BEACON_MAX = 60000;    // browsers cap page-close beacons at 64 KB
 
   var ICONS = {
     plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -69,7 +80,7 @@
 
   function shortText(val, max) {
     var s = typeof val === 'string' ? val : JSON.stringify(val);
-    if (s == null) return 'undefined';
+    if (s == null) return '(none)';
     if (s.length > (max || 140)) return s.slice(0, max || 140) + '…';
     return s;
   }
@@ -85,6 +96,7 @@
   var baseline = M.deepClone(seedBaseline);
   var lastSavedAt = null;
   var restoredDraft = false;
+  var hadDraft = false;
 
   function loadInitialDraft() {
     try {
@@ -98,6 +110,7 @@
         var parsed = M.parseProjectJson(raw);
         if (parsed.ok) {
           var diff = M.diffProjects(seedBaseline, parsed.data);
+          hadDraft = true;
           if (diff.hasChanges) restoredDraft = true;
           return parsed.data;
         }
@@ -164,46 +177,714 @@
     }, 3000);
   }
 
-  function persistDraft() {
+  // ===== Autosave 1: this browser (localStorage, mirrored to IndexedDB) =====
+  // Every storage call may fail in private windows or on a full disk. The two stores back each other up.
+  var idb = null;
+  var idbReady = new Promise(function (ok) {
     try {
-      var now = new Date().toISOString();
-      localStorage.setItem(STORAGE_KEY, M.serializeProject(state.data, 1));
+      var rq = indexedDB.open(DB_NAME, 1);
+      rq.onupgradeneeded = function () {
+        rq.result.createObjectStore('kv');
+        rq.result.createObjectStore('snapshots', { keyPath: 'id', autoIncrement: true });
+      };
+      rq.onsuccess = function () {
+        idb = rq.result;
+        idb.onversionchange = idb.onclose = function () { if (idb) idb.close(); idb = null; };
+        ok();
+      };
+      rq.onerror = function () { ok(); };
+    } catch (e) { ok(); }
+  });
+
+  // Runs fn(store) in one transaction and resolves with its request's result once the data is stored.
+  // Opening can take seconds on a busy disk. Work queues until then instead of being dropped.
+  function idbRun(store, mode, fn) {
+    return idbReady.then(function () {
+      if (!idb) throw new Error('IndexedDB is unavailable');
+      return new Promise(function (ok, no) {
+        var tx = idb.transaction(store, mode);
+        var rq = fn(tx.objectStore(store));
+        tx.oncomplete = function () { ok(rq && rq.result); };
+        tx.onerror = tx.onabort = function () { no(tx.error || new Error('IndexedDB write failed')); };
+      });
+    });
+  }
+  function idbGet(key) { return idbRun('kv', 'readonly', function (st) { return st.get(key); }).catch(function () { return undefined; }); }
+  function idbPut(key, value) { return idbRun('kv', 'readwrite', function (st) { return st.put(value, key); }); }
+  function idbDelete(key) { return idbRun('kv', 'readwrite', function (st) { return st.delete(key); }).catch(function () {}); }
+  // Queued before anything can write, so a newer copy from last time is never overwritten unread.
+  var idbBoot = Promise.all([idbGet('draft'), idbGet('composer'), idbGet('fileHandle')]);
+
+  function currentText() { return M.serializeProject(state.data, 1); }
+
+  function persistDraft(label) {
+    var now = new Date().toISOString(), text = currentText(), local = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, text);
       localStorage.setItem(STORAGE_META_KEY, JSON.stringify({ savedAt: now }));
-      lastSavedAt = now;
-      return true;
-    } catch (e) {
-      return false;
-    }
+      local = true;
+    } catch (e) { /* full or blocked: IndexedDB below holds the newer copy, and boot picks the newest */ }
+    idbPut('draft', { text: text, savedAt: now }).catch(function () {
+      if (!local) toast('This browser could not autosave the draft. Export it from the Sync tab to keep it.', true);
+    });
+    if (local || idb) lastSavedAt = now;
+    snapshot(label);
+    scheduleDisk();
+    return local || !!idb;
   }
 
   function commit(newData, label, opts) {
+    live = null;
     state.data = history.push(newData, label || 'Edit');
-    var saved = persistDraft();
+    persistDraft(label);
     updateChrome();
     if (!opts || opts.render !== false) renderActiveView();
-    if (!saved) toast('This browser could not autosave the draft. Export it from the Sync tab to keep it.', true);
-    else if (opts && opts.toast) toast(opts.toast);
+    if (opts && opts.toast) toast(opts.toast);
   }
 
-  function doUndo() {
-    var prev = history.undo();
-    if (!prev) return;
-    state.data = prev;
-    persistDraft();
+  // ---------- typing ----------
+  // One text box is being typed in at a time. `write` turns its text into a commitLive.
+  var typing = null;
+  var live = null; // the undo step that non-stop typing in one field keeps extending
+
+  function typed(el, write) {
+    if (typing && typing.el !== el) flushTyping();
+    var now = Date.now();
+    if (!typing) typing = { el: el, since: now };
+    typing.write = write;
+    clearTimeout(typing.timer);
+    typing.timer = setTimeout(flushTyping, Math.max(0, Math.min(TYPE_WAIT, typing.since + TYPE_MAX - now)));
+  }
+  function flushTyping() {
+    if (!typing) return;
+    var t = typing;
+    typing = null;
+    clearTimeout(t.timer);
+    t.write();
+  }
+  function sealTyping() { live = null; }
+
+  // Saves without redrawing, so focus and the caret stay put. Returns false when nothing changed.
+  function commitLive(newData, label, key) {
+    if (M.serializeProject(newData, 0) === M.serializeProject(state.data, 0)) return false;
+    var at = history.info(), now = Date.now();
+    if (live && live.key === key && live.cursor === at.cursor && at.cursor === at.length - 1 && now - live.at < TYPE_STEP) history.undo();
+    state.data = history.push(newData, label);
+    live = { key: key, cursor: history.info().cursor, at: now };
+    persistDraft(label);
     updateChrome();
-    renderActiveView();
-    toast('Undid last change');
+    return true;
   }
 
-  function doRedo() {
-    var next = history.redo();
-    if (!next) return;
-    state.data = next;
-    persistDraft();
+  function stepHistory(move, msg) {
+    flushTyping();
+    live = null;
+    var data = history[move]();
+    if (!data) return;
+    state.data = data;
+    persistDraft(msg);
     updateChrome();
     renderActiveView();
-    toast('Redid change');
+    toast(msg);
   }
+  function doUndo() { stepHistory('undo', 'Undid last change'); }
+  function doRedo() { stepHistory('redo', 'Redid change'); }
+
+  // ---------- composer scratchpad ----------
+  // Text that is not part of the roadmap yet, by box: 'quick', 'add:<bubble>:<kind>' or 'modal:<kind>:<id>'.
+  var scratch = readScratch() || { v: 1, savedAt: 0, drafts: {} };
+  var scratchTimer = null;
+
+  function readScratch() {
+    try {
+      var s = JSON.parse(localStorage.getItem(COMPOSER_KEY));
+      return s && s.drafts && typeof s.drafts === 'object' ? s : null;
+    } catch (e) { return null; }
+  }
+  function getScratch(key) { return scratch.drafts[key] || null; }
+  function setScratch(key, draft) {
+    // Another tab may have saved its own boxes since.
+    var stored = readScratch();
+    if (stored && stored.savedAt > scratch.savedAt) scratch = stored;
+    if (draft && (draft.text || draft.note || draft.fields)) scratch.drafts[key] = Object.assign({}, draft, { at: Date.now() });
+    else delete scratch.drafts[key];
+    scratch.savedAt = Math.max(Date.now(), scratch.savedAt + 1);
+    recoverKeys = recoverKeys.filter(function (k) { return k !== key; });
+    renderRecovery();
+    // Ordinary prompts are stored on the keystroke itself. Only huge ones wait for a pause.
+    if (scratchSize() < 200000) writeScratchLocal();
+    clearTimeout(scratchTimer);
+    scratchTimer = setTimeout(flushScratch, TYPE_WAIT);
+  }
+  function scratchSize() {
+    return Object.keys(scratch.drafts).reduce(function (n, k) { return n + draftText(scratch.drafts[k]).length; }, 0);
+  }
+  function writeScratchLocal() {
+    try { localStorage.setItem(COMPOSER_KEY, JSON.stringify(scratch)); return true; } catch (e) { return false; }
+  }
+  function flushScratch() {
+    if (!scratchTimer) return;
+    clearTimeout(scratchTimer);
+    scratchTimer = null;
+    var local = writeScratchLocal();
+    idbPut('composer', scratch).catch(function () {
+      if (!local) toast('This browser cannot store unsent text. Copy it somewhere safe.', true);
+    });
+  }
+
+  var LONG_FIELDS = ['miText', 'miNote', 'mfTitle', 'mfDetail', 'mfOptions', 'mfTest', 'mfNotes', 'mdName'];
+  function draftText(d) {
+    if (d.fields) return LONG_FIELDS.map(function (k) { return d.fields[k] || ''; }).filter(Boolean).join('\n\n');
+    return d.text || d.note || '';
+  }
+  function wordCount(text) { return (text.match(/\S+/g) || []).length; }
+
+  // ---------- recovery bar ----------
+  var recoverKeys = [];
+  function findUnsent() {
+    recoverKeys = Object.keys(scratch.drafts).filter(function (k) {
+      var t = draftText(scratch.drafts[k]).trim();
+      return t.length >= 20 || wordCount(t) >= 4;
+    }).sort(function (a, b) { return scratch.drafts[b].at - scratch.drafts[a].at; });
+    renderRecovery();
+  }
+  function renderRecovery() {
+    var bar = document.getElementById('recoveryBar'), key = recoverKeys[0];
+    bar.hidden = !key;
+    if (!key) { bar.innerHTML = ''; return; }
+    var text = draftText(scratch.drafts[key]).trim(), words = wordCount(text);
+    bar.innerHTML =
+      '<p><strong>Recovered unsent prompt (' + words.toLocaleString('en-US') + ' word' + (words === 1 ? '' : 's') + ')</strong>' +
+        '<span class="notice-text">' + esc(shortText(text.replace(/\s+/g, ' '), 90)) + (recoverKeys.length > 1 ? ' · ' + (recoverKeys.length - 1) + ' more after this' : '') + '</span></p>' +
+      '<div class="notice-actions">' +
+        '<button type="button" class="sm" data-recover="open">Open editor</button>' +
+        '<button type="button" class="sm mint" data-recover="save">Save as idea</button>' +
+        '<button type="button" class="sm danger" data-recover="discard">Discard</button>' +
+      '</div>';
+    bar.querySelector('[data-recover="open"]').addEventListener('click', function () { openDraft(key); });
+    bar.querySelector('[data-recover="save"]').addEventListener('click', function () {
+      var d = getScratch(key), branch = draftBranch(key, d);
+      try {
+        commit(M.addIdea(state.data, { title: draftText(d), note: d.text ? d.note : '', branch: branch }), 'Save recovered idea', { toast: 'Saved as an idea' + (branch ? ' in branch ' + branch : ' on the idea board') });
+      } catch (e) { toast(e.message, true); return; }
+      dropDraft(key);
+    });
+    bar.querySelector('[data-recover="discard"]').addEventListener('click', function () {
+      openConfirm('Discard this unsent text?', words.toLocaleString('en-US') + ' words will be deleted: "' + shortText(text, 160) + '"', 'Discard', function () { dropDraft(key); toast('Discarded unsent text'); }, true);
+    });
+  }
+  function dropDraft(key) {
+    setScratch(key, null);
+    if (bubbleMap) bubbleMap.syncComposer();
+  }
+  function draftBranch(key, d) {
+    var m = /^add:b:(.+):idea$/.exec(key), id = d && d.branch != null ? d.branch : m ? m[1] : '';
+    return (state.data.branches || []).some(function (b) { return b.id === id; }) ? id : '';
+  }
+  function openDraft(key) {
+    var m = /^modal:(idea|feature|decision):(.*)$/.exec(key);
+    if (m && m[2] === 'new') return m[1] === 'feature' ? openFeatureModal(null) : openDecisionModal(null);
+    if (m && m[1] === 'feature' && M.findFeature(state.data, m[2])) return openFeatureModal(m[2]);
+    if (m && m[1] === 'decision' && (state.data.decisions || []).some(function (d) { return d.id === m[2]; })) return openDecisionModal(m[2]);
+    if (m && m[1] === 'idea' && (state.data.ideas || []).some(function (d) { return d.id === m[2]; })) return openIdeaModal(m[2]);
+    openIdeaModal(null, { key: key, branch: draftBranch(key, getScratch(key)) });
+  }
+
+  // Keeps what is typed in a dialog until it is submitted. Only changed fields are kept, so reopening it later
+  // cannot bring back old values of the others. `extra` covers state that is not in a form control.
+  function bindFormDraft(key, form, extra) {
+    var controls = Array.prototype.filter.call(form.querySelectorAll('input, textarea, select'), function (c) { return c.type !== 'search' && (c.id || c.name); });
+    var name = function (c) { return c.type === 'checkbox' && c.name ? c.name + ':' + c.value : c.id; };
+    var read = function (c) { return c.type === 'checkbox' ? c.checked : c.value; };
+    var write = function (c, v) { if (c.type === 'checkbox') c.checked = v; else c.value = v; };
+    var first = controls.map(read), firstExtra = extra ? extra.get() : null, done = false;
+    var strip = null;
+    function capture() {
+      var fields = {};
+      controls.forEach(function (c, i) { if (read(c) !== first[i]) fields[name(c)] = read(c); });
+      if (extra && extra.get() !== firstExtra) fields.extra = extra.get();
+      setScratch(key, Object.keys(fields).length ? { fields: fields } : null);
+    }
+    var kept = getScratch(key);
+    if (kept && kept.fields) {
+      controls.forEach(function (c) { if (name(c) in kept.fields) write(c, kept.fields[name(c)]); });
+      if (extra && 'extra' in kept.fields) extra.set(kept.fields.extra);
+      strip = document.createElement('div');
+      strip.className = 'banner info draft-strip';
+      strip.innerHTML = '<span>Restored your unsaved edits.</span><button type="button" class="sm">Discard them</button>';
+      strip.querySelector('button').addEventListener('click', function () {
+        controls.forEach(function (c, i) { write(c, first[i]); });
+        if (extra) extra.set(firstExtra);
+        setScratch(key, null);
+        strip.remove();
+      });
+      form.prepend(strip);
+    }
+    form.addEventListener('input', capture);
+    form.addEventListener('change', capture);
+    editorDialog.onclose = function () {
+      editorDialog.onclose = editorDialog.oncancel = null;
+      if (!done && getScratch(key)) toast('Draft kept — reopen this editor to continue');
+    };
+    return { capture: capture, done: function () { done = true; setScratch(key, null); } };
+  }
+
+  // ---------- snapshots ----------
+  var snaps = { list: [], lastText: null, lastAt: 0, timer: null, preview: null };
+
+  function snapshot(label, force) {
+    clearTimeout(snaps.timer);
+    var text = currentText(), wait = snaps.lastAt + SNAPSHOT_GAP - Date.now();
+    if (text === snaps.lastText) return Promise.resolve();
+    if (!force && wait > 0) {
+      snaps.timer = setTimeout(function () { snapshot(label); }, wait);
+      return Promise.resolve();
+    }
+    return addSnapshot(text, label);
+  }
+  function addSnapshot(text, label) {
+    var data = JSON.parse(text);
+    snaps.lastText = text;
+    snaps.lastAt = Date.now();
+    return idbRun('snapshots', 'readwrite', function (st) {
+      st.add({
+        ts: new Date().toISOString(), label: label || 'Edit', text: text, words: wordCount(text),
+        features: M.getAllFeatures(data).length, ideas: (data.ideas || []).length
+      });
+      var keys = st.getAllKeys();
+      keys.onsuccess = function () { keys.result.slice(0, -MAX_SNAPSHOTS).forEach(function (id) { st.delete(id); }); };
+    }).then(listSnapshots).catch(function () {});
+  }
+  function listSnapshots() {
+    var list = [];
+    return idbRun('snapshots', 'readonly', function (st) {
+      // A cursor holds one snapshot's text at a time.
+      st.openCursor(null, 'prev').onsuccess = function (ev) {
+        var c = ev.target.result;
+        if (!c) return;
+        var r = c.value;
+        if (!list.length && snaps.lastText === null) snaps.lastText = r.text;
+        list.push({ id: r.id, ts: r.ts, label: r.label, features: r.features, ideas: r.ideas, words: r.words });
+        c.continue();
+      };
+    }).catch(function () {}).then(function () {
+      snaps.list = list;
+      renderSnapshots();
+    });
+  }
+  function readSnapshot(id) {
+    return idbRun('snapshots', 'readonly', function (st) { return st.get(id); }).then(function (r) {
+      var res = M.parseProjectJson(r ? r.text : '');
+      if (!res.ok) throw new Error('That snapshot is no longer available');
+      return { ts: r.ts, data: res.data };
+    });
+  }
+  function renderSnapshots() {
+    var box = document.getElementById('snapshotList');
+    if (!box) return;
+    document.getElementById('snapshotCount').textContent = snaps.list.length + ' of ' + MAX_SNAPSHOTS;
+    box.innerHTML = snaps.list.length ? snaps.list.map(function (r) {
+      return '<div class="snap-row">' +
+        '<div class="snap-info"><strong>' + esc(new Date(r.ts).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })) + '</strong>' +
+          '<span class="small sub">' + esc(shortText(r.label, 80)) + ' · ' + r.features + ' features · ' + r.ideas + ' idea' + (r.ideas === 1 ? '' : 's') + ' · ' + r.words.toLocaleString('en-US') + ' words</span></div>' +
+        '<div class="row-wrap"><button type="button" class="sm" data-snap-view="' + r.id + '" aria-expanded="' + (snaps.preview === r.id) + '">' + (snaps.preview === r.id ? 'Hide' : 'Preview') + '</button>' +
+          '<button type="button" class="sm mint" data-snap-restore="' + r.id + '">Restore</button></div>' +
+        (snaps.preview === r.id ? '<div class="snap-preview" id="snapPreview"></div>' : '') +
+      '</div>';
+    }).join('') : '<p class="small sub">' + (idb ? 'No snapshots yet. The first edit makes one.' : 'This browser blocks IndexedDB, so snapshots are off.') + '</p>';
+    box.querySelectorAll('[data-snap-view]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = Number(b.dataset.snapView);
+        snaps.preview = snaps.preview === id ? null : id;
+        renderSnapshots();
+      });
+    });
+    box.querySelectorAll('[data-snap-restore]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        flushTyping();
+        readSnapshot(Number(b.dataset.snapRestore)).then(function (snap) {
+          return snapshot('Before restoring a snapshot', true).then(function () {
+            commit(snap.data, 'Restore snapshot', { toast: 'Restored the snapshot from ' + formatTime(snap.ts) + '. Undo brings your edits back.' });
+          });
+        }).catch(function (e) { toast(e.message, true); });
+      });
+    });
+    var view = document.getElementById('snapPreview');
+    if (view) readSnapshot(snaps.preview).then(function (snap) {
+      var diff = M.diffProjects(state.data, snap.data);
+      view.innerHTML = diff.hasChanges
+        ? '<p class="small sub">Restoring makes ' + diff.totalChanges + ' change' + (diff.totalChanges === 1 ? '' : 's') + ':</p>' + renderDiffItems(diff)
+        : '<p class="small sub">Same as the current roadmap.</p>';
+    }).catch(function (e) { view.textContent = e.message; });
+  }
+
+  // ===== Autosave 2: roadmap/project.json on disk =====
+  // 'server' posts to tools/roadmap_server.py. 'file' writes to a file the user linked. 'browser' has no disk.
+  var disk = {
+    mode: 'browser',
+    state: 'saved',   // saved, saving, offline, choose (two versions differ) or locked (the file needs permission)
+    version: null,    // what the file on disk was when last read or written
+    synced: null,     // the text it held then
+    base: null,       // the project first loaded from it, for Reset and the diff
+    choice: null,     // the disk version waiting for a decision. Disk saves pause meanwhile
+    handle: null,
+    savedAt: null, note: '', timer: null, since: 0, retry: null, tries: 0, busy: null, sent: null, beacon: null,
+    seq: 0, session: Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+  };
+
+  function diskActive() { return disk.mode !== 'browser' && disk.state !== 'locked' && !disk.choice; }
+  function diskDirty() { return currentText() !== disk.synced; }
+  function setDisk(st, note) {
+    disk.state = st;
+    disk.note = note || '';
+    updatePill();
+  }
+
+  function scheduleDisk() {
+    if (!diskActive()) return;
+    if (!diskDirty()) {
+      clearTimeout(disk.timer);
+      disk.since = 0;
+      if (!disk.busy) setDisk('saved');
+      return;
+    }
+    if (disk.state === 'offline') { retryLater(); return; }
+    setDisk('saving');
+    var now = Date.now();
+    if (!disk.since) disk.since = now;
+    clearTimeout(disk.timer);
+    disk.timer = setTimeout(pushDisk, Math.max(0, Math.min(DISK_WAIT, disk.since + DISK_MAX - now)));
+  }
+
+  function retryLater() {
+    if (disk.retry) return;
+    disk.retry = setTimeout(pushDisk, Math.min(30000, 3000 * Math.pow(2, disk.tries++)));
+  }
+
+  // Resolves true once the file on disk matches the editor.
+  function pushDisk() {
+    clearTimeout(disk.timer);
+    clearTimeout(disk.retry);
+    disk.retry = null;
+    disk.since = 0;
+    if (!diskActive()) return Promise.resolve(false);
+    if (disk.busy) return disk.busy;
+    if (!diskDirty()) { setDisk('saved'); return Promise.resolve(true); }
+    var text = currentText();
+    disk.beacon = null;
+    setDisk('saving');
+    disk.busy = (disk.mode === 'server' ? postServer(text) : writeLinked(text)).then(function (res) {
+      disk.synced = text;
+      disk.version = res.version;
+      disk.savedAt = new Date().toISOString();
+      disk.tries = 0;
+      return true;
+    }, function (err) {
+      if (err.conflict) return settleConflict();
+      if (err.locked) { setDisk('locked'); return false; }
+      setDisk('offline', err.message);
+      if (!err.refused) retryLater();
+      return false;
+    }).then(function (ok) {
+      disk.busy = null;
+      if (!ok) return false;
+      return diskDirty() ? pushDisk() : (setDisk('saved'), true);
+    });
+    return disk.busy;
+  }
+
+  // The file changed under the editor. Only ask when the content really differs from what was last saved.
+  function settleConflict() {
+    return readDisk().then(function (rec) {
+      if (rec.text === currentText() || rec.text === disk.synced) {
+        disk.synced = rec.text;
+        disk.version = rec.version;
+        return true;
+      }
+      askVersion(rec, 'project.json changed outside this editor');
+      return false;
+    }, function (e) { setDisk('offline', e.message); retryLater(); return false; });
+  }
+
+  function apiUrl(extra) {
+    return '/api/roadmap/save?session=' + disk.session + '&seq=' + (++disk.seq) + (disk.version ? '&base=' + encodeURIComponent(disk.version) : '') + (extra || '');
+  }
+  function request(url, opts, ms) {
+    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, ms);
+    return fetch(url, Object.assign({ cache: 'no-store', signal: ctl.signal }, opts)).then(function (res) {
+      return res.text().then(function (body) { return { status: res.status, headers: res.headers, body: body }; });
+    }).finally(function () { clearTimeout(timer); });
+  }
+  function postServer(text) {
+    var url = apiUrl();
+    disk.sent = { text: text, seq: disk.seq };
+    return request(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }, 20000).then(function (res) {
+      var out = {};
+      try { out = JSON.parse(res.body); } catch (e) { /* not our server */ }
+      if (res.status === 200 && out.ok) return out;
+      var err = new Error(out.error || 'The server answered ' + res.status);
+      err.conflict = res.status === 409;
+      err.refused = res.status === 400 || res.status === 413;
+      throw err;
+    });
+  }
+
+  // Resolves with {data, text, version, mtime}. data is null when the file is missing, empty or not a project.
+  function readDisk() {
+    if (disk.mode === 'file') {
+      return disk.handle.getFile().then(function (f) {
+        return f.text().then(function (body) { return diskRecord(body, f.lastModified + '-' + f.size, f.lastModified); });
+      });
+    }
+    return request('/api/roadmap/project.json', {}, 10000).then(function (res) {
+      if (res.status !== 200 && res.status !== 404) throw new Error('The server answered ' + res.status);
+      return diskRecord(res.status === 200 ? res.body : '', res.headers.get('X-Roadmap-Version'), Number(res.headers.get('X-Roadmap-Mtime')) || 0);
+    });
+  }
+  function diskRecord(body, version, mtime) {
+    var res = body.trim() ? M.parseProjectJson(body) : { ok: false, empty: true };
+    return { data: res.ok ? res.data : null, empty: !!res.empty, text: res.ok ? M.serializeProject(res.data, 1) : null, version: version, mtime: mtime };
+  }
+
+  // First contact with a file: take it, or ask when the draft here is newer.
+  function meetDisk(rec, again) {
+    flushTyping();
+    var mine = currentText();
+    var draftAt = hadDraft || history.info().length > 1 ? Date.parse(lastSavedAt || '') || 0 : 0;
+    if (rec.empty) {
+      disk.version = rec.version;
+      disk.base = M.deepClone(state.data);
+      return pushDisk();
+    }
+    if (rec.text === mine) return useDisk(rec);
+    if (!rec.data || draftAt > rec.mtime) {
+      // A save sent while the page was reloading may still be on its way.
+      if (!again && disk.mode === 'server') {
+        return new Promise(function (ok) { setTimeout(ok, 400); }).then(readDisk).then(function (r) { return meetDisk(r, true); });
+      }
+      askVersion(rec, rec.data ? 'Your browser draft is newer than project.json' : 'project.json on disk is not a valid roadmap');
+      return false;
+    }
+    var kept = draftAt ? snapshot('Browser draft before loading project.json', true) : Promise.resolve();
+    return kept.then(function () {
+      useDisk(rec);
+      toast(draftAt ? 'Loaded the newer project.json. Your older browser draft is in Auto-Snapshots.' : 'Loaded project.json from disk');
+    });
+  }
+
+  function useDisk(rec, asEdit) {
+    var changed = rec.text !== currentText();
+    disk.version = rec.version;
+    disk.synced = rec.text;
+    disk.savedAt = new Date(rec.mtime).toISOString();
+    disk.choice = null;
+    disk.base = M.deepClone(rec.data);
+    baseline = M.deepClone(rec.data);
+    renderChoice();
+    setDisk('saved');
+    if (asEdit) commit(rec.data, 'Load project.json from disk');
+    else {
+      if (changed) {
+        live = null;
+        state.data = history.reset(rec.data, 'project.json from disk');
+        persistDraft('Loaded project.json');
+      }
+      updateChrome();
+      if (changed || state.tab === 'sync') renderActiveView();
+    }
+    // A page-close beacon can only patch text the server already has from this page.
+    if (disk.mode === 'server' && rec.text.length > BEACON_MAX / 2) postServer(rec.text).catch(function () {});
+    return true;
+  }
+
+  function askVersion(rec, title) {
+    disk.choice = { rec: rec, title: title, mine: currentText() };
+    setDisk('choose');
+    renderChoice();
+    toast(title + '. Choose a version at the top of the page.', true); // the bar may be scrolled out of view
+  }
+  function renderChoice() {
+    var bar = document.getElementById('diskBar'), c = disk.choice;
+    bar.hidden = !c;
+    if (!c) { bar.innerHTML = ''; return; }
+    var n = c.rec.data ? M.diffProjects(c.rec.data, state.data).totalChanges : 0;
+    bar.innerHTML =
+      '<p><strong>' + esc(c.title) + '</strong><span class="notice-text">' +
+        (c.rec.data ? 'Draft ' + esc(formatTime(lastSavedAt)) + ' · file ' + esc(formatTime(new Date(c.rec.mtime).toISOString())) + (n ? ' · ' + n + ' difference' + (n === 1 ? '' : 's') : '') + '. ' : '') +
+        'Disk saves wait for your choice. The other version stays in Auto-Snapshots.</span></p>' +
+      '<div class="notice-actions">' +
+        '<button type="button" class="sm mint" data-disk="mine">Sync browser draft to disk</button>' +
+        (c.rec.data ? '<button type="button" class="sm" data-disk="theirs">Load disk file</button>' : '') +
+      '</div>';
+    bar.querySelector('[data-disk="mine"]').addEventListener('click', function () {
+      flushTyping();
+      (c.rec.text ? addSnapshot(c.rec.text, 'project.json before syncing the draft') : Promise.resolve()).then(function () {
+        disk.choice = null;
+        disk.version = c.rec.version;
+        disk.synced = c.rec.text;
+        if (c.rec.data) {
+          disk.base = M.deepClone(c.rec.data);
+          baseline = M.deepClone(c.rec.data);
+        }
+        renderChoice();
+        updateChrome();
+        return pushDisk();
+      }).then(function (ok) { if (ok) toast('Synced your draft to project.json'); });
+    });
+    var load = bar.querySelector('[data-disk="theirs"]');
+    if (load) load.addEventListener('click', function () {
+      flushTyping();
+      snapshot('Browser draft before loading project.json', true).then(function () {
+        useDisk(c.rec, true);
+        toast('Loaded project.json. Undo brings your draft back.');
+      });
+    });
+  }
+
+  // Picks up edits made by other tools while this page was in the background.
+  function checkDisk() {
+    if (!diskActive() || disk.busy || disk.state !== 'saved' || typing || editorDialog.open || confirmDialog.open) return;
+    readDisk().then(function (rec) {
+      if (!diskActive() || disk.busy || diskDirty() || rec.version === disk.version || !rec.data) return;
+      if (rec.text === disk.synced) { disk.version = rec.version; return; }
+      useDisk(rec, true);
+      toast('Loaded newer changes from project.json. Undo brings the old version back.');
+    }).catch(function () { /* the next save reports a lost connection */ });
+  }
+
+  function connectServer() {
+    // Pages opened from file:// never touch the network.
+    if (!/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    return request('/api/roadmap/status', {}, 1500).then(function (res) {
+      var s = res.status === 200 ? JSON.parse(res.body) : {};
+      if (!s.ok || s.mode !== 'local-disk') return false;
+      disk.mode = 'server';
+      return readDisk().then(meetDisk).catch(function (e) { setDisk('offline', e.message); }).then(function () { return true; });
+    }).catch(function () { return false; });
+  }
+
+  // ---------- linked file (no server) ----------
+  // Matches the repository file, which escapes everything outside ASCII.
+  function fileText(text) {
+    return text.replace(/[\u007f-\uffff]/g, function (c) { return '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'); });
+  }
+  function writeLinked(text) {
+    var version = function (f) { return f.lastModified + '-' + f.size; };
+    return disk.handle.getFile().then(function (f) {
+      if (disk.version && version(f) !== disk.version) { var e = new Error('changed'); e.conflict = true; throw e; }
+      return disk.handle.createWritable();
+    }).then(function (w) {
+      return w.write(fileText(text)).then(function () { return w.close(); });
+    }).then(function () { return disk.handle.getFile(); }).then(function (f) { return { version: version(f) }; }, function (e) {
+      if (e.name === 'NotAllowedError') e.locked = true;
+      throw e;
+    });
+  }
+  function linkFile() {
+    flushTyping();
+    if (typeof window.showSaveFilePicker !== 'function') {
+      downloadFile('project.json', currentText(), 'application/json');
+      toast('This browser cannot link files. Downloaded project.json instead');
+      return;
+    }
+    window.showSaveFilePicker({
+      suggestedName: 'project.json',
+      types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }]
+    }).then(function (handle) {
+      // The save picker empties the file it returns, so the current roadmap is written straight away.
+      Object.assign(disk, { mode: 'file', state: 'saving', handle: handle, version: null, synced: null, choice: null, base: M.deepClone(state.data) });
+      idbPut('fileHandle', handle).catch(function () { /* linked for this visit only */ });
+      renderChoice();
+      return pushDisk().then(function (ok) {
+        if (state.tab === 'sync') renderSync();
+        toast(ok ? 'Linked. Every edit now saves to ' + handle.name : 'Could not write to that file yet', !ok);
+      });
+    }).catch(function (err) {
+      if (err && err.name === 'AbortError') return;
+      downloadFile('project.json', currentText(), 'application/json');
+      toast('Linking is unavailable here. Downloaded project.json instead');
+    });
+  }
+  function unlinkFile() {
+    idbDelete('fileHandle');
+    clearTimeout(disk.timer);
+    clearTimeout(disk.retry);
+    Object.assign(disk, { mode: 'browser', state: 'saved', handle: null, choice: null, base: null, retry: null });
+    renderChoice();
+    updatePill();
+    renderSync();
+    toast('Unlinked. Edits stay saved in this browser.');
+  }
+  // The file linked last time. Browsers may ask again before a page can write to it.
+  function resumeFile(handle, ask) {
+    if (!handle || !handle.queryPermission) return Promise.resolve(false);
+    disk.handle = handle;
+    disk.mode = 'file';
+    return handle[ask ? 'requestPermission' : 'queryPermission']({ mode: 'readwrite' }).then(function (p) {
+      if (p !== 'granted') { setDisk('locked'); return false; }
+      disk.state = 'saving';
+      return readDisk().then(meetDisk);
+    }).catch(function (e) { setDisk('offline', e.message); return false; });
+  }
+  function reconnectDisk() {
+    if (disk.state === 'locked') return resumeFile(disk.handle, true);
+    // Never reached the file: compare versions before writing anything.
+    if (!disk.version) return readDisk().then(meetDisk).catch(function (e) { setDisk('offline', e.message); });
+    return pushDisk().then(function (ok) { if (ok) toast('Saved to project.json'); });
+  }
+
+  // ---------- leaving the page ----------
+  // The debounce timers will not run again, so send what is left now. True if it is on its way.
+  function sendBeacon() {
+    var text = currentText();
+    if (disk.beacon === text) return true;
+    var blob = new Blob([text], { type: 'text/plain;charset=UTF-8' }), extra = '';
+    if (blob.size > BEACON_MAX) {
+      if (!disk.sent) return false;
+      var a = disk.sent.text, start = 0, end = 0, max = Math.min(a.length, text.length);
+      while (start < max && a[start] === text[start]) start++;
+      while (end < max - start && a[a.length - 1 - end] === text[text.length - 1 - end]) end++;
+      extra = '&splice=1&of=' + disk.sent.seq;
+      blob = new Blob([JSON.stringify({ start: start, remove: a.length - start - end, insert: text.slice(start, text.length - end) })], { type: 'text/plain;charset=UTF-8' });
+      if (blob.size > BEACON_MAX) return false;
+    }
+    var ok = false;
+    try { ok = navigator.sendBeacon(apiUrl(extra), blob); } catch (e) { /* blocked */ }
+    if (ok) {
+      disk.beacon = text;
+      disk.sent = { text: text, seq: disk.seq };
+      disk.synced = null; // a beacon has no answer, so a page that stays open saves once more
+    }
+    return ok;
+  }
+  function flushAll() {
+    flushTyping();
+    flushScratch();
+    if (!diskActive() || !diskDirty()) return true;
+    if (disk.mode === 'server') return sendBeacon() && disk.state !== 'offline';
+    pushDisk();
+    return false;
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushAll();
+    else { scheduleDisk(); checkDisk(); }
+  });
+  window.addEventListener('focus', checkDisk);
+  window.addEventListener('blur', flushTyping);
+  window.addEventListener('pagehide', function () {
+    // Fields outside the map save on change, which leaving the page would skip.
+    var a = document.activeElement;
+    if (a && a.matches('#view-links input')) a.blur();
+    flushAll();
+  });
+  window.addEventListener('beforeunload', function (ev) {
+    var safe = flushAll();
+    if (disk.choice) safe = currentText() === disk.choice.mine;
+    if (safe) return;
+    // The text is safe in this browser. Only the file on disk is behind.
+    ev.preventDefault();
+    ev.returnValue = '';
+  });
 
   function copyText(text, successMsg) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -245,29 +926,6 @@
     a.click();
     document.body.removeChild(a);
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-  }
-
-  function directSaveJson() {
-    var text = M.serializeProject(state.data, 1);
-    if (typeof window.showSaveFilePicker === 'function') {
-      window.showSaveFilePicker({
-        suggestedName: 'project.json',
-        types: [{ description: 'JSON file', accept: { 'application/json': ['.json'] } }]
-      }).then(function (handle) {
-        return handle.createWritable().then(function (w) {
-          return w.write(text).then(function () { return w.close(); });
-        });
-      }).then(function () {
-        toast('Saved project.json directly to disk');
-      }).catch(function (err) {
-        if (err && err.name === 'AbortError') return;
-        downloadFile('project.json', text, 'application/json');
-        toast('Direct save unavailable — downloaded project.json instead');
-      });
-    } else {
-      downloadFile('project.json', text, 'application/json');
-      toast('Browser lacks direct save API — downloaded project.json');
-    }
   }
 
   // ===== Dialog Helpers =====
@@ -320,21 +978,47 @@
     diffBadge.textContent = diff.totalChanges;
     diffBadge.className = 'tab-badge' + (diff.hasChanges ? ' warn' : '');
 
-    var pill = document.getElementById('btnHealthPill');
-    var pillText = document.getElementById('draftPillText');
-    if (stats.errorCount > 0) {
-      pill.className = 'status-pill err';
-      pillText.textContent = stats.errorCount + ' err · ' + (diff.hasChanges ? diff.totalChanges + ' mod' : 'saved');
-    } else if (diff.hasChanges) {
-      pill.className = 'status-pill dirty';
-      pillText.textContent = diff.totalChanges + ' change' + (diff.totalChanges === 1 ? '' : 's');
+    pillInfo = { errors: stats.errorCount, changes: diff.totalChanges };
+    updatePill();
+  }
+
+  var pillInfo = { errors: 0, changes: 0 };
+  function diskLabel() {
+    return { saved: 'Saved to project.json', saving: 'Saving…', offline: 'Disk offline · saved in browser', choose: 'Choose a version', locked: 'project.json needs permission' }[disk.state];
+  }
+  function updatePill() {
+    var pill = document.getElementById('btnHealthPill'), act = document.getElementById('draftPillAct');
+    var text, cls = '', n = pillInfo.changes, action = '';
+    if (disk.mode === 'browser') {
+      text = n ? n + ' change' + (n === 1 ? '' : 's') : 'Baseline';
+      if (n) cls = ' dirty';
     } else {
-      pill.className = 'status-pill';
-      pillText.textContent = 'Baseline';
+      text = diskLabel();
+      cls = ' disk-' + disk.state + (disk.state === 'saved' || disk.state === 'saving' ? '' : ' warn');
+      action = { offline: 'Retry', locked: 'Allow' }[disk.state] || '';
     }
+    if (pillInfo.errors) {
+      cls += ' err';
+      text = pillInfo.errors + ' err · ' + text;
+    }
+    pill.className = 'status-pill' + cls;
+    document.getElementById('draftPillText').textContent = text;
+    act.textContent = action;
+    act.hidden = !action;
+    // Phones show only the dot, so the words are also the button's name.
+    var full = text + (disk.mode === 'browser' ? ' · saved in this browser' : '') + (action ? '. ' + action : '');
+    pill.title = full + (disk.note ? ' (' + disk.note + ')' : '');
+    pill.setAttribute('aria-label', full);
+    var line = document.getElementById('diskStatus');
+    if (line) line.innerHTML = diskStatusHtml();
+  }
+  function diskStatusHtml() {
+    if (disk.mode === 'browser') return '<strong>Saved in this browser</strong> · ' + esc(formatTime(lastSavedAt));
+    return '<strong>' + esc(diskLabel()) + '</strong>' + (disk.savedAt ? ' · last ' + esc(formatTime(disk.savedAt)) : '') + (disk.note ? ' · ' + esc(disk.note) : '');
   }
 
   function switchTab(tab) {
+    flushTyping();
     state.tab = tab;
     document.querySelectorAll('.tab-btn').forEach(function (btn) {
       var active = btn.dataset.tab === tab;
@@ -364,6 +1048,11 @@
         esc: esc,
         getData: function () { return state.data; },
         commit: commit,
+        commitLive: commitLive,
+        typed: typed,
+        flushTyping: flushTyping,
+        sealTyping: sealTyping,
+        scratch: { get: getScratch, set: setScratch },
         toast: toast,
         openConfirm: openConfirm,
         switchTab: switchTab,
@@ -1838,7 +2527,7 @@
     var diff = M.diffProjects(baseline, state.data);
     var mdText = M.exportMarkdown(state.data, { includeFull: true });
     var jsonText = M.serializeProject(state.data, 1);
-    var hasDirectSave = typeof window.showSaveFilePicker === 'function';
+    var canLink = typeof window.showSaveFilePicker === 'function';
     var hInfo = history.info();
 
     var reportHtml = '';
@@ -1855,7 +2544,7 @@
       '<div class="view-head">' +
         '<div>' +
           '<h1>Import / Export / Diff</h1>' +
-          '<p>Autosaves locally in your browser. Export <code>project.json</code> when ready and rebuild the repo graphs.</p>' +
+          '<p>Every keystroke is saved. Link <code>project.json</code> or run the local server to save straight to disk.</p>' +
         '</div>' +
       '</div>' +
 
@@ -1867,13 +2556,27 @@
         '<button type="button" id="btnCopyCli">' + ICONS.copy + ' Copy CLI</button>' +
       '</div>' +
 
+      '<div class="panel stack">' +
+        '<div class="panel-head" style="margin-bottom:0;"><h2>Auto-Save to project.json</h2><span class="badge ' + (disk.mode === 'browser' ? '' : 'done') + '">' + { browser: 'browser only', server: 'live disk', file: 'linked file' }[disk.mode] + '</span></div>' +
+        '<p class="small" id="diskStatus">' + diskStatusHtml() + '</p>' +
+        (disk.mode === 'server'
+          ? '<p class="small sub">Edits go to <code>roadmap/project.json</code> within a second. The previous version stays in <code>roadmap/.project.autosave.bak.json</code>, and PROGRESS.md and index.html are refreshed.</p>'
+          : '<p class="small sub">' + (disk.mode === 'file'
+              ? 'Edits go to <code>' + esc(disk.handle.name) + '</code>. Browsers may ask once per visit before writing to it.'
+              : (canLink ? 'Pick <code>roadmap/project.json</code> once. The roadmap shown here replaces what is in the file, then every edit follows. ' : 'This browser cannot link files. ') +
+                'Or run <code>python tools/roadmap_server.py</code> and open <code>127.0.0.1:4173</code>.') + '</p>') +
+        (disk.mode === 'server' ? '' : '<div class="row-wrap">' +
+          '<button type="button" class="mint" id="btnDirectSave">' + ICONS.save + (canLink ? (disk.mode === 'file' ? ' Link another file' : ' Link project.json for Auto-Save') : ' Save JSON') + '</button>' +
+          (disk.mode === 'file' ? '<button type="button" id="btnUnlink">Unlink</button>' : '') +
+        '</div>') +
+      '</div>' +
+
       '<div class="sync-grid">' +
         '<div class="panel stack">' +
-          '<div class="panel-head" style="margin-bottom:0;"><h2>Export & Draft Controls</h2><span class="badge">' + hInfo.length + ' snapshots</span></div>' +
+          '<div class="panel-head" style="margin-bottom:0;"><h2>Export & Draft Controls</h2><span class="badge">' + hInfo.cursor + ' undo step' + (hInfo.cursor === 1 ? '' : 's') + '</span></div>' +
           '<p class="small sub">Autosave: <strong>' + esc(formatTime(lastSavedAt)) + '</strong> · Undo stack: ' + hInfo.cursor + ' behind / ' + (hInfo.length - 1 - hInfo.cursor) + ' ahead</p>' +
           '<div class="row-wrap">' +
             '<button type="button" class="primary" id="btnDownloadJson">' + ICONS.download + ' Download project.json</button>' +
-            '<button type="button" class="mint" id="btnDirectSave">' + ICONS.save + (hasDirectSave ? ' Direct Save' : ' Save JSON') + '</button>' +
             '<button type="button" id="btnCopyJson">' + ICONS.copy + ' Copy JSON</button>' +
           '</div>' +
           '<div class="row-wrap">' +
@@ -1884,7 +2587,7 @@
           '<div class="row-wrap">' +
             '<button type="button" id="btnToggleMdPreview">' + (state.sync.showMdPreview ? 'Hide' : 'Preview') + ' Markdown</button>' +
             '<button type="button" id="btnToggleJsonPreview">' + (state.sync.showJsonPreview ? 'Hide' : 'Preview') + ' JSON</button>' +
-            '<button type="button" class="danger" id="btnResetBaseline">' + ICONS.reset + ' Reset to repo baseline</button>' +
+            '<button type="button" class="danger" id="btnResetBaseline">' + ICONS.reset + ' ' + (disk.base ? 'Reset to loaded file' : 'Reset to repo baseline') + '</button>' +
           '</div>' +
           '<div class="field">' +
             '<label for="readmeEdit">_readme metadata field</label>' +
@@ -1913,6 +2616,13 @@
       '</div>' +
 
       '<div class="panel stack">' +
+        '<div class="panel-head" style="margin-bottom:0;"><h2>Auto-Snapshots</h2><span class="badge" id="snapshotCount"></span></div>' +
+        '<p class="small sub">The last ' + MAX_SNAPSHOTS + ' versions, kept in this browser. One is taken at most every ' + SNAPSHOT_GAP / 1000 + ' seconds while you edit. Restoring can be undone.</p>' +
+        '<div class="row-wrap"><button type="button" id="btnSnapshotNow">' + ICONS.save + ' Snapshot now</button></div>' +
+        '<div id="snapshotList" class="stack"></div>' +
+      '</div>' +
+
+      '<div class="panel stack">' +
         '<div class="panel-head" style="margin-bottom:0;"><h2>Diff vs Loaded Baseline</h2><span class="badge ' + (diff.hasChanges ? 'open' : 'done') + '">' + diff.totalChanges + ' change' + (diff.totalChanges === 1 ? '' : 's') + '</span></div>' +
         '<div class="diff-summary-chips">' +
           '<span class="badge">Branches: +' + diff.branches.added.length + ' −' + diff.branches.removed.length + ' ~' + diff.branches.changed.length + '</span>' +
@@ -1934,7 +2644,16 @@
       downloadFile('project.json', jsonText, 'application/json');
       toast('Downloaded project.json');
     });
-    root.querySelector('#btnDirectSave').addEventListener('click', directSaveJson);
+    renderSnapshots();
+    var linkBtn = root.querySelector('#btnDirectSave'), unlinkBtn = root.querySelector('#btnUnlink');
+    if (linkBtn) linkBtn.addEventListener('click', linkFile);
+    if (unlinkBtn) unlinkBtn.addEventListener('click', unlinkFile);
+    root.querySelector('#btnSnapshotNow').addEventListener('click', function () {
+      flushTyping();
+      if (!idb) { toast('This browser blocks IndexedDB, so snapshots are off', true); return; }
+      var same = currentText() === snaps.lastText;
+      snapshot('Manual snapshot', true).then(function () { toast(same ? 'The newest snapshot already matches' : 'Snapshot saved'); });
+    });
     root.querySelector('#btnCopyJson').addEventListener('click', function () { copyText(jsonText, 'Copied project.json'); });
     root.querySelector('#btnDownloadMd').addEventListener('click', function () {
       downloadFile('CINDER-roadmap-' + slugFileDate() + '.md', mdText, 'text/markdown');
@@ -1942,31 +2661,43 @@
     });
     root.querySelector('#btnCopyMd').addEventListener('click', function () { copyText(mdText, 'Copied Markdown summary'); });
     root.querySelector('#btnSaveDraftNow').addEventListener('click', function () {
-      var ok = persistDraft();
+      var ok = persistDraft('Autosave now');
+      if (disk.mode !== 'browser') reconnectDisk();
       renderSync();
-      toast(ok ? 'Draft autosaved locally' : 'Could not write to localStorage', !ok);
+      toast(ok ? 'Draft autosaved' : 'This browser could not store the draft', !ok);
     });
     root.querySelector('#btnToggleMdPreview').addEventListener('click', function () { state.sync.showMdPreview = !state.sync.showMdPreview; renderSync(); });
     root.querySelector('#btnToggleJsonPreview').addEventListener('click', function () { state.sync.showJsonPreview = !state.sync.showJsonPreview; renderSync(); });
-    root.querySelector('#readmeEdit').addEventListener('change', function (e) {
-      commit(M.updateReadme(state.data, e.target.value), 'Edit _readme', { toast: 'Updated _readme' });
+    var readme = root.querySelector('#readmeEdit');
+    readme.addEventListener('input', function () {
+      typed(readme, function () { commitLive(M.updateReadme(state.data, readme.value), 'Edit _readme', '_readme'); });
     });
+    readme.addEventListener('blur', function () { flushTyping(); sealTyping(); });
     root.querySelector('#btnResetBaseline').addEventListener('click', function () {
       openConfirm(
-        'Reset to repo baseline?',
-        'This discards your local draft changes and restores the original embedded roadmap/project.json snapshot.',
+        disk.base ? 'Reset to the loaded file?' : 'Reset to repo baseline?',
+        (disk.base ? 'This puts back project.json as it was when this page opened it, on disk too.' : 'This discards your local draft changes and restores the original embedded roadmap/project.json snapshot.') + ' Your current version is kept in Auto-Snapshots.',
         'Reset to baseline',
         function () {
-          baseline = M.deepClone(seedBaseline);
-          state.data = history.reset(M.deepClone(seedBaseline), 'Repo baseline');
-          try {
-            localStorage.removeItem(STORAGE_KEY);
-            localStorage.removeItem(STORAGE_META_KEY);
+          var target = disk.base || seedBaseline;
+          snapshot('Before reset', true);
+          live = null;
+          baseline = M.deepClone(target);
+          state.data = history.reset(M.deepClone(target), 'Baseline');
+          if (disk.base) persistDraft('Reset');
+          else {
+            clearTimeout(snaps.timer);
             lastSavedAt = null;
-          } catch (e) {}
+            hadDraft = false;
+            idbDelete('draft');
+            try {
+              localStorage.removeItem(STORAGE_KEY);
+              localStorage.removeItem(STORAGE_META_KEY);
+            } catch (e) { /* blocked */ }
+          }
           updateChrome();
           renderActiveView();
-          toast('Reset to repo baseline');
+          toast(disk.base ? 'Reset to the loaded file' : 'Reset to repo baseline');
         },
         true
       );
@@ -1997,13 +2728,16 @@
         return;
       }
       if (asBaseline) {
+        snapshot('Before import', true);
+        live = null;
         baseline = M.deepClone(res.data);
         state.data = history.reset(res.data, 'Imported baseline');
-        persistDraft();
+        persistDraft('Import baseline');
         updateChrome();
         renderSync();
         toast('Imported and set as new baseline');
       } else {
+        snapshot('Before import', true);
         commit(res.data, 'Import project.json', { toast: 'Imported project.json as draft' });
       }
     };
@@ -2134,10 +2868,20 @@
           extraEntries.splice(+el.dataset.kvDel, 1);
           listEl.innerHTML = renderKvRows();
           bindKv();
+          draft.capture();
         });
       });
     };
     bindKv();
+    var draft = bindFormDraft('modal:feature:' + (featureId || 'new'), editorDialog.querySelector('#modalFeatureForm'), {
+      get: function () { return JSON.stringify(extraEntries); },
+      set: function (json) {
+        extraEntries = JSON.parse(json);
+        editorDialog.querySelector('#mfKvList').innerHTML = renderKvRows();
+        bindKv();
+      }
+    });
+    if (cascadeWrap) cascadeWrap.hidden = idInput.value.trim() === featureId;
     editorDialog.querySelector('#btnAddKv').addEventListener('click', function () {
       extraEntries.push({ key: '', value: '', isJson: false });
       editorDialog.querySelector('#mfKvList').innerHTML = renderKvRows();
@@ -2150,6 +2894,7 @@
         closeEditor();
         openConfirm('Delete feature ' + featureId + '?', 'Removes feature and cleans ' + refs.total + ' reference(s).', 'Delete', function () {
           commit(M.deleteFeature(state.data, featureId, { cleanRefs: true }), 'Delete ' + featureId, { toast: 'Deleted ' + featureId });
+          draft.done();
         }, true);
       });
     }
@@ -2219,6 +2964,7 @@
           });
           commit(next, 'Edit feature ' + newId, { toast: newId !== featureId && doCascade ? 'Renamed ' + featureId + ' → ' + newId + ' (cascaded)' : 'Saved ' + newId });
         }
+        draft.done();
         closeEditor();
       } catch (err) {
         toast(err.message, true);
@@ -2391,12 +3137,25 @@
 
     editorDialog.querySelectorAll('[data-close-modal]').forEach(function (el) { el.addEventListener('click', closeEditor); });
     var countEl = editorDialog.querySelector('#mdSelCount');
+    var showPicks = function () {
+      editorDialog.querySelectorAll('[data-pick-feat]').forEach(function (btn) { btn.classList.toggle('selected', !!selected[btn.dataset.pickFeat]); });
+      countEl.textContent = Object.keys(selected).length;
+    };
+    var draft = bindFormDraft('modal:decision:' + (decisionId || 'new'), editorDialog.querySelector('#modalDecForm'), {
+      get: function () { return Object.keys(selected).sort().join(' '); },
+      set: function (ids) {
+        selected = {};
+        ids.split(' ').filter(Boolean).forEach(function (fid) { selected[fid] = true; });
+        showPicks();
+      }
+    });
     editorDialog.querySelectorAll('[data-pick-feat]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var fid = btn.dataset.pickFeat;
-        if (selected[fid]) { delete selected[fid]; btn.classList.remove('selected'); }
-        else { selected[fid] = true; btn.classList.add('selected'); }
-        countEl.textContent = Object.keys(selected).length;
+        if (selected[fid]) delete selected[fid];
+        else selected[fid] = true;
+        showPicks();
+        draft.capture();
       });
     });
     editorDialog.querySelector('#mdFilter').addEventListener('input', function (e) {
@@ -2412,6 +3171,7 @@
         closeEditor();
         openConfirm('Delete decision ' + decisionId + '?', 'Removes this decision from the roadmap.', 'Delete', function () {
           commit(M.deleteDecision(state.data, decisionId), 'Delete decision ' + decisionId, { toast: 'Deleted ' + decisionId });
+          draft.done();
         }, true);
       });
     }
@@ -2425,6 +3185,7 @@
       try {
         if (isNew) commit(M.addDecision(state.data, { id: id, name: name, status: status, blocks: blocks }), 'Add decision ' + id, { toast: 'Added ' + id });
         else commit(M.updateDecision(state.data, decisionId, { id: id, name: name, status: status, blocks: blocks }), 'Update decision ' + id, { toast: 'Saved ' + id });
+        draft.done();
         closeEditor();
       } catch (err) {
         toast(err.message, true);
@@ -2434,9 +3195,10 @@
   }
 
   // Full-size idea editor. Text can be any length: nothing here counts towards a limit.
-  function openIdeaModal(ideaId, draft) {
-    var isNew = !ideaId;
-    var it = isNew ? { title: (draft && draft.title) || '', branch: draft && draft.branch } : (state.data.ideas || []).find(function (x) { return x.id === ideaId; });
+  // A new idea is typed straight into the scratchpad entry `from.key`, so closing the editor loses nothing.
+  function openIdeaModal(ideaId, from) {
+    var isNew = !ideaId, key = (from && from.key) || 'quick', kept = getScratch(key) || {}, submitted = false;
+    var it = isNew ? { title: kept.text || (kept.fields ? draftText(kept) : ''), note: kept.note, branch: kept.branch != null ? kept.branch : from && from.branch } : (state.data.ideas || []).find(function (x) { return x.id === ideaId; });
     if (!it) return;
     editorDialog.innerHTML =
       '<div class="modal-head">' +
@@ -2453,7 +3215,7 @@
       '<div class="modal-foot">' +
         '<span class="small sub">Ctrl+Enter saves</span>' +
         '<div class="row-wrap">' +
-          '<button type="button" data-close-modal>Cancel</button>' +
+          '<button type="button" data-close-modal>' + (isNew ? 'Keep draft' : 'Cancel') + '</button>' +
           '<button type="submit" form="modalIdeaForm" class="primary">' + (isNew ? 'Add idea' : 'Save idea') + '</button>' +
         '</div>' +
       '</div>';
@@ -2467,20 +3229,26 @@
       if (!text.value.trim()) return false;
       var idea = { title: text.value.trim(), note: note.value, branch: branch.value };
       try {
-        if (isNew) {
-          if (draft && draft.onText) draft.onText('');
-          commit(M.addIdea(state.data, idea), 'Add idea', { toast: 'Idea added' });
-        } else commit(M.updateIdea(state.data, ideaId, idea), 'Edit idea ' + ideaId, { toast: 'Saved idea ' + ideaId });
+        if (isNew) commit(M.addIdea(state.data, idea), 'Add idea', { toast: 'Idea added' });
+        else commit(M.updateIdea(state.data, ideaId, idea), 'Edit idea ' + ideaId, { toast: 'Saved idea ' + ideaId });
       } catch (err) {
         toast(err.message, true);
         return false;
       }
+      submitted = true;
+      if (isNew) dropDraft(key);
+      else draft.done();
       return true;
     }
-    text.addEventListener('input', function () {
-      count();
-      if (draft && draft.onText) draft.onText(text.value);
-    });
+    var draft = isNew ? null : bindFormDraft('modal:idea:' + ideaId, editorDialog.querySelector('#modalIdeaForm'));
+    var branchPicked = isNew && kept.branch != null;
+    function keep(ev) {
+      if (ev.target === branch) branchPicked = true;
+      setScratch(key, { text: text.value, note: note.value, branch: branchPicked ? branch.value : null });
+      if (bubbleMap) bubbleMap.syncComposer();
+    }
+    text.addEventListener('input', count);
+    if (isNew) ['input', 'change'].forEach(function (t) { editorDialog.querySelector('#modalIdeaForm').addEventListener(t, keep); });
     editorDialog.querySelectorAll('[data-close-modal]').forEach(function (b) { b.addEventListener('click', closeEditor); });
     editorDialog.querySelector('#modalIdeaForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -2490,10 +3258,19 @@
       if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); if (save()) closeEditor(); }
     });
     // Escape keeps edits to a saved idea, so a stray key press cannot throw away long text. Undo reverts them.
-    editorDialog.oncancel = isNew ? null : function () {
+    if (!isNew) editorDialog.oncancel = function () {
       if (text.value.trim() !== it.title || note.value !== (it.note || '') || branch.value !== (it.branch || '')) save();
     };
-    editorDialog.addEventListener('close', function () { editorDialog.oncancel = null; }, { once: true });
+    if (isNew) editorDialog.onclose = function () {
+      editorDialog.onclose = null;
+      if (submitted || !getScratch(key)) return;
+      var box = document.querySelector('.bm-quick-in');
+      if (key === 'quick' && box && box.getClientRects().length) { toast('Draft kept — click + Idea to add'); return; }
+      // Landscape phones hide the brainstorm box, so the bar offers the text instead.
+      recoverKeys = [key].concat(recoverKeys);
+      renderRecovery();
+      toast('Draft kept');
+    };
     count();
     editorDialog.showModal();
     text.focus();
@@ -2507,6 +3284,8 @@
   document.getElementById('btnUndo').addEventListener('click', doUndo);
   document.getElementById('btnRedo').addEventListener('click', doRedo);
   document.getElementById('btnHealthPill').addEventListener('click', function () {
+    if (disk.state === 'offline' || disk.state === 'locked') { reconnectDisk(); return; }
+    if (disk.choice) { document.getElementById('diskBar').scrollIntoView({ block: 'center' }); return; }
     var stats = M.getStats(state.data);
     switchTab(stats.errorCount > 0 ? 'graph' : 'sync');
   });
@@ -2528,7 +3307,50 @@
   updateChrome();
   document.body.classList.toggle('map-mode', state.tab === 'map');
   renderActiveView();
+  findUnsent();
   if (restoredDraft) {
     toast('Restored autosaved draft from ' + formatTime(lastSavedAt));
   }
+
+  // IndexedDB holds the newer copy when localStorage was full, blocked or cleared. Then look for the disk.
+  var bootSavedAt = hadDraft ? lastSavedAt : null;
+  var bootScratchAt = scratch.savedAt;
+  var recovered = idbBoot.then(function (kept) {
+    var draft = kept[0], composer = kept[1];
+    if (composer && composer.drafts && composer.savedAt > bootScratchAt) {
+      if (scratch.savedAt === bootScratchAt) scratch = composer;
+      else {
+        // Something was typed before this older text could be read. Keep both.
+        Object.keys(composer.drafts).forEach(function (k) {
+          scratch.drafts[scratch.drafts[k] ? 'kept:' + k : k] = composer.drafts[k];
+        });
+        idbPut('composer', scratch).catch(function () {});
+      }
+      writeScratchLocal();
+      if (bubbleMap) bubbleMap.syncComposer();
+      findUnsent();
+    } else if (bootScratchAt > ((composer && composer.savedAt) || 0)) idbPut('composer', scratch).catch(function () {}); // the page closed before the mirror was written
+    if (bootSavedAt && (!draft || draft.savedAt < bootSavedAt)) idbPut('draft', { text: currentText(), savedAt: lastSavedAt || bootSavedAt }).catch(function () {});
+    var res = draft && (!bootSavedAt || draft.savedAt > bootSavedAt) ? M.parseProjectJson(draft.text) : null;
+    if (res && res.ok) {
+      flushTyping();
+      hadDraft = true;
+      // Too late to swap it in once something was edited or loaded from disk.
+      if (lastSavedAt !== bootSavedAt || disk.mode !== 'browser') addSnapshot(draft.text, 'Newer draft from last time');
+      else {
+        lastSavedAt = draft.savedAt;
+        state.data = history.reset(res.data, 'Recovered draft');
+        updateChrome();
+        renderActiveView();
+        toast('Restored autosaved draft from ' + formatTime(lastSavedAt));
+      }
+    }
+    return listSnapshots().then(function () {
+      // The first recovery point is what this visit started with.
+      if (hadDraft) return snapshot('Opened the editor', true);
+    });
+  });
+  Promise.race([recovered, new Promise(function (ok) { setTimeout(ok, OPEN_WAIT); })]).then(connectServer).then(function (server) {
+    return server || idbBoot.then(function (kept) { return disk.mode === 'browser' && resumeFile(kept[2]); });
+  }).then(function () { if (state.tab === 'sync') renderSync(); });
 })();

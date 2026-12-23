@@ -34,6 +34,7 @@
           <button type="button" id="btnHealthPill" class="status-pill" title="Validation & draft status">
             <span class="dot" aria-hidden="true"></span>
             <span class="pill-text" id="draftPillText">Saved</span>
+            <span class="pill-act" id="draftPillAct" hidden></span>
           </button>
         </div>
       </div>
@@ -48,6 +49,11 @@
       </nav>
     </div>
   </header>
+
+  <div class="notices" id="notices">
+    <div id="diskBar" role="region" aria-label="File on disk" hidden></div>
+    <div id="recoveryBar" role="region" aria-label="Recovered text" hidden></div>
+  </div>
 
   <main class="app-main">
     <section id="view-map" class="view-section" role="tabpanel" aria-label="Bubble map"></section>

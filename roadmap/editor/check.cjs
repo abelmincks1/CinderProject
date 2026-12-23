@@ -1,7 +1,8 @@
 'use strict';
 /* node roadmap/editor/check.cjs             data, layout and graph geometry tests
    node roadmap/editor/check.cjs --browser   the same, plus the built page in headless Edge or Chrome at four sizes, side by side
-   node roadmap/editor/check.cjs --size N    one browser size only (0 to 3)
+   node roadmap/editor/check.cjs --size N [--part tabs|save|disk]   one browser size only (0 to 3), one part only
+   Everything that writes to disk runs in a temporary copy of the project, never in this one.
    BROWSER_PATH picks the browser. SHOTS=<folder> saves screenshots. */
 
 const assert = require('node:assert/strict');
@@ -9,6 +10,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
+const http = require('node:http');
 const { pathToFileURL } = require('node:url');
 const vm = require('node:vm');
 
@@ -25,6 +27,14 @@ function test(name, fn) {
   fn();
   passed++;
   console.log(`PASS  ${name}`);
+}
+
+let python = null;
+function findPython() {
+  const names = [process.env.PYTHON, 'python3', 'python', process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Python', 'Python312', 'python.exe')].filter(Boolean);
+  python = python || names.find((py) => spawnSync(py, ['-c', 'import sys; sys.exit(sys.version_info < (3, 8))']).status === 0);
+  assert.ok(python, 'No working Python 3 found. Set PYTHON to its path');
+  return python;
 }
 
 const rawJson = fs.readFileSync(PROJECT_JSON_PATH, 'utf8');
@@ -648,9 +658,7 @@ test('build.py writes the same bytes as the committed page with PYTHONUTF8=0', (
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cinder-editor-'));
   try {
     const out = path.join(temp, 'built.html');
-    const tries = [process.env.PYTHON, 'python3', 'python', process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs', 'Python', 'Python312', 'python.exe')].filter(Boolean);
-    const ran = tries.some((py) => spawnSync(py, [path.join(__dirname, 'build.py'), out], { env: { ...process.env, PYTHONUTF8: '0' } }).status === 0 && fs.existsSync(out));
-    assert.ok(ran, 'No working Python 3 found. Set PYTHON to its path');
+    assert.equal(spawnSync(findPython(), [path.join(__dirname, 'build.py'), out], { env: { ...process.env, PYTHONUTF8: '0' } }).status, 0, 'build.py failed');
     const built = fs.readFileSync(out);
     assert.equal(built.includes(13), false, 'The build must use \\n newlines');
     // Git may check the page out with CRLF on Windows.
@@ -658,10 +666,158 @@ test('build.py writes the same bytes as the committed page with PYTHONUTF8=0', (
   } finally { fs.rmSync(temp, { recursive: true, force: true }); }
 });
 
+// ---------- local save server ----------
+// A throwaway project: the real roadmap and tools, and the built page.
+function makeWorkspace() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cinder-server-'));
+  for (const f of ['roadmap/project.json', 'roadmap/editor/CINDER-Roadmap-Editor.html', 'tools/roadmap_graph.py', 'tools/build_map.py', 'tools/map_template.html']) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  }
+  const file = path.join(dir, 'roadmap', 'project.json');
+  return {
+    dir, file, bak: path.join(dir, 'roadmap', '.project.autosave.bak.json'),
+    json: () => JSON.parse(fs.readFileSync(file, 'utf8')),
+    remove: () => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
+  };
+}
+async function startServer(dir, port = 0) {
+  const child = spawn(findPython(), ['-B', path.join(ROOT, 'tools', 'roadmap_server.py'), '--dir', dir, '--port', String(port)], { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHONUTF8: '0' } });
+  let log = '';
+  child.stderr.on('data', (d) => { log += d; });
+  const url = await new Promise((ok, no) => {
+    let out = '';
+    child.stdout.on('data', (d) => { out += d; const m = /Roadmap Editor {2}(\S+)/.exec(out); if (m) ok(m[1]); });
+    child.on('exit', () => no(Error('server stopped: ' + log)));
+    setTimeout(() => no(Error('server did not start: ' + log)), 15000).unref();
+  });
+  return {
+    url, port: Number(new URL(url).port), log: () => log,
+    stop: () => new Promise((ok) => { if (child.exitCode !== null || child.signalCode !== null) return ok(); child.once('exit', ok); child.kill(); })
+  };
+}
+function call(port, method, url, body, headers = {}) {
+  return new Promise((ok, no) => {
+    const req = http.request({ host: '127.0.0.1', port, method, path: url, headers: { ...(body === undefined ? {} : { 'Content-Length': Buffer.byteLength(body) }), ...headers } }, (res) => {
+      const parts = [];
+      res.on('data', (d) => parts.push(d));
+      res.on('end', () => {
+        const text = Buffer.concat(parts).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(text); } catch { /* a page */ }
+        ok({ status: res.statusCode, headers: res.headers, text, json });
+      });
+    });
+    req.on('error', no);
+    req.end(body);
+  });
+}
+
+async function serverChecks() {
+  const ws = makeWorkspace(), srv = await startServer(ws.dir);
+  const pass = (name) => { passed++; console.log(`PASS  ${name}`); };
+  const save = (body, query = '', headers = { 'Content-Type': 'application/json' }) => call(srv.port, 'POST', '/api/roadmap/save' + query, typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body), headers);
+  try {
+    const before = fs.readFileSync(ws.file);
+    let r = await call(srv.port, 'GET', '/api/roadmap/status');
+    assert.equal(r.status, 200);
+    assert.deepStrictEqual([r.json.ok, r.json.mode, r.json.path, r.json.bytes, r.json.hasBackup], [true, 'local-disk', 'roadmap/project.json', before.length, false]);
+    assert.ok(Math.abs(r.json.mtime - fs.statSync(ws.file).mtimeMs) < 2);
+    r = await call(srv.port, 'GET', '/api/roadmap/project.json');
+    assert.ok(r.text === before.toString('utf8') && r.headers['cache-control'] === 'no-store');
+
+    const next = M.addIdea(baseline, { title: 'Größe → 🔥 "quoted"\nsecond line \u2028 end', branch: '05' });
+    r = await save(next);
+    assert.equal(r.status, 200, r.text);
+    assert.deepStrictEqual([r.json.ok, r.json.bytes, Math.abs(Date.parse(r.json.savedAt) - Date.now()) < 5000], [true, fs.statSync(ws.file).size, true]);
+    assert.deepStrictEqual(ws.json(), next);
+    assert.ok(fs.readFileSync(ws.bak).equals(before), 'the backup is the previous file, byte for byte');
+    assert.deepStrictEqual((await call(srv.port, 'GET', '/api/roadmap/project.json')).json, next);
+    assert.equal((await call(srv.port, 'GET', '/api/roadmap/status')).json.hasBackup, true);
+    // The untouched part keeps its bytes, so Git diffs show the edit only.
+    assert.ok(fs.readFileSync(ws.file, 'utf8').startsWith(before.toString('utf8').trimEnd().slice(0, -1).trimEnd()), 'the file layout changed');
+    r = await save(JSON.stringify(baseline), '', { 'Content-Type': 'text/plain;charset=UTF-8' });
+    assert.equal(r.status, 200);
+    assert.ok(fs.readFileSync(ws.file).equals(before), 'saving the original restores the original bytes');
+    pass('Server: status, load, atomic save with backup, and sendBeacon text/plain');
+
+    const files = () => fs.readdirSync(path.join(ws.dir, 'roadmap')).sort().join();
+    const list = files(), kept = fs.readFileSync(ws.bak);
+    for (const bad of ['', '{', 'null', '[]', '"x"', '{"branches":[]}', '{"branches":[],"phases":[],"decisions":{}}', '{"branches":[],"phases":[],"decisions":[],"x":NaN}', '['.repeat(200000), Buffer.from([0x7b, 0xff, 0x7d])]) {
+      r = await save(bad);
+      assert.equal(r.status, 400, String(bad).slice(0, 40) + ' answered ' + r.status);
+      assert.equal(r.json.ok, false);
+    }
+    assert.equal((await save(' '.repeat(20 * 1024 * 1024 + 1))).status, 413);
+    assert.equal((await save(baseline, '', { 'Content-Type': 'image/png' })).status, 415);
+    assert.ok(fs.readFileSync(ws.file).equals(before) && fs.readFileSync(ws.bak).equals(kept) && files() === list, 'a refused save left a trace');
+    pass('Server: refuses invalid JSON, missing arrays and oversized bodies without touching the disk');
+
+    assert.equal((await save(next, '', { 'Content-Type': 'text/plain', Origin: 'https://example.com' })).status, 403);
+    assert.equal((await save(next, '', { 'Content-Type': 'text/plain', Origin: 'null' })).status, 403);
+    assert.equal((await save(next, '', { 'Content-Type': 'text/plain', 'Sec-Fetch-Site': 'cross-site' })).status, 403);
+    assert.equal((await save(next, '', { Host: 'evil.example:' + srv.port })).status, 403);
+    assert.equal((await call(srv.port, 'GET', '/api/roadmap/project.json', undefined, { Host: 'evil.example' })).status, 403);
+    fs.writeFileSync(path.join(ws.dir, '.env'), 'SECRET');
+    for (const p of ['/.env', '/%2eenv', '/roadmap/.project.autosave.bak.json', '/../' + path.basename(ws.dir) + '/.env', '/..%2f..%2fx', '/roadmap/..%5c.env']) assert.equal((await call(srv.port, 'GET', p)).status, 404, p);
+    for (const p of ['/api/roadmap/save/../x', '/api/roadmap/save2', '/roadmap/project.json']) assert.equal((await call(srv.port, 'POST', p, JSON.stringify(next))).status, 404, p);
+    assert.ok(fs.readFileSync(ws.file).equals(before));
+    r = await call(srv.port, 'GET', '/roadmap/editor/CINDER-Roadmap-Editor.html');
+    assert.ok(r.status === 200 && r.headers['content-type'] === 'text/html; charset=utf-8' && r.text === fs.readFileSync(BUILT_HTML_PATH, 'utf8'));
+    await assert.rejects(startServer(ws.dir, srv.port), /Cannot use port/);
+    await assert.rejects(startServer(path.join(ws.dir, 'tools')), /No roadmap folder/);
+    pass('Server: other sites, hidden files, other paths and a second server on the port are refused');
+
+    // Two writers, and saves that arrive late or in the wrong order.
+    const base = (await call(srv.port, 'GET', '/api/roadmap/status')).json.version;
+    const v = (n) => Object.assign(M.deepClone(baseline), { _readme: 'v' + n });
+    assert.equal((await save(v(2), `?session=a&seq=2&base=${base}`)).status, 200);
+    r = await save(v(1), `?session=a&seq=1&base=${base}`);
+    assert.deepStrictEqual([r.status, r.json.stale, ws.json()._readme], [200, true, 'v2'], 'a late save won');
+    assert.equal((await save(v(3), `?session=a&seq=3&base=${base}`)).status, 200, 'a page may follow its own save');
+    assert.equal((await save(v(9), `?session=b&seq=1&base=${base}`)).status, 409);
+    assert.equal(ws.json()._readme, 'v3');
+    // Positions count UTF-16 units, so text after an emoji must still line up.
+    const from = JSON.stringify(next), at = from.indexOf('second');
+    assert.equal((await save(from, '?session=c&seq=5')).status, 200);
+    const splice = (o, q) => save(JSON.stringify(o), '?session=c&splice=1' + q);
+    assert.equal((await splice({ start: at, remove: 6, insert: 'SECOND 🔧' }, '&seq=6&of=4')).status, 409);
+    assert.equal((await splice({ start: at, remove: 1e9, insert: '' }, '&seq=6&of=5')).status, 400);
+    assert.equal((await splice({ start: at, remove: 6, insert: 'SECOND 🔧' }, '&seq=6&of=5')).status, 200);
+    assert.equal(ws.json().ideas[0].title, next.ideas[0].title.replace('second', 'SECOND 🔧'));
+    fs.writeFileSync(ws.file, JSON.stringify(v(7)));
+    assert.equal((await splice({ start: 0, remove: 0, insert: ' ' }, '&seq=7&of=6')).status, 409, 'patched a file someone else changed');
+    await Promise.all(Array.from({ length: 40 }, (_, i) => save(v(100 + i)).then((x) => assert.equal(x.status, 200))));
+    assert.match(ws.json()._readme, /^v1\d\d$/);
+    pass('Server: late, conflicting, patched and simultaneous saves never lose newer work');
+
+    // Without the linked files the map is skipped and the save still succeeds. With them both are rebuilt.
+    r = await save(v(20));
+    assert.match(r.json.refreshed.map, /^skipped: Missing linked files/);
+    assert.equal(r.json.refreshed.progress, 'updated');
+    for (const f of r.json.refreshed.map.split(': ')[2].split(', ')) {
+      fs.mkdirSync(path.dirname(path.join(ws.dir, f)), { recursive: true });
+      fs.writeFileSync(path.join(ws.dir, f), '');
+    }
+    r = await save(M.updateFeature(baseline, '05-01', { title: 'Größe → 🔥' }));
+    assert.deepStrictEqual(r.json.refreshed, { progress: 'updated', map: 'updated' });
+    assert.match(fs.readFileSync(path.join(ws.dir, 'roadmap', 'PROGRESS.md'), 'utf8'), /→ blocks/);
+    assert.ok(fs.readFileSync(path.join(ws.dir, 'index.html'), 'utf8').includes('Gr\\u00f6\\u00dfe'));
+    fs.writeFileSync(path.join(ws.dir, 'tools', 'roadmap_graph.py'), 'raise RuntimeError("broken")');
+    fs.rmSync(path.join(ws.dir, 'tools', 'build_map.py'));
+    r = await save(v(21));
+    assert.deepStrictEqual([r.status, r.json.refreshed.progress, ws.json()._readme], [200, 'skipped: broken', 'v21']);
+    assert.match(r.json.refreshed.map, /^skipped/);
+    assert.equal(srv.log(), '', 'the server printed errors');
+    assert.ok(!fs.readdirSync(path.join(ws.dir, 'roadmap')).some((f) => f.endsWith('.tmp')));
+    pass('Server: refreshes PROGRESS.md and index.html, and saves even when those tools fail');
+  } finally { await srv.stop(); ws.remove(); }
+}
+
 // ---------- real browser ----------
 const SIZES = [[1280, 900], [390, 844], [320, 720], [844, 390]];
 
-async function browser([width, height]) {
+async function browser([width, height], part) {
   const exe = [process.env.BROWSER_PATH, 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => p && fs.existsSync(p));
   assert.ok(exe, 'No Edge or Chrome. Set BROWSER_PATH');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'cinder-editor-'));
@@ -675,10 +831,11 @@ async function browser([width, height]) {
     const socket = new WebSocket(ws);
     await new Promise((ok) => { socket.onopen = ok; });
     let id = 0;
-    const waiting = new Map(), errors = [], requests = [];
+    const waiting = new Map(), errors = [], requests = [], dialogs = [];
     socket.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.id) waiting.get(m.id)(m);
+      else if (m.method === 'Page.javascriptDialogOpening') { dialogs.push(m.params.type); send('Page.handleJavaScriptDialog', { accept: true }, m.sessionId).catch(() => {}); }
       else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text);
       else if ((m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') || (m.method === 'Log.entryAdded' && m.params.entry.level === 'error')) errors.push(JSON.stringify(m.params));
       else if (m.method === 'Network.requestWillBeSent' && !/^(file|data|blob|about):/.test(m.params.request.url)) requests.push(m.params.request.url);
@@ -687,7 +844,8 @@ async function browser([width, height]) {
       waiting.set(++id, (m) => (m.error ? no(Error(method + ': ' + m.error.message)) : ok(m.result)));
       socket.send(JSON.stringify({ id, method, params, sessionId }));
     });
-    await page(width, height, send, errors, requests);
+    if (part !== 'save' && part !== 'disk') await page(width, height, send, errors, requests);
+    if (part !== 'tabs') await page(width, height, send, errors, requests, dialogs, part);
     await send('Browser.close').catch(() => {});
   } finally {
     if (child.exitCode === null) {
@@ -698,7 +856,8 @@ async function browser([width, height]) {
   }
 }
 
-async function page(width, height, send, errors, requests) {
+// Walks every tab, or with `dialogs` runs the autosave and recovery checks.
+async function page(width, height, send, errors, requests, dialogs, part) {
   const size = `${width}x${height}`, touch = width < 1000, t0 = Date.now();
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -783,9 +942,20 @@ async function page(width, height, send, errors, requests) {
     assert.deepStrictEqual(bad, [], `${size} ${what}`);
   };
 
-  await P('Page.navigate', { url: pathToFileURL(BUILT_HTML_PATH).href });
-  for (let i = 0; !(await run(`return !!q('.bm-branch')`)); i++) { assert.ok(i < 100, size + ' did not load'); await sleep(50); }
-  await rest();
+  const load = async (method, params) => {
+    await run('window.__old=true').catch(() => {});
+    await P(method, params);
+    for (let i = 0; !(await run(`return !window.__old&&!!q('.bm-branch')`).catch(() => false)); i++) { assert.ok(i < 200, size + ' did not load'); await sleep(50); }
+    await rest();
+  };
+  if (dialogs) {
+    await autosave({ part, P, run, rest, tap, check, shot, sleep, load, size, touch, errors, requests, dialogs });
+    await send('Target.closeTarget', { targetId });
+    const what = { save: 'unsent text, typing without blur, dialogs, 15 snapshots and a linked file' + (width === 844 ? ', full storage' : width === 1280 ? ', slow storage' : ''), disk: 'live saves, page-close beacons, outside edits, newer drafts and a stopped server' + (width === 1280 ? ', resumed link' : '') };
+    for (const k of part in what ? [part] : ['save', 'disk']) console.log(`PASS  browser ${size} ${k}: ${what[k]} (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
+    return;
+  }
+  await load('Page.navigate', { url: pathToFileURL(BUILT_HTML_PATH).href });
 
   // Map: overview, zoom bar, wheel, pan, pinch, open a branch.
   await check('map'); await mapClean('map overview', true); await shot('map');
@@ -899,16 +1069,277 @@ async function page(width, height, send, errors, requests) {
   console.log(`PASS  browser ${size}: 7 tabs, ${touch ? 'touch' : 'mouse'} input, 0 console errors, 0 overflow, 0 network requests, ${targets} controls all at least 44px (${((Date.now() - t0) / 1000).toFixed(1)} s)`);
 }
 
+async function autosave({ part, P, run, rest, tap, check, shot, sleep, load, size, touch, errors, requests, dialogs }) {
+  // The tabs run covers motion. Without it the map is at rest straight away.
+  await P('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  const DRAFT = 'cinder_roadmap_editor_draft_v1', COMPOSER = 'cinder_roadmap_composer_v1';
+  const until = async (what, fn) => { for (let i = 0; i < 160; i++) { const v = await fn(); if (v) return v; await sleep(50); } throw Error(`${size} timed out: ${what}. Pill: ${await run(`return q('#btnHealthPill').title`)}`); };
+  const type = (text) => P('Input.insertText', { text });
+  const key = async (k, code) => { for (const t of ['keyDown', 'keyUp']) await P('Input.dispatchKeyEvent', { type: t, key: k, code: k, windowsVirtualKeyCode: code }); await sleep(50); };
+  const reload = () => load('Page.reload', {});
+  const draft = () => run(`return JSON.parse(localStorage.getItem(args[0]))`, DRAFT);
+  const feature = (d, id) => d.branches.flatMap((b) => b.features).find((f) => f.id === id);
+  const click = (s) => run(`const n=q(args[0]);if(!n)throw Error('no '+args[0]);n.click()`, s);
+  const quick = () => run(`return q('.bm-quick-in').value`);
+  const bar = () => run(`const b=q('#recoveryBar');return b.hidden?'':b.innerText`);
+  const jump = async (what) => { await run(`const s=q('.bm-search');s.value=args[0];s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));s.value='';s.dispatchEvent(new Event('input',{bubbles:true}))`, what); await rest(); };
+  // Landscape phones hide the brainstorm box, so there the text goes in through its input event.
+  const compose = async (text) => {
+    if (await run(`return shown(q('.bm-quick'))`)) { await tap('.bm-quick-in'); await type(text); } else await run(`const n=q('.bm-quick-in');n.value+=args[0];n.dispatchEvent(new Event('input',{bubbles:true}))`, text);
+  };
+  const prompt = ('Build a "crash-proof" editor → keep every word 🔥 <b>&amp;</b>\n' + 'Then make it feel instant, even for very long prompts. '.repeat(90)).trim();
+  const words = prompt.match(/\S+/g).length.toLocaleString('en-US');
+
+  if (part !== 'disk') {
+    await load('Page.navigate', { url: pathToFileURL(BUILT_HTML_PATH).href });
+
+    // 1. Brainstorm text that was never sent.
+    await compose(prompt);
+    await reload();
+    assert.equal(await quick(), prompt, size + ' unsent prompt after a reload');
+    assert.ok((await bar()).includes(`Recovered unsent prompt (${words} words)`), await bar());
+    await check('recovery bar'); await shot('recovery');
+    await sleep(450);
+    await run('localStorage.clear()'); await reload();
+    await until('scratchpad from IndexedDB', async () => (await quick()) === prompt);
+    if (size === '1280x900') { // storage timing does not depend on the screen, so one size covers it
+      // A database that opens slowly: older text and text typed meanwhile both survive.
+      const slow = await P('Page.addScriptToEvaluateOnNewDocument', { source: `const open=IDBFactory.prototype.open;IDBFactory.prototype.open=function(...a){const real=open.apply(this,a),late={get result(){return real.result}};real.onupgradeneeded=e=>late.onupgradeneeded&&late.onupgradeneeded(e);real.onsuccess=e=>setTimeout(()=>late.onsuccess(e),2000);return late}` });
+      await run('localStorage.clear()'); await reload();
+      await run(`const n=q('.bm-quick-in');n.value='Typed early';n.dispatchEvent(new Event('input',{bubbles:true}))`);
+      await until('older text', async () => (await bar()).includes(`(${words} words)`));
+      await sleep(500); await P('Page.removeScriptToEvaluateOnNewDocument', { identifier: slow.identifier });
+      await run('localStorage.clear()'); await reload();
+      await until('both texts', async () => (await quick()) === 'Typed early' && (await bar()).includes(`(${words} words)`));
+      await tap('[data-recover="discard"]'); await tap('#btnConfirmOk');
+      await run(`const n=q('.bm-quick-in');n.value=args[0];n.dispatchEvent(new Event('input',{bubbles:true}))`, prompt);
+    }
+
+    // 2. New idea editor: Escape and close keep the text, note and branch.
+    await click('[data-idea-full]');
+    assert.equal(await run(`return q('#miText').value`), prompt);
+    await type(' More.');
+    await tap('#miNote'); await type('Because it matters');
+    await run(`const s=q('#miBranch');s.value='06';s.dispatchEvent(new Event('change',{bubbles:true}))`);
+    await key('Escape', 27);
+    assert.equal(await run(`return q('#editorDialog').open`), false);
+    await until('kept toast', () => run(`return /^Draft kept/.test(q('#toast').textContent)`));
+    assert.equal(await quick(), prompt + ' More.', size + ' Escape lost the prompt');
+    await reload();
+    assert.equal(await quick(), prompt + ' More.');
+    await tap('[data-recover="open"]');
+    assert.deepStrictEqual(await run(`return [q('#miText').value,q('#miNote').value,q('#miBranch').value]`), [prompt + ' More.', 'Because it matters', '06']);
+    await tap('#editorDialog [data-close-modal]'); await sleep(60);
+    if (!(await bar())) await reload();
+    await tap('[data-recover="save"]'); await rest();
+    assert.deepStrictEqual((await draft()).ideas, [{ id: 'I-1', title: prompt + ' More.', note: 'Because it matters', branch: '06' }]);
+    assert.deepStrictEqual([await quick(), await bar()], ['', '']);
+    await reload();
+    assert.deepStrictEqual([await quick(), await bar()], ['', ''], size + ' sent text came back');
+
+    // 3. Inspector fields: no blur, no lost focus or caret, one undo step.
+    await jump('05-01');
+    await tap('[data-k="notes"]'); await type(prompt); await reload();
+    assert.equal(feature(await draft(), '05-01').notes, prompt, size + ' Notes typed without leaving the field');
+    await jump('05-01');
+    await tap('[data-k="detail"]');
+    const old = await run(`const n=q('[data-k="detail"]');window.__field=n;n.setSelectionRange(0,0);return n.value`);
+    for (const part of ['One ', 'two ', 'three ']) { await type(part); await sleep(450); }
+    assert.equal(feature(await draft(), '05-01').detail, 'One two three ' + old);
+    assert.deepStrictEqual(await run(`return [document.activeElement===window.__field,window.__field.isConnected,window.__field.selectionStart]`), [true, true, 14], size + ' autosave moved the caret');
+    await click('#btnUndo'); await rest();
+    assert.equal(feature(await draft(), '05-01').detail, old, size + ' one undo step reverts the whole edit');
+    assert.equal(feature(await draft(), '05-01').notes, prompt);
+    // Leaving a field and pressing a button is one action, and an emptied title goes back to what it was.
+    await tap('[data-k="title"]'); await run(`q('[data-k="title"]').select()`); await key('Backspace', 8); await sleep(400);
+    await tap('[data-progress="done"]'); await rest();
+    assert.deepStrictEqual([feature(await draft(), '05-01').title, feature(await draft(), '05-01').progress], [feature(baseline, '05-01').title, 'done']);
+    await jump('05-01'); await tap('[data-k="title"]'); await type(' plus'); await key('Enter', 13); await rest();
+    assert.ok(await run(`return all('.bm-row,.bm-l-feature,.bm-title').some(n=>(n.value||n.textContent).includes('plus'))`));
+
+    // Undo from outside the field while it still has focus must not bring the text back.
+    await jump('05-02'); await tap('[data-k="owner"]'); await type('Someone'); await click('#btnUndo'); await rest(); await sleep(400);
+    assert.equal(feature(await draft(), '05-02').owner, undefined, size + ' a redraw wrote undone text back');
+    await run(`const n=q('[data-k="owner"]');n.value='Autofilled';n.dispatchEvent(new Event('change',{bubbles:true}))`);
+    assert.equal(feature(await draft(), '05-02').owner, 'Autofilled');
+
+    // 4. The small "+ Idea" boxes.
+    await run(`q('.bm-crumbs [data-crumb="b:05"]').click()`); await rest();
+    await tap('form[data-add="idea"] textarea'); await type('A loose thought for this branch only');
+    await reload();
+    assert.match(await bar(), /A loose thought/);
+    await jump('05-01'); await run(`q('.bm-crumbs [data-crumb="b:05"]').click()`); await rest();
+    assert.equal(await run(`return q('form[data-add="idea"] textarea').value`), 'A loose thought for this branch only');
+    await tap('form[data-add="idea"] button[type=submit]'); await rest();
+    assert.deepStrictEqual((({ title, branch }) => [title, branch])((await draft()).ideas[1]), ['A loose thought for this branch only', '05']);
+    assert.equal(await run(`return q('form[data-add="idea"] textarea').value`), '');
+
+    // 5. Feature and decision editors keep changed fields only.
+    await jump('05-01'); await click('[data-full="feature"]');
+    await tap('#mfTest'); await type('MODAL DRAFT with several extra words. '); await click('#btnAddKv');
+    await run(`const k=q('[data-kv-key]'),v=q('[data-kv-val]');k.value='cost';v.value='42';for(const n of [k,v])n.dispatchEvent(new Event('input',{bubbles:true}))`);
+    await reload();
+    await tap('[data-recover="open"]');
+    assert.deepStrictEqual(await run(`return [q('#mfTest').value.includes('MODAL DRAFT'),q('[data-kv-key]').value,q('#mfNotes').value,!!q('.draft-strip')]`), [true, 'cost', prompt, true]);
+    await check('restored feature editor'); await shot('restored-editor');
+    await tap('.draft-strip button');
+    assert.deepStrictEqual(await run(`return [q('#mfTest').value.includes('MODAL DRAFT'),!!q('[data-kv-key]'),JSON.parse(localStorage.getItem(args[0])).drafts]`, COMPOSER), [false, false, {}]);
+    await key('Escape', 27);
+    await tap('[data-tab="decisions"]'); await tap('#btnAddDecision');
+    await tap('#mdName'); await type('Which turbo comes first in the shop?'); await click('[data-pick-feat="06-01"]'); await key('Escape', 27);
+    await tap('#btnAddDecision');
+    assert.deepStrictEqual(await run(`return [q('#mdName').value,q('#mdSelCount').textContent]`), ['Which turbo comes first in the shop?', '1']);
+    await tap('#mdId'); await type('D-T1'); await tap('#editorDialog button[type=submit]'); await sleep(60);
+    assert.deepStrictEqual((await draft()).decisions.at(-1), { id: 'D-T1', name: 'Which turbo comes first in the shop?', status: 'open', blocks: ['06-01'] });
+
+    // 6. Snapshots: recorded while editing, capped at 15, restored in one undoable step.
+    await tap('[data-tab="sync"]');
+    await until('snapshots', () => run(`return all('.snap-row').length>=1`));
+    await tap('#readmeEdit'); await run(`q('#readmeEdit').select()`); await type('KEEP ME'); await tap('#btnSnapshotNow');
+    await until('manual snapshot', () => run(`return q('.snap-row').innerText.includes('Manual snapshot')`));
+    await run(`for(let i=0;i<18;i++){const t=q('#readmeEdit');t.value='v'+i;t.dispatchEvent(new Event('input'));q('#btnSnapshotNow').click();if(i===8)window.__mid=q('[data-snap-restore]').dataset.snapRestore;await new Promise(r=>setTimeout(r,40))}`);
+    await until('15 snapshots', () => run(`return all('.snap-row').length===15&&q('#snapshotCount').textContent==='15 of 15'`));
+    await tap('[data-snap-view]'); await until('preview', () => run(`return (q('#snapPreview')||{}).innerText`)); await tap('.snap-row:nth-child(4) [data-snap-view]');
+    await until('preview diff', () => run(`return /_readme/.test((q('#snapPreview')||{}).innerText)`));
+    await check('snapshots'); await shot('snapshots');
+    const want = await run(`return Number(q('.snap-row:nth-child(4) [data-snap-restore]').dataset.snapRestore)`);
+    const text = await run(`return await new Promise(ok=>{indexedDB.open('cinder_roadmap_autosave_v1').onsuccess=e=>{e.target.result.transaction('snapshots').objectStore('snapshots').get(args[0]).onsuccess=r=>ok(r.target.result.text)}})`, want);
+    await tap(`[data-snap-restore="${want}"]`);
+    await until('restore', async () => (await draft())._readme === JSON.parse(text)._readme);
+    assert.deepStrictEqual(await draft(), JSON.parse(text));
+    await click('#btnUndo');
+    assert.equal((await draft())._readme, 'v17', size + ' undo a restore');
+
+    // 7. localStorage is full, so IndexedDB alone carries a big idea.
+    if (size === '844x390') {
+      await tap('[data-tab="map"]'); await rest();
+      await run(`for(let n=1<<21;n>50;n>>=1)for(let i=0;;i++)try{localStorage.setItem('junk'+n+'_'+i,'x'.repeat(n))}catch(e){break}`);
+      const big = 'Multi-megabyte prompt. '.repeat(20000);
+      await run(`const n=q('.bm-quick-in');n.value=args[0];n.dispatchEvent(new Event('input',{bubbles:true}))`, big); await sleep(700);
+      await reload(); await until('big unsent prompt', async () => (await quick()) === big);
+      await tap('[data-recover="save"]'); await sleep(500); await reload();
+      await until('big idea', () => run(`return q('#badgeDiff').textContent!=='0'&&q('#btnHealthPill').title`));
+      assert.equal(await run(`const d=await new Promise(ok=>{indexedDB.open('cinder_roadmap_autosave_v1').onsuccess=e=>{e.target.result.transaction('kv').objectStore('kv').get('draft').onsuccess=r=>ok(r.target.result)}});return JSON.parse(d.text).ideas.at(-1).title`), big.trim());
+      await run(`q('[data-tab="sync"]').click();q('#btnToggleJsonPreview').click()`);
+      assert.ok(await run(`return q('.code-preview').textContent.includes('Multi-megabyte prompt. Multi')`), size + ' the page did not load the newer IndexedDB draft');
+    }
+    await tap('[data-tab="sync"]');
+
+    // 8. Reset leaves nothing behind, then a linked file follows every edit.
+    await click('#btnResetBaseline'); await click('#btnConfirmOk'); await sleep(150); await run('localStorage.clear()'); await reload();
+    assert.equal(await run(`return q('#badgeDiff').textContent`), '0', size + ' reset came back');
+    await run(`window.__disk={text:'',at:1,writes:0};window.showSaveFilePicker=async()=>({name:'project.json',getFile:async()=>new File([__disk.text],'project.json',{lastModified:__disk.at}),createWritable:async()=>{let t='';return {write:async x=>{t+=x},close:async()=>{__disk.text=t;__disk.at++;__disk.writes++}}}})`);
+    await tap('[data-tab="sync"]'); await tap('#btnDirectSave');
+    await until('linked file', () => run(`return q('#draftPillText').textContent==='Saved to project.json'&&__disk.writes===1`));
+    await check('linked file'); await shot('linked');
+    await tap('#readmeEdit'); await type('LINKED é ');
+    await until('linked write', () => run(`return /LINKED \\\\u00e9 /.test(__disk.text)&&q('#draftPillText').textContent==='Saved to project.json'`));
+    await run(`__disk.text=__disk.text.replace('LINKED','OUTSIDE');__disk.at+=9`);
+    await tap('#readmeEdit'); await type('mine ');
+    await until('linked conflict', () => run(`return !q('#diskBar').hidden`));
+    assert.ok(await run(`return __disk.text.includes('OUTSIDE')`), size + ' overwrote an outside change');
+    await tap('[data-disk="mine"]');
+    await until('linked resolve', () => run(`return __disk.text.includes('mine ')&&q('#diskBar').hidden`));
+    assert.deepStrictEqual(requests, [], size + ' made network requests from file://');
+    assert.deepStrictEqual([errors, dialogs], [[], []]);
+  }
+  if (part === 'save') return;
+
+  // 9. Live disk through the local server, in a temporary project.
+  const ws = makeWorkspace();
+  let srv = await startServer(ws.dir);
+  try {
+    const { url, port } = srv, saved = () => until('disk save', () => run(`return q('#draftPillText').textContent==='Saved to project.json'`));
+    const disk = (what, fn) => until(what + ' on disk', () => { try { return fn(ws.json()); } catch { return false; } });
+    await load('Page.navigate', { url });
+    await saved(); await check('live disk'); await shot('live-disk');
+    assert.match(await run(`return q('#btnHealthPill').getAttribute('aria-label')`), /Saved to project\.json/);
+    await compose(prompt); await run(`q('.bm-quick').requestSubmit()`);
+    await disk('idea', (d) => d.ideas[0].title === prompt); await saved();
+    assert.ok(fs.existsSync(ws.bak) && !JSON.parse(fs.readFileSync(ws.bak, 'utf8')).ideas);
+    await jump('05-01'); await tap('[data-k="notes"]'); await type('typed ');
+    await disk('typing', (d) => feature(d, '05-01').notes === 'typed ');
+    assert.equal(await run(`return document.activeElement.dataset.k`), 'notes');
+    // Reload inside the debounce. Then again with a project too big for one beacon.
+    await type('then reloaded'); await reload(); await saved();
+    assert.equal(feature(ws.json(), '05-01').notes, 'typed then reloaded');
+    assert.equal(await run(`return q('#diskBar').hidden`), true);
+    fs.writeFileSync(ws.file, JSON.stringify(M.addIdea(ws.json(), { title: '🔥 filler '.repeat(9000) })));
+    await reload(); await until('newer file', () => run(`return q('#draftPillText').textContent==='Saved to project.json'&&JSON.parse(localStorage.getItem(args[0])).ideas.length===2`, DRAFT));
+    await sleep(500); await jump('05-01'); await tap('[data-k="notes"]'); await type('BIG '); await reload(); await saved();
+    assert.ok(feature(ws.json(), '05-01').notes.includes('BIG '), size + ' large project was not sent on page close');
+    assert.deepStrictEqual(dialogs, [], size + ' asked before leaving although everything was saved');
+
+    // Someone else edits the file: ask, never overwrite.
+    const outside = (readme) => fs.writeFileSync(ws.file, JSON.stringify(Object.assign(ws.json(), { _readme: readme })));
+    outside('from another tool');
+    await jump('05-01'); await tap('[data-k="notes"]'); await type('mine '); await until('conflict', () => run(`return !q('#diskBar').hidden`));
+    assert.equal(ws.json()._readme, 'from another tool');
+    errors.splice(0, errors.length, ...errors.filter((e) => !/409/.test(e))); // the refused save is logged by the browser
+    await check('disk choice'); await shot('disk-choice');
+    await tap('[data-disk="theirs"]'); await saved(); await rest();
+    assert.equal((await draft())._readme, 'from another tool');
+    await click('#btnUndo'); await disk('undo', (d) => feature(d, '05-01').notes.includes('mine ')); await saved();
+
+    // A newer browser draft at start-up.
+    await run(`const d=JSON.parse(localStorage.getItem(args[0]));d._readme='newer draft';window.addEventListener('pagehide',()=>{localStorage.setItem(args[0],JSON.stringify(d));localStorage.setItem('cinder_roadmap_editor_meta_v1',JSON.stringify({savedAt:new Date(Date.now()+5).toISOString()}))})`, DRAFT);
+    await reload(); await until('newer draft banner', () => run(`return /browser draft is newer/.test(q('#diskBar').innerText)`));
+    assert.notEqual(ws.json()._readme, 'newer draft');
+    await tap('[data-disk="mine"]'); await disk('synced draft', (d) => d._readme === 'newer draft'); await saved();
+
+    // The server stops and comes back.
+    assert.deepStrictEqual(errors, [], size + ' console errors with live disk');
+    await srv.stop();
+    await jump('05-01'); await tap('[data-k="notes"]'); await type('offline ');
+    await until('offline', () => run(`return /Disk offline/.test(q('#draftPillText').textContent)&&shown(q('#draftPillAct'))`));
+    assert.ok(feature(await draft(), '05-01').notes.includes('offline '));
+    errors.length = 0; // failed requests are logged by the browser
+    await check('disk offline'); await shot('disk-offline');
+    srv = await startServer(ws.dir, port);
+    await tap('#btnHealthPill'); await disk('retry', (d) => feature(d, '05-01').notes.includes('offline ')); await saved();
+    await srv.stop();
+    await jump('05-01'); await tap('[data-k="notes"]'); await type('unsynced '); await until('offline again', () => run(`return /Disk offline/.test(q('#draftPillText').textContent)`));
+    await P('Page.navigate', { url: 'about:blank' }); await until('leave prompt', () => dialogs.length);
+    assert.deepStrictEqual([...new Set(dialogs)], ['beforeunload']);
+    const origin = new URL(url).origin;
+    assert.deepStrictEqual(requests.filter((u) => !u.startsWith(origin + '/')), [], size + ' contacted another host');
+  } finally { await srv.stop(); ws.remove(); }
+
+  // 10. An ordinary web server without the save API: a linked file is picked up again after a reload.
+  if (size === '1280x900') {
+    const web = http.createServer((q, r) => { if (q.url === '/') r.setHeader('Content-Type', 'text/html; charset=utf-8').end(fs.readFileSync(BUILT_HTML_PATH)); else r.writeHead(q.url === '/favicon.ico' ? 204 : 404).end(); });
+    await new Promise((ok) => web.listen(0, '127.0.0.1', ok));
+    try {
+      const pill = (t) => until(t, () => run(`return q('#draftPillText').textContent===args[0]`, t));
+      const linked = () => run(`return (await (await (await navigator.storage.getDirectory()).getFileHandle('project.json')).getFile()).text()`);
+      await load('Page.navigate', { url: `http://127.0.0.1:${web.address().port}/` });
+      await pill('Baseline');
+      await run(`window.showSaveFilePicker=async()=>(await navigator.storage.getDirectory()).getFileHandle('project.json',{create:true})`);
+      await click('[data-tab="sync"]'); await click('#btnDirectSave'); await pill('Saved to project.json');
+      assert.deepStrictEqual(JSON.parse(await linked()), baseline);
+      await reload(); await pill('Saved to project.json');
+      await jump('05-01'); await tap('[data-k="notes"]'); await type('resumed');
+      await until('resumed link', async () => /"notes": "resumed"/.test(await linked().catch(() => ''))); // the file is briefly gone while the browser swaps it
+      await pill('Saved to project.json');
+      await click('[data-tab="sync"]'); await click('#btnUnlink'); await reload(); await pill('1 change');
+    } finally { web.closeAllConnections(); web.close(); }
+  }
+  assert.equal(fs.readFileSync(PROJECT_JSON_PATH, 'utf8'), rawJson, 'the real project.json changed');
+}
+
 (async () => {
-  if (sizeAt > 0) { await browser(SIZES[Number(process.argv[sizeAt + 1])]); return; }
+  if (sizeAt > 0) { await browser(SIZES[Number(process.argv[sizeAt + 1])], process.argv[process.argv.indexOf('--part') + 1]); return; }
+  await serverChecks();
   const real = process.argv.includes('--browser');
   if (real) {
-    // Each size gets its own process, browser and profile, at most one per two cores.
-    const queue = SIZES.map((_, i) => i), lanes = Math.max(1, Math.min(SIZES.length, Math.floor(os.cpus().length / 2)));
+    // Each part of each size gets its own process, browser and profile, at most one per two cores.
+    const queue = ['save', 'tabs', 'disk'].flatMap((part) => SIZES.map((_, i) => [i, part])), total = queue.length;
+    const lanes = Math.max(1, Math.min(total, Math.floor(os.cpus().length / 2)));
     let failed = 0;
     await Promise.all(Array.from({ length: lanes }, async () => {
       while (queue.length) {
-        const child = spawn(process.execPath, [__filename, '--size', String(queue.shift())], { stdio: ['ignore', 'pipe', 'pipe'] });
+        const [i, part] = queue.shift();
+        const child = spawn(process.execPath, [__filename, '--size', String(i), '--part', part], { stdio: ['ignore', 'pipe', 'pipe'] });
         let out = '';
         child.stdout.on('data', (d) => { out += d; });
         child.stderr.on('data', (d) => { out += d; });
@@ -917,7 +1348,7 @@ async function page(width, height, send, errors, requests) {
         if (code !== 0) failed++;
       }
     }));
-    if (failed) { console.log(`\nFAILED ${failed} of ${SIZES.length} browser sizes`); process.exitCode = 1; return; }
+    if (failed) { console.log(`\nFAILED ${failed} of ${total} browser runs`); process.exitCode = 1; return; }
   } else console.log('Browser check skipped. Add --browser to run it.');
   console.log(`\nALL ${passed} TESTS PASSED${real ? ` and ${SIZES.length} browser sizes` : ''}`);
 })().catch((e) => { console.error('FAIL  browser\n' + String(e.stack).slice(0, 3000)); process.exitCode = 1; });

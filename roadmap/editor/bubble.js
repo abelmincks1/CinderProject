@@ -421,17 +421,22 @@
     var defs = svg.querySelector('defs');
     var circleEls = {};
     var ringEls = [];
-    var pendingFocus = null;
+    var stale = false;       // live typing has changed the data since the map was last drawn
+    var redrawing = false;   // fields being replaced fire blur, which must not write their old text back
+    var panelDown = false;   // a press in the inspector has not been released yet
 
     // ---------- helpers ----------
     function data() { return ctx.getData(); }
     function node(id) { return ui.tree && ui.tree.nodes[id]; }
     function apply(fn, label, msg) {
+      ctx.flushTyping();
       try {
         var next = fn(data());
         ctx.commit(next, label, { toast: msg });
+        return true;
       } catch (e) {
         ctx.toast(e.message || String(e), true);
+        return false;
       }
     }
     function phasesOf(fid) {
@@ -495,6 +500,8 @@
 
     // ---------- build / draw ----------
     function rebuild() {
+      ctx.flushTyping();
+      stale = false;
       ui.tree = buildTree(M, data(), ui.aspect);
       if (!node(ui.focus)) ui.focus = 'root';
       if (!node(ui.sel)) ui.sel = ui.focus;
@@ -840,6 +847,8 @@
 
     // ---------- navigation ----------
     function go(id, opts) {
+      ctx.flushTyping();
+      if (stale) rebuild();
       var n = node(id);
       if (!n) return;
       var isContainer = n.kind === 'root' || n.kind === 'branch' || n.kind === 'group';
@@ -913,21 +922,49 @@
       var scroll = keep ? panelEl.scrollTop : 0;
       var act = document.activeElement;
       var focusKey = keep && act && panelEl.contains(act) && act.dataset ? act.dataset.k : null;
-      var selStart = focusKey && typeof act.selectionStart === 'number' ? act.selectionStart : null;
+      var focusAdd = keep && act && panelEl.contains(act) && act.form && act.form.dataset.add && act.name;
+      var focusAt = focusKey ? '[data-k="' + focusKey + '"]' : focusAdd ? 'form[data-add="' + act.form.dataset.add + '"] [name="' + focusAdd + '"]' : '';
+      var range = focusAt && typeof act.selectionStart === 'number' ? [act.selectionStart, act.selectionEnd, act.scrollTop] : null;
+      redrawing = true;
       panelEl.innerHTML = h;
+      redrawing = false;
       if (!keep) { panelEl.classList.remove('enter'); void panelEl.offsetWidth; panelEl.classList.add('enter'); }
       panelEl.dataset.sel = n.id;
       bindPanel(n);
+      restoreAdds(n);
       panelEl.querySelectorAll('.bm-grow').forEach(grow);
       panelEl.scrollTop = scroll;
-      if (pendingFocus && keep) {
-        var pf = panelEl.querySelector('[data-k="' + pendingFocus + '"]');
-        if (pf) pf.focus();
-      } else if (focusKey) {
-        var el2 = panelEl.querySelector('[data-k="' + focusKey + '"]');
-        if (el2) { el2.focus(); if (selStart != null && el2.setSelectionRange) try { el2.setSelectionRange(selStart, selStart); } catch (e) { /* ignore */ } }
+      var el2 = focusAt && panelEl.querySelector(focusAt);
+      if (el2) {
+        el2.focus({ preventScroll: true });
+        if (range && el2.setSelectionRange) try { el2.setSelectionRange(range[0], range[1]); el2.scrollTop = range[2]; } catch (e) { /* ignore */ }
       }
-      pendingFocus = null;
+    }
+
+    // Redraws after typing. It waits for a press to end and for an open menu to close, so neither is lost.
+    var settleTimer = null;
+    function settleSoon() {
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(function () {
+        var a = document.activeElement;
+        if (!stale || panelDown || el.closest('[hidden]') || (a && a.tagName === 'SELECT' && panelEl.contains(a))) return;
+        rebuild();
+      }, 0);
+    }
+    panelEl.addEventListener('focusout', settleSoon);
+    panelEl.addEventListener('pointerdown', function () { panelDown = true; });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      window.addEventListener(t, function () { if (panelDown) { panelDown = false; settleSoon(); } }, true);
+    });
+
+    // Unsent text in the "add" boxes lives in the composer scratchpad, one entry per bubble and box.
+    function addKey(n, form) { return 'add:' + n.id + ':' + form.dataset.add; }
+    function addBox(form) { return form.querySelector('textarea, input[type="text"]'); }
+    function restoreAdds(n) {
+      panelEl.querySelectorAll('form.bm-add').forEach(function (form) {
+        var box = addBox(form), d = box && ctx.scratch.get(addKey(n, form));
+        if (box) box.value = (d && d.text) || '';
+      });
     }
 
     function panelRoot() {
@@ -945,7 +982,7 @@
       var wip = rows.filter(function (r) { return r.feature.progress === 'in_progress'; }).length;
       var blocked = rows.filter(function (r) { return r.blockedByOpen.length; }).length;
       return '<div class="bm-head"><span class="bm-kind">Project</span><h2>CINDER roadmap</h2>' +
-        '<p class="sub">Every bubble is part of the plan. Tap a branch to zoom in, then edit anything in this panel. Changes autosave as a draft; export from the Sync tab.</p></div>' +
+        '<p class="sub">Every bubble is part of the plan. Tap a branch to zoom in, then edit anything in this panel. Every keystroke autosaves. The Sync tab links project.json and keeps snapshots.</p></div>' +
         '<div class="bm-stats">' + statRow('features', rows.length) + statRow('done', done) + statRow('in progress', wip) + statRow('blocked', blocked) +
           statRow('open decisions', st.openDecisions) + statRow('ideas', (d.ideas || []).length) + '</div>' +
         (val.errors.length || val.warnings.length ? '<button type="button" class="sm bm-issues" data-tab-go="graph">' + val.errors.length + ' error(s) · ' + val.warnings.length + ' warning(s) · review</button>' : '') +
@@ -1102,47 +1139,57 @@
       panelEl.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.go); }); });
       panelEl.querySelectorAll('[data-tab-go]').forEach(function (b) { b.addEventListener('click', function () { ctx.switchTab(b.dataset.tabGo); }); });
 
-      // Text fields commit on change (blur or Enter), one undo step each.
+      // Text fields save while you type and count as one undo step. The map redraws once you leave the field.
       panelEl.querySelectorAll('[data-k]').forEach(function (inp) {
-        var evt = 'change';
-        inp.addEventListener(evt, function () {
-          var k = inp.dataset.k, v = inp.value;
-          if (inp.tagName !== 'SELECT') {
-            // Let the next field take focus first, then commit and restore it.
-            setTimeout(function () {
-              var a = document.activeElement;
-              pendingFocus = a && panelEl.contains(a) && a.dataset ? a.dataset.k || null : null;
-              commitField(k, v, inp);
-            }, 0);
-            return;
-          }
-          commitField(k, v, inp);
-        });
-        function commitField(k, v, inp) {
-          if (n.kind === 'feature') {
-            var patch = {}, o = {};
-            if (k === 'tags') {
-              var tags = v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
-              patch.tags = tags.length ? tags : undefined;
-            } else if (k === 'priority' || k === 'owner' || k === 'notes') {
-              patch[k] = v.trim() ? v : undefined;
-            } else if (k === 'title' && !v.trim()) {
-              ctx.toast('Title cannot be empty', true); inp.value = n.ref.title; return;
-            } else patch[k] = v;
-            apply(function (d) { return M.updateFeature(d, n.ref.id, patch, o); }, 'Edit ' + n.ref.id + ' ' + k);
-          } else if (n.kind === 'branch') {
-            if (!v.trim()) { ctx.toast('Name cannot be empty', true); inp.value = n.ref.name; return; }
-            apply(function (d) { return M.updateBranch(d, n.ref.id, { name: v.trim() }); }, 'Rename branch ' + n.ref.id);
-          } else if (n.kind === 'decision') {
-            if (!v.trim()) { ctx.toast('Decision text cannot be empty', true); inp.value = n.ref.name; return; }
-            apply(function (d) { return M.updateDecision(d, n.ref.id, { name: v.trim() }); }, 'Edit decision ' + n.ref.id);
-          } else if (n.kind === 'idea') {
-            var ip = {}; ip[k] = k === 'title' ? v.trim() : v;
-            apply(function (d) { return M.updateIdea(d, n.ref.id, ip); }, 'Edit idea ' + n.ref.id);
-          }
+        var k = inp.dataset.k;
+        if (inp.tagName === 'SELECT') {
+          inp.addEventListener('change', function () {
+            var s = fieldStep(k, inp.value);
+            apply(s.fn, s.label);
+          });
+          return;
         }
+        inp.addEventListener('input', function () { ctx.typed(inp, write); });
+        inp.addEventListener('change', function () { if (!redrawing) { ctx.typed(inp, write); leave(); } }); // autofill may skip `input`
+        inp.addEventListener('blur', leave);
         if (inp.tagName === 'INPUT') inp.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); inp.blur(); } });
+
+        function write() {
+          var s = fieldStep(k, inp.value);
+          if (s.blank) return; // wait: most likely the text is being replaced
+          try {
+            if (ctx.commitLive(s.fn(data()), s.label, n.id + ' ' + k)) stale = true;
+          } catch (e) { ctx.toast(e.message, true); }
+        }
+        function leave() {
+          if (redrawing) return;
+          ctx.flushTyping();
+          if (fieldStep(k, inp.value).blank) {
+            ctx.toast(fieldStep(k, inp.value).blank + ' cannot be empty', true);
+            inp.value = inp.defaultValue;
+            write();
+          }
+          ctx.sealTyping();
+          settleSoon();
+        }
       });
+      function fieldStep(k, v) {
+        var id = n.ref.id, blank = !v.trim();
+        if (n.kind === 'feature') {
+          var patch = {};
+          if (k === 'tags') {
+            var tags = v.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+            patch.tags = tags.length ? tags : undefined;
+          } else if (k === 'priority' || k === 'owner' || k === 'notes') patch[k] = blank ? undefined : v;
+          else patch[k] = v;
+          return { blank: k === 'title' && blank && 'Title', label: 'Edit ' + id + ' ' + k, fn: function (d) { return M.updateFeature(d, id, patch); } };
+        }
+        if (n.kind === 'branch') return { blank: blank && 'Name', label: 'Rename branch ' + id, fn: function (d) { return M.updateBranch(d, id, { name: v.trim() }); } };
+        if (n.kind === 'decision') return { blank: blank && 'Decision text', label: 'Edit decision ' + id, fn: function (d) { return M.updateDecision(d, id, { name: v.trim() }); } };
+        var ip = {};
+        ip[k] = k === 'title' ? v.trim() : v;
+        return { blank: k === 'title' && blank && 'Idea text', label: 'Edit idea ' + id, fn: function (d) { return M.updateIdea(d, id, ip); } };
+      }
 
       panelEl.querySelectorAll('[data-progress]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1194,6 +1241,7 @@
       each('data-move-branch', function (v) { apply(function (d) { return M.moveBranch(d, n.ref.id, parseInt(v, 10)); }, 'Reorder branch ' + n.ref.id); });
 
       each('data-full', function (kind) {
+        ctx.flushTyping();
         if (kind === 'feature') ctx.openFeatureModal(n.ref.id);
         else if (kind === 'branch') ctx.openBranchModal(n.ref.id);
         else if (kind === 'decision') ctx.openDecisionModal(n.ref.id);
@@ -1225,39 +1273,47 @@
       });
 
       panelEl.querySelectorAll('form.bm-add').forEach(function (form) {
+        var box = addBox(form), key = addKey(n, form);
+        if (box) box.addEventListener('input', function () { ctx.scratch.set(key, { text: box.value }); });
         form.addEventListener('submit', function (ev) {
           ev.preventDefault();
-          var kind = form.dataset.add;
+          var kind = form.dataset.add, ok = true;
+          // Adding redraws the panel, so the box is cleared first and refilled if the add fails.
+          var unsent = box && ctx.scratch.get(key);
+          if (unsent) ctx.scratch.set(key, null);
           var fd = function (name) { var x = form.elements[name]; return x ? String(x.value || '').trim() : ''; };
           if (kind === 'branch') {
             var bid = nextBranchId();
             ui.sel = 'b:' + bid;
-            apply(function (d) { return M.addBranch(d, { id: bid, name: fd('name') }); }, 'Add branch ' + bid, 'Added branch ' + bid);
+            ok = apply(function (d) { return M.addBranch(d, { id: bid, name: fd('name') }); }, 'Add branch ' + bid, 'Added branch ' + bid);
           } else if (kind === 'decision') {
             var did = nextDecisionId();
             ui.sel = 'd:' + did;
-            apply(function (d) { return M.addDecision(d, { id: did, name: fd('name'), status: 'open', blocks: [] }); }, 'Add decision ' + did, 'Added ' + did);
+            ok = apply(function (d) { return M.addDecision(d, { id: did, name: fd('name'), status: 'open', blocks: [] }); }, 'Add decision ' + did, 'Added ' + did);
           } else if (kind === 'feature') {
             var fid = M.nextFeatureId(data(), n.ref.id);
             ui.sel = 'f:' + fid;
-            apply(function (d) { return M.addFeature(d, n.ref.id, { id: fid, title: fd('title'), state: 'Proposed', progress: 'not_started' }); }, 'Add feature ' + fid, 'Added ' + fid);
+            ok = apply(function (d) { return M.addFeature(d, n.ref.id, { id: fid, title: fd('title'), state: 'Proposed', progress: 'not_started' }); }, 'Add feature ' + fid, 'Added ' + fid);
           } else if (kind === 'idea') {
             var branch = n.kind === 'branch' ? n.ref.id : undefined;
             var iid = M.nextIdeaId(data());
-            apply(function (d) { return M.addIdea(d, { id: iid, title: fd('title'), branch: branch }); }, 'Add idea', 'Idea added');
+            ok = apply(function (d) { return M.addIdea(d, { id: iid, title: fd('title'), branch: branch }); }, 'Add idea', 'Idea added');
           } else if (kind === 'link') {
             var lk = fd('kind'), path = fd('path');
-            apply(function (d) { return M.addLink(d, lk, n.ref.id, path); }, 'Add ' + lk + ' link', 'Linked ' + path);
+            ok = apply(function (d) { return M.addLink(d, lk, n.ref.id, path); }, 'Add ' + lk + ' link', 'Linked ' + path);
           } else if (kind === 'promote') {
             var tb = fd('branch');
             if (!tb) { ctx.toast('Pick a branch first', true); return; }
             try {
-              var short = splitIdea(n.ref.title, n.ref.note);
+              ctx.flushTyping();
+              var it = data().ideas.find(function (x) { return x.id === n.ref.id; });
+              var short = splitIdea(it.title, it.note);
               var res = M.promoteIdea(M.updateIdea(data(), n.ref.id, short), n.ref.id, tb);
               ui.sel = 'f:' + res.featureId;
               ctx.commit(res.data, 'Promote idea ' + n.ref.id, { toast: 'Promoted to feature ' + res.featureId });
             } catch (e) { ctx.toast(e.message, true); }
           }
+          if (!ok && unsent) ctx.scratch.set(key, unsent);
         });
       });
     }
@@ -1469,18 +1525,28 @@
       ev.preventDefault();
       var t = quickIn.value.trim();
       if (!t) return;
-      var branch = focusBranch();
-      apply(function (d) { return M.addIdea(d, { title: t, branch: branch }); }, 'Add idea', branch ? 'Idea added to branch ' + branch : 'Idea added to the idea board');
-      quickIn.value = '';
-      grow(quickIn);
+      // A note or branch picked in the full editor belongs to this text.
+      var kept = ctx.scratch.get('quick') || {};
+      var branch = kept.branch != null ? kept.branch : focusBranch();
+      if (!apply(function (d) { return M.addIdea(d, { title: t, note: kept.note, branch: branch }); }, 'Add idea', branch ? 'Idea added to branch ' + branch : 'Idea added to the idea board')) return;
+      ctx.scratch.set('quick', null);
+      syncComposer();
       quickIn.focus();
     });
+    quickIn.addEventListener('input', function () {
+      var kept = ctx.scratch.get('quick') || {};
+      ctx.scratch.set('quick', { text: quickIn.value, note: kept.note, branch: kept.branch });
+    });
+    // Shows what the scratchpad holds after the full editor, a recovery or a reload changed it.
+    function syncComposer() {
+      var d = ctx.scratch.get('quick');
+      quickIn.value = (d && d.text) || '';
+      grow(quickIn);
+      var n = node(ui.sel);
+      if (n) { restoreAdds(n); panelEl.querySelectorAll('.bm-grow').forEach(grow); }
+    }
     quick.querySelector('[data-idea-full]').addEventListener('click', function () {
-      ctx.openIdeaModal(null, {
-        title: quickIn.value, branch: focusBranch(),
-        // Unsaved text goes back to the composer, so closing the editor loses nothing.
-        onText: function (t) { quickIn.value = t; grow(quickIn); }
-      });
+      ctx.openIdeaModal(null, { key: 'quick', branch: focusBranch() });
     });
     el.addEventListener('input', function (ev) {
       var ta = ev.target;
@@ -1536,6 +1602,7 @@
         if (first || window.innerWidth !== lastWidth) readAspect();
         lastWidth = window.innerWidth;
         rebuild();
+        if (first) syncComposer();
         if (first && !calm()) {
           // Open with one glide from far out to the framed project.
           var home = targetView(ui.tree.root);
@@ -1544,6 +1611,7 @@
         }
       },
       focus: function (id) { go(id); },
+      syncComposer: syncComposer,
       state: ui
     };
   }
