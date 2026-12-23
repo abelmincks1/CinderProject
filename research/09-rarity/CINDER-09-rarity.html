@@ -84,7 +84,7 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 #stage.list{height:auto}#batch{position:relative;z-index:3;display:grid;gap:5px;padding:6px;background:#0c1013}
 #batch button{padding:6px 8px;border-radius:8px;display:flex;align-items:center;gap:9px;text-align:left;background:radial-gradient(circle at 24px 50%,color-mix(in srgb,var(--r) 45%,#12171b),#12171b 60%);color:var(--ink)}
 #batch .px{width:44px;height:44px;flex:none}#batch .end{flex:none;display:grid;gap:4px;justify-items:end}#batch em{font-style:normal;font-size:12px;font-weight:700}
-/* item face: badges, prefix headline, numbers, finish. Text, arrows and border styles repeat what the color says */
+/* item face: badges, prefix headline, numbers, finish. Green helps, red hurts; border styles repeat what the color says */
 .axes{display:flex;flex-wrap:wrap;gap:5px}
 .axis{font:700 15px/1.1 var(--head);letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;border:1px solid #6b7882;border-radius:5px;padding:4px 8px;background:#0b0e11;color:var(--ink)}
 .axis[data-axis=rarity]{border:2px solid var(--r);padding:3px 7px;background:color-mix(in srgb,var(--r) 32%,#0b0e11);color:#fff}
@@ -94,14 +94,14 @@ button[aria-pressed=true]{background:#33241a;border-color:var(--ember);color:#ff
 .prefix{font-family:var(--head);font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#fff;color:color-mix(in srgb,var(--b) 72%,#fff)}
 .buffs{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .buff{position:relative;display:inline-block;font:700 23px/1.1 var(--head);letter-spacing:.2px;border:2px solid currentColor;border-radius:8px;padding:6px 10px;white-space:nowrap}.buff i{font-style:normal;margin-right:6px}
-.buff.good{color:var(--mint);background:#10332a}.buff.bad{color:#ffb0b0;background:#3a1a1d;border-style:dashed}.buff.flat{color:var(--sub);background:#12181c;border-style:dotted}
+.buff.good{color:#5ee88d;background:#10301e}.buff.bad{color:#ff7b7b;background:#3a1619;border-style:dashed}.buff.flat{color:var(--sub);background:#12181c;border-style:dotted}
 .key{color:var(--sub);font-size:12.5px}
 .finish{display:flex;flex-wrap:wrap;align-items:center;gap:3px 7px;font-weight:500;font-size:12.5px;line-height:1.3;color:var(--sub)}.finish .fin{margin-right:6px;vertical-align:-2px}
 /* the same face inside a Spin 5× card or an inventory row */
 .face{flex:1;display:grid;gap:5px;justify-items:start}.face .axes{gap:4px}.face .axis{font-size:12.5px;padding:2px 5px}.face .axis[data-axis=rarity]{padding:1px 4px}.face .axis[data-axis=band]{border-left-width:4px}
 .face .sleeper{font-size:15px;padding:3px 8px;box-shadow:0 0 12px rgba(255,207,92,.6)}.face .headline{font-size:18.5px;line-height:1.1}.face .buffs{gap:4px}.face .buff{font-size:15.5px;padding:3px 7px;border-width:1px;border-radius:6px}.face .buff i{margin-right:4px}.face .finish{font-size:12px}
 .pill{display:inline-block;font-size:12px;line-height:1.25;font-weight:650;border-radius:5px;padding:1px 6px;border:1px solid currentColor}
-.pill.good{color:var(--mint);background:rgba(112,230,195,.1)}.pill.good:before{content:"▲ "}.pill.bad{color:var(--coral);border-style:dashed}.pill.bad:before{content:"▼ "}.pill.flat{color:var(--sub);border-style:dotted}
+.pill.good{color:#5ee88d;background:rgba(94,232,141,.12)}.pill.bad{color:#ff7b7b;background:rgba(255,123,123,.12);border-style:dashed}.pill.flat{color:var(--sub);border-style:dotted}
 .pop{animation:pop .32s cubic-bezier(.2,1.5,.5,1) backwards}
 #stageNote{min-height:38px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:13px;line-height:1.3;color:var(--sub);padding:3px 0}#stageNote.gold{color:var(--gold);font-weight:700}
 .spins{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.spins button{min-height:52px;font:700 21px/1 var(--head);letter-spacing:.3px}#skipBtn{grid-column:1/-1}
@@ -1858,10 +1858,10 @@ const badge = (text, tone = '') => el('span', { class: 'badge ' + tone, text });
    Never used on tape cards, since a prefix there would give the drop away. */
 const flat = mod => !M.formatDeltas(mod).length;
 const prefix = mod => el('b', { class: 'prefix', band: mod.band, data: { prefix: mod.id }, text: mod.label });
-const prefixText = mod => (mod.upRolled ? 'Sleeper up-roll, ' : '') + mod.label + ' ' + (M.formatDeltas(mod).map(d => (d.good ? '▲ ' : '▼ ') + d.text).join(', ') || '0%');
-/** One chip per delta, in the core's own words. ▲ helps and ▼ hurts, so -12% heat is ▲. A solid or dashed border repeats it. */
-const chip = (tone, mark, text, spoken, key) => el('span', { class: 'buff ' + tone, data: key && { delta: key } }, el('i', { 'aria-hidden': 'true', text: mark }), el('span', { text }), spoken ? el('span', { class: 'sr', text: spoken }) : null);
-const chips = mod => flat(mod) ? [chip('flat', '—', 'Stock tolerance (0%)')] : M.formatDeltas(mod).map(d => chip(d.good ? 'good' : 'bad', d.good ? '▲' : '▼', d.text, d.good ? ', better' : ', worse', d.key));
+const prefixText = mod => (mod.upRolled ? 'Sleeper up-roll, ' : '') + mod.label + ' ' + (M.formatDeltas(mod).map(d => d.text).join(', ') || '0%');
+/** One chip per delta, in the core's own words. Green helps and red hurts, so -12% heat is green. A solid or dashed border repeats it. */
+const chip = (tone, mark, text, spoken, key) => el('span', { class: 'buff ' + tone, data: key && { delta: key } }, mark ? el('i', { 'aria-hidden': 'true', text: mark }) : null, el('span', { text }), spoken ? el('span', { class: 'sr', text: spoken }) : null);
+const chips = mod => flat(mod) ? [chip('flat', '—', 'Stock tolerance (0%)')] : M.formatDeltas(mod).map(d => chip(d.good ? 'good' : 'bad', '', d.text, d.good ? ', better' : ', worse', d.key));
 function axes(item) {
   const entry = byId[item.kind].get(item.itemId), mod = item.modifier, axis = (name, text, more) => el('span', { class: 'axis', data: { axis: name }, text, ...more });
   return el('span', { class: 'axes' }, axis('rarity', R.RARITIES[item.rarity].tag + ' ' + tierName(item.rarity), { r: item.rarity }), axis('tier', (item.kind === 'engines' ? 'Crate Motor · T' : 'Tier T') + entry.tier),
@@ -2129,7 +2129,7 @@ function specRows(entry, kind) {
 /** Hero card, badges and specs shared by the reveal, the Machine Shop and the craft sheet. `middle` goes above the factory specs. */
 function sheetParts(item, badges, burst, ...middle) {
   const entry = byId[item.kind].get(item.itemId), mod = item.modifier;
-  const numbers = mod ? [...chips(mod), flat(mod) ? null : el('small', { class: 'key', 'aria-hidden': 'true', text: '▲ helps · ▼ hurts' })] : droppable(entry, item.kind) ? [chip('flat', '?', 'Prefix rolls when you craft it')] : [chip('flat', '—', 'No prefix')];
+  const numbers = mod ? [...chips(mod), flat(mod) ? null : el('small', { class: 'key', 'aria-hidden': 'true', text: 'Green helps · Red hurts' })] : droppable(entry, item.kind) ? [chip('flat', '?', 'Prefix rolls when you craft it')] : [chip('flat', '—', 'No prefix')];
   const hero = el('div', { class: 'hero' }, axes(item), sleeper(mod), el('div', { class: 'lead' }, el('div', { class: 'art' }, burst ? el('div', { class: 'rays' }) : null, icon(item.itemId, item.kind, item.finishId)), headline(item, 'h2', { id: 'sheetTitle' })),
     el('div', { class: 'buffs' }, numbers), finishLine(item));
   const edition = item.edition && lab.state.editions.find(e => e.id === item.edition.editionId);

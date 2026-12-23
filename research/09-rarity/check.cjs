@@ -337,7 +337,7 @@ async function page(width, height, part, send, errors, requests) {
     if (view === 'pcr') { assert(Math.abs(r.off) < 1, size + ' needle is off by ' + r.off); assert.equal(r.item, drop.tape[44].itemId); assert.equal(r.n, 56); }
     else { for (const o of r.offs) assert(Math.abs(o) < 1.5, size + ' payline is off by ' + r.offs); assert.deepEqual(r.values, drop.reels.reels.map(s => s.value)); }
   };
-  /** The whole item face, read back from the page and compared with the core: badges, sleeper banner, headline order, arrows, numbers and finish. */
+  /** The whole item face, read back from the page and compared with the core: badges, sleeper banner, headline order, colors, numbers and finish. */
   const faced = async (selector, item, what) => {
     const r = await run(`const n=q(args[0]),own=e=>e.childNodes.length?[...e.childNodes].filter(c=>!c.classList?.contains("sr")).map(c=>c.textContent).join("|"):"",h=n.querySelector(".headline"),p=h.querySelector(".prefix"),box=e=>e.getBoundingClientRect();
       const kids=[...n.querySelectorAll(".axes,.sleeper,.headline,.buffs,.finish")],tops=kids.map(k=>box(k).top);
@@ -348,7 +348,7 @@ async function page(width, height, part, send, errors, requests) {
     assert(r.sizes[0] > r.sizes[1] && r.sizes[1] > r.sizes[2], what + ' type sizes ' + r.sizes); delete r.sizes;
     assert.deepEqual(r, { axes: ['rarity: ' + R.RARITIES[item.rarity].tag + ' ' + R.RARITIES[item.rarity].label, 'tier: ' + (item.kind === 'engines' ? 'Crate Motor · T' : 'Tier T') + entry.tier, 'band: Prefix: ' + R.RARITIES[mod.band].label + ' band'],
       sleeper: mod.upRolled ? '★ Sleeper Up-Roll (+' + mod.upRollSteps + ')' : null, headline: mod.label + ' ' + name, first: true, upper: 'uppercase', bold: '700', tint: R.RARITIES[mod.band].color, apart: true,
-      buffs: deltas.length ? deltas.map(d => d.good ? ['▲|' + d.text, 'good', 'solid'] : ['▼|' + d.text, 'bad', 'dashed']) : [['—|Stock tolerance (0%)', 'flat', 'dotted']],
+      buffs: deltas.length ? deltas.map(d => [d.text, d.good ? 'good' : 'bad', d.good ? 'solid' : 'dashed']) : [['—|Stock tolerance (0%)', 'flat', 'dotted']],
       finish: 'Finish: ' + R.FINISHES[item.finishId].label + ' · 1.00× Cosmetic Only' + (item.rarity === 'mythic' ? 'Capped at Legendary Spec · Zero P2W' : ''), ordered: true }, size + ' ' + what);
   };
   /** The name, prefix and first number are on screen without scrolling the sheet. */
@@ -475,9 +475,9 @@ async function page(width, height, part, send, errors, requests) {
   let mine = rich(R.initialState(low.seed)); await open(save(mine)); await tap('#spin1'); await ready('low roll', '$("sheet").open'); const first = R.spin(catalog, 'street_crate', mine); mine = first.state;
   const bench = mine.owned[0].instanceId, prestige = R.prestigeSummary(mine).lifetimePrestige; await faced('#sheet .hero', first.drop.item, 'low roll'); await check('low roll'); await shot('low-roll');
   await tap('#sheet [data-act=shop]'); await check('machine shop'); await shot('shop');
-  const entry = everything.find(([e]) => e.id === mine.owned[0].itemId)[0], poolIds = k => run('return all("[data-pool="+args[0]+"] li").map(n=>[n.dataset.mod,[...n.querySelectorAll(".buff")].map(p=>p.children[0].textContent+p.children[1].textContent)])', k);
+  const entry = everything.find(([e]) => e.id === mine.owned[0].itemId)[0], poolIds = k => run('return all("[data-pool="+args[0]+"] li").map(n=>[n.dataset.mod,[...n.querySelectorAll(".buff")].map(p=>[...p.childNodes].filter(c=>!c.classList?.contains("sr")).map(c=>c.textContent).join(""))])', k);
   /** Every band the published table allows, in order, with exact numbers. */
-  const poolRows = (e, kind, rarity) => Object.keys(M.UPROLL_ODDS[rarity]).flatMap(b => M.modifiersFor(e, kind, b === M.effectiveBand(rarity) ? rarity : b)).map(m => [m.id, M.formatDeltas(m).length ? M.formatDeltas(m).map(d => (d.good ? '▲' : '▼') + d.text) : ['—Stock tolerance (0%)']]);
+  const poolRows = (e, kind, rarity) => Object.keys(M.UPROLL_ODDS[rarity]).flatMap(b => M.modifiersFor(e, kind, b === M.effectiveBand(rarity) ? rarity : b)).map(m => [m.id, M.formatDeltas(m).length ? M.formatDeltas(m).map(d => d.text) : ['—Stock tolerance (0%)']]);
   /** A sleeper asks for a second, later tap. Anything else reforges at once. */
   const reforge = async (act, lucky) => { await tap('#sheet [data-act=' + act + ']'); if (lucky) { await sleep(450); await tap('#sheet [data-act=' + act + ']'); } };
   assert.deepEqual(await poolIds('pool'), poolRows(entry, 'parts', 'common'));

@@ -28,7 +28,7 @@ With reduced motion set on the device, results appear without any reel movement.
 This is the owner-approved Hybrid 1 + 2 system from `docs/RARITY-09-SPEC.md`, section 5.
 
 - **Hero card.** The reveal, the Spin 5× cards and inventory rows share one layout. Badges for rarity, tier and prefix band come first. The prefix then leads the item name in its band's color, followed by the numbers and a small finish line.
-- **Arrows.** ▲ helps and ▼ hurts, as in section 6.2.1 of the spec. So `-12% heat` is ▲ and `+5% weight` is ▼. A solid or dashed border repeats it, so color is never the only cue.
+- **Buff colors.** Green text helps and red text hurts (so `-12% heat` is green and `+5% weight` is red). A solid or dashed border repeats it, so color is never the only cue.
 - **Rarity band.** Rarity decides which prefixes can roll. Common includes bad ones. Mythic rolls from the better half of the Legendary pool, so it has no higher ceiling. Its cards say `Capped at Legendary Spec · Zero P2W`.
 - **Sleepers.** A Common, Uncommon or Rare item can roll a prefix from a higher band. Its card shows `★ SLEEPER UP-ROLL (+1)` or `(+2)`. Nothing below Legendary can reach the Legendary band.
 - **No spoilers.** Tape and reel cards never show a prefix.

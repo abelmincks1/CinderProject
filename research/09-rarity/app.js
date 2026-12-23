@@ -354,10 +354,10 @@ const badge = (text, tone = '') => el('span', { class: 'badge ' + tone, text });
    Never used on tape cards, since a prefix there would give the drop away. */
 const flat = mod => !M.formatDeltas(mod).length;
 const prefix = mod => el('b', { class: 'prefix', band: mod.band, data: { prefix: mod.id }, text: mod.label });
-const prefixText = mod => (mod.upRolled ? 'Sleeper up-roll, ' : '') + mod.label + ' ' + (M.formatDeltas(mod).map(d => (d.good ? '▲ ' : '▼ ') + d.text).join(', ') || '0%');
-/** One chip per delta, in the core's own words. ▲ helps and ▼ hurts, so -12% heat is ▲. A solid or dashed border repeats it. */
-const chip = (tone, mark, text, spoken, key) => el('span', { class: 'buff ' + tone, data: key && { delta: key } }, el('i', { 'aria-hidden': 'true', text: mark }), el('span', { text }), spoken ? el('span', { class: 'sr', text: spoken }) : null);
-const chips = mod => flat(mod) ? [chip('flat', '—', 'Stock tolerance (0%)')] : M.formatDeltas(mod).map(d => chip(d.good ? 'good' : 'bad', d.good ? '▲' : '▼', d.text, d.good ? ', better' : ', worse', d.key));
+const prefixText = mod => (mod.upRolled ? 'Sleeper up-roll, ' : '') + mod.label + ' ' + (M.formatDeltas(mod).map(d => d.text).join(', ') || '0%');
+/** One chip per delta, in the core's own words. Green helps and red hurts, so -12% heat is green. A solid or dashed border repeats it. */
+const chip = (tone, mark, text, spoken, key) => el('span', { class: 'buff ' + tone, data: key && { delta: key } }, mark ? el('i', { 'aria-hidden': 'true', text: mark }) : null, el('span', { text }), spoken ? el('span', { class: 'sr', text: spoken }) : null);
+const chips = mod => flat(mod) ? [chip('flat', '—', 'Stock tolerance (0%)')] : M.formatDeltas(mod).map(d => chip(d.good ? 'good' : 'bad', '', d.text, d.good ? ', better' : ', worse', d.key));
 function axes(item) {
   const entry = byId[item.kind].get(item.itemId), mod = item.modifier, axis = (name, text, more) => el('span', { class: 'axis', data: { axis: name }, text, ...more });
   return el('span', { class: 'axes' }, axis('rarity', R.RARITIES[item.rarity].tag + ' ' + tierName(item.rarity), { r: item.rarity }), axis('tier', (item.kind === 'engines' ? 'Crate Motor · T' : 'Tier T') + entry.tier),
@@ -625,7 +625,7 @@ function specRows(entry, kind) {
 /** Hero card, badges and specs shared by the reveal, the Machine Shop and the craft sheet. `middle` goes above the factory specs. */
 function sheetParts(item, badges, burst, ...middle) {
   const entry = byId[item.kind].get(item.itemId), mod = item.modifier;
-  const numbers = mod ? [...chips(mod), flat(mod) ? null : el('small', { class: 'key', 'aria-hidden': 'true', text: '▲ helps · ▼ hurts' })] : droppable(entry, item.kind) ? [chip('flat', '?', 'Prefix rolls when you craft it')] : [chip('flat', '—', 'No prefix')];
+  const numbers = mod ? [...chips(mod), flat(mod) ? null : el('small', { class: 'key', 'aria-hidden': 'true', text: 'Green helps · Red hurts' })] : droppable(entry, item.kind) ? [chip('flat', '?', 'Prefix rolls when you craft it')] : [chip('flat', '—', 'No prefix')];
   const hero = el('div', { class: 'hero' }, axes(item), sleeper(mod), el('div', { class: 'lead' }, el('div', { class: 'art' }, burst ? el('div', { class: 'rays' }) : null, icon(item.itemId, item.kind, item.finishId)), headline(item, 'h2', { id: 'sheetTitle' })),
     el('div', { class: 'buffs' }, numbers), finishLine(item));
   const edition = item.edition && lab.state.editions.find(e => e.id === item.edition.editionId);
